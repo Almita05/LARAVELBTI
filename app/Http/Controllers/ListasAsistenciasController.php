@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 
-use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class ListasAsistenciasController extends Controller
@@ -30,88 +29,45 @@ class ListasAsistenciasController extends Controller
         return view('listas_asistencias.bgneD');
     }
 
+    /**
+     * GET a la API que devuelve una lista ({data: [...]} o [...]). Laravel no consulta la base de datos.
+     */
+    private function listaApi(string $ruta, array $query = [], int $timeout = 10): array
+    {
+        try {
+            $res = \Illuminate\Support\Facades\Http::timeout($timeout)->get(config('services.api.base_url') . $ruta, $query);
+            if ($res->successful()) {
+                $json = $res->json();
+                $lista = is_array($json) ? ($json['data'] ?? $json) : [];
+                return is_array($lista) && array_is_list($lista) ? $lista : [];
+            }
+            \Illuminate\Support\Facades\Log::warning("ListasAsistencias: la API respondió {$res->status()} en {$ruta}");
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("ListasAsistencias: no se pudo consultar {$ruta}: " . $e->getMessage());
+        }
+        return [];
+    }
+
     public function moduloImprimir()
     {
-        $docentes = collect();
-        $grupos = collect();
-        $horarios = collect();
-        $materias = collect();
-        $apiUrl = config('services.api.base_url');
-
-        // 1. Intentar obtener datos desde la API del backend (para producción o entornos desacoplados)
-        try {
-            $resGrupos = \Illuminate\Support\Facades\Http::timeout(3)->get($apiUrl . '/grupos', ['limit' => 1000]);
-            if ($resGrupos->successful()) {
-                $gData = $resGrupos->json()['data'] ?? $resGrupos->json() ?? [];
-                $grupos = collect(array_map(fn($item) => (object)$item, $gData));
-            }
-        } catch (\Throwable $e) {}
-
-        try {
-            $resDoc = \Illuminate\Support\Facades\Http::timeout(3)->get($apiUrl . '/docentes');
-            if ($resDoc->successful()) {
-                $dData = $resDoc->json()['data'] ?? $resDoc->json() ?? [];
-                $docentes = collect(array_map(fn($item) => (object)$item, $dData));
-            }
-        } catch (\Throwable $e) {}
-
-        try {
-            $resMat = \Illuminate\Support\Facades\Http::timeout(3)->get($apiUrl . '/materias', ['limit' => 1000]);
-            if ($resMat->successful()) {
-                $mData = $resMat->json()['data'] ?? $resMat->json() ?? [];
-                $materias = collect(array_map(fn($item) => (object)$item, $mData));
-            }
-        } catch (\Throwable $e) {}
-
-        // 2. Si la API no respondió o estamos en local con BD directa:
-        try {
-            if ($docentes->isEmpty()) {
-                $docentes = DB::table('tb_docentes')
-                    ->where('statusDocente', 'ACTIVO')
-                    ->orderBy('apPaternoDocente')
-                    ->orderBy('nombreDocente')
-                    ->select('idDocente', 'nombreDocente', 'apPaternoDocente', 'apMaternoDocente')
-                    ->get();
-            }
-
-            if ($grupos->isEmpty()) {
-                $grupos = DB::table('tb_grupos')
-                    ->where('statusGrupo', 'ACTIVO')
-                    ->orderBy('clave')
-                    ->select('id', 'clave', 'id_centroTrabajo', 'fechaInicio', 'fechaFin', 'modalidadHorario', 'id_nivel_academico', 'id_tipoPeriodo')
-                    ->get();
-            }
-
-            $horarios = DB::table('tb_horarios as h')
-                ->join('tb_materias as m', 'h.id_materia', '=', 'm.id')
-                ->select('h.id_grupo', 'h.id_docente', 'h.id_materia', 'm.nombreMateria', 'h.diaSemana')
-                ->get();
-
-            if ($materias->isEmpty()) {
-                $materias = DB::table('tb_materias')
-                    ->where('estatusMateria', 'ACTIVA')
-                    ->orderBy('nombreMateria')
-                    ->select('id', 'nombreMateria', 'idCentroTrabajo', 'id_nivel_academico')
-                    ->get();
-            }
-        } catch (\Throwable $eDb) {
-            // Silencioso: en entornos donde MySQL no está conectado en Laravel, nunca arroja 500
-        }
+        // Todo viene de la API (Laravel no consulta la base de datos)
+        $aObjetos = fn(array $lista) => collect(array_map(fn($item) => (object) $item, $lista));
+        $grupos = $aObjetos($this->listaApi('/grupos', ['limit' => 1000]));
+        $docentes = $aObjetos($this->listaApi('/docentes'));
+        $materias = $aObjetos($this->listaApi('/materias', ['limit' => 1000]));
+        $horarios = $aObjetos($this->listaApi('/horarios/asignaciones'));
 
         return view('reportes.imprimir', compact('docentes', 'grupos', 'horarios', 'materias'));
     }
 
     public function getAlumnosGrupo($id)
     {
-        $apiUrl = config('services.api.base_url');
-
-        // 1. Intentar primero por API
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(4)->get($apiUrl . '/alumnos_by_grupo/' . $id);
+            $response = \Illuminate\Support\Facades\Http::timeout(10)->get(config('services.api.base_url') . '/alumnos_by_grupo/' . (int) $id);
             if ($response->successful()) {
                 $raw = $response->json();
-                $alumnosApi = $raw['data'] ?? $raw ?? [];
-                $alumnosApi = array_values(array_filter($alumnosApi, function($item) {
+                $alumnosApi = is_array($raw) ? ($raw['data'] ?? $raw) : [];
+                $alumnosApi = array_values(array_filter(is_array($alumnosApi) ? $alumnosApi : [], function($item) {
                     $st = strtoupper($item['statusAlumno'] ?? $item['status'] ?? 'ACTIVO');
                     return $st === 'ACTIVO';
                 }));
@@ -121,35 +77,16 @@ class ListasAsistenciasController extends Controller
                     'data' => $alumnosApi
                 ]);
             }
-        } catch (\Throwable $e) {}
-
-        // 2. Fallback a base de datos directa
-        try {
-            $alumnos = DB::table('tb_alumnos as a')
-                ->leftJoin('tb_alumnogrupo as ag', 'a.idAlumno', '=', 'ag.idAlumno')
-                ->where(function($q) use ($id) {
-                    $q->where('a.idGrupo', $id)->orWhere('ag.idGrupo', $id);
-                })
-                ->where('a.statusAlumno', 'ACTIVO')
-                ->select('a.idAlumno', 'a.numeroControl', 'a.nombre', 'a.apPaterno', 'a.apMaterno', 'a.statusAlumno')
-                ->distinct()
-                ->orderBy('a.apPaterno')
-                ->orderBy('a.apMaterno')
-                ->orderBy('a.nombre')
-                ->get();
-
-            return response()->json([
-                'success' => true,
-                'total' => $alumnos->count(),
-                'data' => $alumnos
-            ]);
-        } catch (\Throwable $eDb) {}
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('ListasAsistencias: no se pudieron consultar los alumnos del grupo: ' . $e->getMessage());
+        }
 
         return response()->json([
-            'success' => true,
+            'success' => false,
+            'error' => 'No se pudieron obtener los alumnos del grupo desde el servicio escolar.',
             'total' => 0,
             'data' => []
-        ]);
+        ], 502);
     }
 
     public function generarPdfAsistencia(Request $request)
@@ -163,20 +100,14 @@ class ListasAsistenciasController extends Controller
 
         $grupo = null;
 
-        // Intentar obtener grupo por DB
+        // Grupo desde la API
         try {
-            $grupo = DB::table('tb_grupos')->where('id', $idGrupo)->first();
+            $res = \Illuminate\Support\Facades\Http::timeout(10)->get($apiUrl . '/getGrupo/' . (int) $idGrupo);
+            $datosGrupo = $res->successful() ? $res->json() : null;
+            if (is_array($datosGrupo) && !empty($datosGrupo['id'])) {
+                $grupo = (object) $datosGrupo;
+            }
         } catch (\Throwable $e) {}
-
-        // Intentar por API si no se obtuvo por DB
-        if (!$grupo) {
-            try {
-                $res = \Illuminate\Support\Facades\Http::timeout(4)->get($apiUrl . '/getGrupo/' . $idGrupo);
-                if ($res->successful()) {
-                    $grupo = (object)$res->json();
-                }
-            } catch (\Throwable $e) {}
-        }
 
         // Si aún no existe, construir objeto seguro con parámetros del request
         if (!$grupo) {
@@ -192,12 +123,12 @@ class ListasAsistenciasController extends Controller
         // Determinar Docente
         $docenteNombre = $docenteNombreParam;
         if ((!$docenteNombre || $docenteNombre === 'Docente no seleccionado (general)') && $idDocente) {
-            try {
-                $doc = DB::table('tb_docentes')->where('idDocente', $idDocente)->first();
-                if ($doc) {
-                    $docenteNombre = trim("{$doc->nombreDocente} {$doc->apPaternoDocente} {$doc->apMaternoDocente}");
+            foreach ($this->listaApi('/docentes') as $doc) {
+                if ((int) ($doc['idDocente'] ?? 0) === (int) $idDocente) {
+                    $docenteNombre = trim(($doc['nombreDocente'] ?? '') . ' ' . ($doc['apPaternoDocente'] ?? '') . ' ' . ($doc['apMaternoDocente'] ?? ''));
+                    break;
                 }
-            } catch (\Throwable $e) {}
+            }
         }
         if (!$docenteNombre || $docenteNombre === 'Docente no seleccionado (general)') {
             $docenteNombre = 'DOCENTE ASIGNADO';
@@ -206,17 +137,12 @@ class ListasAsistenciasController extends Controller
         // Determinar Asignatura
         $materiaNombre = $materiaNombreParam;
         if (!$materiaNombre && $idDocente && $idGrupo) {
-            try {
-                $horario = DB::table('tb_horarios as h')
-                    ->join('tb_materias as m', 'h.id_materia', '=', 'm.id')
-                    ->where('h.id_grupo', $idGrupo)
-                    ->where('h.id_docente', $idDocente)
-                    ->select('m.nombreMateria')
-                    ->first();
-                if ($horario) {
-                    $materiaNombre = $horario->nombreMateria;
+            foreach ($this->listaApi('/getHorariosGrupo/' . (int) $idGrupo) as $h) {
+                if ((int) ($h['id_docente'] ?? 0) === (int) $idDocente && !empty($h['materia_nombre'])) {
+                    $materiaNombre = $h['materia_nombre'];
+                    break;
                 }
-            } catch (\Throwable $e) {}
+            }
         }
         if (!$materiaNombre) {
             $materiaNombre = 'MATERIA GENERAL';
@@ -380,10 +306,10 @@ class ListasAsistenciasController extends Controller
             }
         }
 
-        // Obtener alumnos reales del grupo (primero API, luego DB)
+        // Alumnos del grupo desde la API
         $rawAlumnos = [];
         try {
-            $resAlumnos = \Illuminate\Support\Facades\Http::timeout(4)->get($apiUrl . '/alumnos_by_grupo/' . $idGrupo);
+            $resAlumnos = \Illuminate\Support\Facades\Http::timeout(10)->get($apiUrl . '/alumnos_by_grupo/' . (int) $idGrupo);
             if ($resAlumnos->successful()) {
                 $json = $resAlumnos->json();
                 $rawAlumnos = $json['data'] ?? $json ?? [];
@@ -394,24 +320,6 @@ class ListasAsistenciasController extends Controller
                 }));
             }
         } catch (\Throwable $e) {}
-
-        if (empty($rawAlumnos)) {
-            try {
-                $rawAlumnos = DB::table('tb_alumnos as a')
-                    ->leftJoin('tb_alumnogrupo as ag', 'a.idAlumno', '=', 'ag.idAlumno')
-                    ->where(function($q) use ($idGrupo) {
-                        $q->where('a.idGrupo', $idGrupo)->orWhere('ag.idGrupo', $idGrupo);
-                    })
-                    ->where('a.statusAlumno', 'ACTIVO')
-                    ->select('a.idAlumno', 'a.numeroControl', 'a.nombre', 'a.apPaterno', 'a.apMaterno')
-                    ->distinct()
-                    ->orderBy('a.apPaterno')
-                    ->orderBy('a.apMaterno')
-                    ->orderBy('a.nombre')
-                    ->get()
-                    ->toArray();
-            } catch (\Throwable $eDb) {}
-        }
 
         $listaAlumnos = [];
         $num = 1;

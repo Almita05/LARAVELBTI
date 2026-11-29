@@ -119,16 +119,8 @@ class AsistenciaAlumnoController extends Controller
                 }
             }
 
-                        $reaperturasFechas = $attendanceData['reaperturas_fechas'] ?? [];
-            try {
-                $dbReaperturas = \Illuminate\Support\Facades\DB::table('tb_asistencias_reaperturas')
-                    ->where('id_grupo', $id_grupo)
-                    ->where('habilitado', 1)
-                    ->pluck('fecha')
-                    ->map(function($f) { return is_string($f) ? substr($f, 0, 10) : (string)$f; })
-                    ->toArray();
-                $reaperturasFechas = array_values(array_unique(array_merge($reaperturasFechas, $dbReaperturas)));
-            } catch (\Throwable $e) {}
+            // Fechas con el pase reabierto para el docente: las devuelve la API junto con el pase de lista
+            $reaperturasFechas = $attendanceData['reaperturas_fechas'] ?? [];
 
             // Días inhábiles, de suspensión o en línea del calendario del grupo
             $diasEspeciales = $attendanceData['dias_especiales'] ?? [];
@@ -147,40 +139,9 @@ class AsistenciaAlumnoController extends Controller
         $rol = session('rol');
         $data = $request->all();
 
-        // Si el usuario es docente, forzar id_docente de la sesión y validar que la fecha sea estrictamente hoy o fecha con reapertura autorizada
+        // Docente: siempre con el id de su sesión. Que solo registre hoy o fechas reabiertas lo valida la API.
         if ($rol === 'DOCENTE') {
             $data['id_docente'] = session('id_docente');
-            
-            $hoy = date('Y-m-d');
-            $asistencias = $request->get('asistencias', []);
-            $idGrupo = $request->get('id_grupo');
-            $idMateria = $request->get('id_materia');
-
-            foreach ($asistencias as $a) {
-                if (isset($a['fecha']) && $a['fecha'] !== $hoy) {
-                    $tieneReapertura = false;
-                    try {
-                        $tieneReapertura = \Illuminate\Support\Facades\DB::table('tb_asistencias_reaperturas')
-                            ->where('id_grupo', $idGrupo)
-                            ->where('fecha', $a['fecha'])
-                            ->where('habilitado', 1)
-                            ->where(function($q) use ($idMateria) {
-                                $q->whereNull('id_materia')
-                                  ->orWhere('id_materia', 0);
-                                if ($idMateria && $idMateria !== 'general') {
-                                    $q->orWhere('id_materia', $idMateria);
-                                }
-                            })
-                            ->exists();
-                    } catch (\Throwable $e) {}
-
-                    if (!$tieneReapertura) {
-                        return response()->json([
-                            'error' => 'Como docente, solo tienes permitido registrar la asistencia del día de hoy o fechas con permiso de reapertura autorizado por la administración.'
-                        ], 403);
-                    }
-                }
-            }
         }
 
         // Delegar el guardado y validaciones de pase cerrado a la API Flask (centralizada con MySQL)
@@ -298,55 +259,27 @@ class AsistenciaAlumnoController extends Controller
         $habilitar = $request->boolean('habilitar', true);
         $usuario = session('usuario') ?? session('nombre') ?? 'Administrador';
 
-        try {
-            \Illuminate\Support\Facades\DB::statement("
-                CREATE TABLE IF NOT EXISTS tb_asistencias_reaperturas (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    id_grupo INT NOT NULL,
-                    id_materia INT NULL,
-                    fecha DATE NOT NULL,
-                    autorizado_por VARCHAR(100) NULL,
-                    habilitado TINYINT(1) NOT NULL DEFAULT 1,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                    KEY idx_reapertura_lookup (id_grupo, fecha, habilitado)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-            ");
-        } catch (\Throwable $e) {}
-
-        try {
-            $matId = ($id_materia && $id_materia !== 'general') ? intval($id_materia) : null;
-            if ($habilitar) {
-                \Illuminate\Support\Facades\DB::table('tb_asistencias_reaperturas')->insert([
-                    'id_grupo' => $id_grupo,
-                    'id_materia' => $matId,
-                    'fecha' => $fecha,
-                    'autorizado_por' => $usuario,
-                    'habilitado' => 1,
-                    'created_at' => now(),
-                    'updated_at' => now()
-                ]);
-            } else {
-                \Illuminate\Support\Facades\DB::table('tb_asistencias_reaperturas')
-                    ->where('id_grupo', $id_grupo)
-                    ->where('fecha', $fecha)
-                    ->update(['habilitado' => 0, 'updated_at' => now()]);
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Direct DB reabrir failed: " . $e->getMessage());
+        if (!$id_grupo) {
+            return response()->json(['error' => 'Falta el grupo.'], 422);
         }
 
-        // Notificar a API Flask
+        // La reapertura la registra la API (una sola vez); Laravel no toca la base de datos
         try {
-            $baseApiUrl = config('services.api.base_url');
-            \Illuminate\Support\Facades\Http::post($baseApiUrl . '/asistencias/alumnos/reabrir', [
+            $response = \Illuminate\Support\Facades\Http::timeout(15)->post(config('services.api.base_url') . '/asistencias/alumnos/reabrir', [
                 'id_grupo' => $id_grupo,
                 'fecha' => $fecha,
                 'id_materia' => ($id_materia && $id_materia !== 'general') ? intval($id_materia) : null,
                 'autorizado_por' => $usuario,
                 'habilitar' => $habilitar
             ]);
-        } catch (\Throwable $e) {}
+            $data = $response->json();
+            if ($response->failed() || !is_array($data) || !empty($data['error'])) {
+                $error = is_array($data) ? ($data['error'] ?? null) : null;
+                return response()->json(['error' => $error ?: 'No se pudo actualizar el permiso del pase de lista.'], $response->failed() ? $response->status() : 500);
+            }
+        } catch (\Throwable $e) {
+            return response()->json(['error' => 'No se pudo comunicar con el servicio escolar: ' . $e->getMessage()], 500);
+        }
 
         return response()->json([
             'success' => true,

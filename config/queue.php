@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'default' => env('QUEUE_CONNECTION', 'database'),
+    'default' => env('QUEUE_CONNECTION', 'sync'),   // sin cola en la base: Laravel no se conecta a MySQL
 
     /*
     |--------------------------------------------------------------------------
