@@ -367,9 +367,7 @@
                 </div>
                 <div class="tw:flex tw:items-center tw:gap-2">
                     <button type="button" class="{{ $btnSecondary }}" data-bs-dismiss="modal">Cerrar</button>
-                    <span id="wrapGuardarCalifs">{{-- el JS alterna su display --}}<span id="wrapGuardarAvance" style="display: none; margin-right: 8px;">{{-- sin clases de Tailwind: sus utilidades llevan !important y no dejarían ocultarlo --}}<button type="button" class="{{ $btnSecondary }}" id="btnGuardarAvance" onclick="guardarCriterios(false)">
-                        <i class="ti ti-device-floppy"></i> Guardar avance
-                    </button></span><button type="button" class="{{ $btnPrimary }}" id="btnGuardarCalifsMateria" onclick="guardarCalificacionesMateriaSeleccionada()">
+                    <span id="wrapGuardarCalifs">{{-- el JS alterna su display --}}<button type="button" class="{{ $btnPrimary }}" id="btnGuardarCalifsMateria" onclick="guardarCalificacionesMateriaSeleccionada()">
                         <i class="ti ti-device-floppy"></i> Guardar calificaciones
                     </button></span>
                 </div>
@@ -1780,11 +1778,31 @@ function guardarCriterios(finalizar, mensajeGuardado) {
         enviarPeticionGuardar(false, mensajeGuardado);
         return;
     }
-    const incompletos = st.alumnos.filter(a => a.es_equivalencia !== true && !st.bloqueados.has(String(a.idAlumno)) && !califParcialCrit(a)).length;
+    // Alumno con algunos conceptos capturados y otros vacíos: no se puede enviar hasta completarlo.
+    // Alumno sin ninguna calificación (por ejemplo, faltó): sí se envía, sin calificación en el parcial.
+    const pendientes = st.alumnos.filter(a => a.es_equivalencia !== true && !st.bloqueados.has(String(a.idAlumno)));
+    const vacio = v => v === null || v === undefined;
+    const incompletos = pendientes.filter(a => {
+        const arr = st.puntajes[String(a.idAlumno)] || [];
+        return arr.some(vacio) && arr.some(v => !vacio(v));
+    });
+    if (incompletos.length) {
+        const nombres = incompletos.slice(0, 5).map(a => `<li>${escHtml(`${a.apPaterno || ''} ${a.apMaterno || ''} ${a.nombre || ''}`.trim())}</li>`).join('');
+        Swal.fire({
+            icon: 'error',
+            title: 'Hay alumnos con calificaciones incompletas',
+            html: `${incompletos.length === 1 ? 'Este alumno tiene' : 'Estos alumnos tienen'} algunos conceptos capturados y otros vacíos. ` +
+                `Complétalos para enviar el ${escHtml(st.nombre)}:<ul style="text-align:left; margin: 10px 0 0;">${nombres}</ul>` +
+                (incompletos.length > 5 ? `<p style="margin: 6px 0 0;">y ${incompletos.length - 5} más.</p>` : ''),
+            confirmButtonColor: '#26687B',
+        });
+        return;
+    }
+    const sinCalificacion = pendientes.filter(a => (st.puntajes[String(a.idAlumno)] || []).every(vacio)).length;
     Swal.fire({
         title: `¿Enviar el ${st.nombre}?`,
         html: `Una vez enviado, el ${escHtml(st.nombre)} queda registrado de manera definitiva y ya no se puede modificar.` +
-            (incompletos ? `<br><br><strong>${incompletos} ${incompletos === 1 ? 'alumno no tiene' : 'alumnos no tienen'} todos los puntajes</strong>; se enviarán sin calificación en este parcial.` : ''),
+            (sinCalificacion ? `<br><br><strong>${sinCalificacion} ${sinCalificacion === 1 ? 'alumno no tiene' : 'alumnos no tienen'} calificaciones</strong> en este parcial y se ${sinCalificacion === 1 ? 'enviará' : 'enviarán'} sin calificación.` : ''),
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#26687B',
@@ -1831,17 +1849,10 @@ function construirPayloadCriterios() {
 
 function actualizarBotonesCaptura() {
     const btn = document.getElementById('btnGuardarCalifsMateria');
-    const avance = document.getElementById('btnGuardarAvance');
     if (btn) {
         btn.innerHTML = criteriosState
             ? `<i class="ti ti-send"></i> Enviar ${escHtml(criteriosState.nombre)}`
             : '<i class="ti ti-device-floppy"></i> Guardar calificaciones';
-    }
-    const wrapAvance = document.getElementById('wrapGuardarAvance');
-    if (wrapAvance) wrapAvance.style.display = criteriosState ? '' : 'none';
-    if (avance) {
-        avance.disabled = false;
-        avance.innerHTML = '<i class="ti ti-device-floppy"></i> Guardar avance';
     }
 }
 
@@ -2361,7 +2372,6 @@ function enviarPeticionGuardar(finalizar, mensajeGuardado) {
     // BTI por conceptos: las calificaciones salen del estado (con el parcial calculado) y van los conceptos y puntajes
     const payloadCriterios = criteriosState ? construirPayloadCriterios() : null;
     const calificaciones = payloadCriterios ? payloadCriterios.calificaciones : [];
-    { const av = document.getElementById('btnGuardarAvance'); if (av) av.disabled = true; }
 
     if (!payloadCriterios) rows.forEach(tr => {
         const idAlumno = tr.getAttribute('data-alumno-id');
