@@ -133,6 +133,8 @@
 .crit-total.ok { background: #DCFCE7; color: #15803D; }
 .crit-total.mal { background: #FEE2E2; color: #B91C1C; }
 .crit-head-acciones { display: flex; align-items: center; gap: 8px; flex: none; }
+.crit-bloqueo { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 8px 10px; font-size: 0.75rem; color: #78350F; background: #FEF3C7; border: 1px solid #FCD34D; }
+.crit-panel.bloqueado .crit-nombre, .crit-panel.bloqueado .crit-pct { background: #F8FAFC; color: #475569; }
 .crit-guardar { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #26687B; background: #26687B; color: #FFFFFF; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .crit-guardar:hover:not(:disabled) { background: #1D5261; border-color: #1D5261; }
 .crit-guardar.guardado { background: #FFFFFF; color: #15803D; border-color: #BBF7D0; cursor: default; }
@@ -1455,36 +1457,45 @@ function renderCapturaCriterios(data, alumnos) {
     actualizarBotonesCaptura();
 }
 
+// Ya hay alguna calificación capturada en el parcial (guardada o tecleada): los conceptos se bloquean
+function hayCapturasCrit() {
+    return Object.values(criteriosState.puntajes).some(arr => arr.some(v => v !== null && v !== undefined));
+}
+
 function pintarPanelCriterios() {
     const st = criteriosState;
     const panel = document.getElementById('panelCriterios');
+    const bloqueado = hayCapturasCrit();
+    st.panelBloqueado = bloqueado;
+    const dis = bloqueado ? 'disabled' : '';
     const filas = st.conceptos.map((c, i) => `
         <div class="crit-fila">
             <input type="text" class="crit-nombre" maxlength="80" value="${escHtml(c.concepto)}" placeholder="Concepto (ej. Examen)"
-                   aria-label="Nombre del concepto ${i + 1}" oninput="cambiarConceptoCrit(${i}, 'concepto', this.value)">
+                   aria-label="Nombre del concepto ${i + 1}" oninput="cambiarConceptoCrit(${i}, 'concepto', this.value)" ${dis}>
             <label class="crit-pct" title="Porcentaje del concepto">
                 <input type="number" min="1" max="100" step="1" value="${c.porcentaje ?? ''}" placeholder="0"
-                       aria-label="Porcentaje del concepto ${i + 1}" oninput="cambiarConceptoCrit(${i}, 'porcentaje', this.value)"><span>%</span>
+                       aria-label="Porcentaje del concepto ${i + 1}" oninput="cambiarConceptoCrit(${i}, 'porcentaje', this.value)" ${dis}><span>%</span>
             </label>
-            <button type="button" class="crit-quitar" title="Quitar concepto" aria-label="Quitar concepto ${i + 1}"
-                    onclick="quitarConceptoCrit(${i})" ${st.conceptos.length <= 1 ? 'disabled' : ''}><i class="ti ti-x"></i></button>
+            ${bloqueado ? '' : `<button type="button" class="crit-quitar" title="Quitar concepto" aria-label="Quitar concepto ${i + 1}"
+                    onclick="quitarConceptoCrit(${i})" ${st.conceptos.length <= 1 ? 'disabled' : ''}><i class="ti ti-x"></i></button>`}
         </div>`).join('');
     panel.innerHTML = `
-        <div class="crit-panel">
+        <div class="crit-panel ${bloqueado ? 'bloqueado' : ''}">
             <div class="crit-head">
                 <div>
                     <p class="crit-titulo">Conceptos de evaluación · ${escHtml(st.nombre)}</p>
-                    <p class="crit-ayuda">${st.aviso ? escHtml(st.aviso) + ' ' : ''}Deben sumar 100%.</p>
+                    <p class="crit-ayuda">${!bloqueado && st.aviso ? escHtml(st.aviso) + ' ' : ''}Deben sumar 100%.</p>
                 </div>
                 <div class="crit-head-acciones">
                     <span id="critTotal" class="crit-total" aria-live="polite"></span>
-                    <button type="button" id="btnGuardarConceptos" class="crit-guardar" onclick="guardarConceptosCrit()"></button>
+                    ${bloqueado ? '' : '<button type="button" id="btnGuardarConceptos" class="crit-guardar" onclick="guardarConceptosCrit()"></button>'}
                 </div>
             </div>
+            ${bloqueado ? `<div class="crit-bloqueo" role="status"><i class="ti ti-lock"></i><span>Ya empezaste a capturar calificaciones: los conceptos y porcentajes ya no se pueden cambiar. Para cambiarlos, borra las calificaciones capturadas.</span></div>` : ''}
             <div class="crit-filas">${filas}</div>
-            <button type="button" class="crit-agregar" onclick="agregarConceptoCrit()" ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? 'disabled' : ''}>
+            ${bloqueado ? '' : `<button type="button" class="crit-agregar" onclick="agregarConceptoCrit()" ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? 'disabled' : ''}>
                 <i class="ti ti-plus"></i> Agregar concepto
-            </button>
+            </button>`}
         </div>`;
     panel.style.display = 'block';
     actualizarTotalCriterios();
@@ -1662,6 +1673,7 @@ function cambiarPuntajeCrit(inp) {
     const v = numCritONull(inp.value);
     criteriosState.puntajes[id][i] = v;
     marcarValidezCrit(inp, i, v);
+    if (hayCapturasCrit() !== criteriosState.panelBloqueado) pintarPanelCriterios();
     recalcularFilaCriterios(tr);
     recalcularEstadisticasMateria();
 }
