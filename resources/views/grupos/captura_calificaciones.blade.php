@@ -132,6 +132,11 @@
 .crit-total { flex: none; font-size: 0.75rem; font-weight: 700; padding: 4px 8px; font-variant-numeric: tabular-nums; }
 .crit-total.ok { background: #DCFCE7; color: #15803D; }
 .crit-total.mal { background: #FEE2E2; color: #B91C1C; }
+.crit-head-acciones { display: flex; align-items: center; gap: 8px; flex: none; }
+.crit-guardar { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #26687B; background: #26687B; color: #FFFFFF; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.crit-guardar:hover:not(:disabled) { background: #1D5261; border-color: #1D5261; }
+.crit-guardar.guardado { background: #FFFFFF; color: #15803D; border-color: #BBF7D0; cursor: default; }
+.crit-guardar:disabled:not(.guardado) { opacity: .6; cursor: not-allowed; }
 .crit-filas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 .crit-fila { display: flex; gap: 6px; align-items: center; }
 .crit-nombre { flex: 1; min-width: 0; height: 34px; border: 1px solid #E2E8F0; padding: 0 8px; font-size: 0.8125rem; border-radius: 0; }
@@ -1431,6 +1436,8 @@ function renderCapturaCriterios(data, alumnos) {
         aviso: existentes.length
             ? (c.propuestos ? 'Se proponen los conceptos del parcial anterior; puedes cambiarlos.' : '')
             : 'Conceptos sugeridos: cámbialos o agrega los que uses en tu materia.',
+        // Conceptos que ya están guardados para este parcial (null si aún no se guardan)
+        conceptosGuardados: (existentes.length && !c.propuestos) ? firmaConceptosCrit(existentes) : null,
     };
 
     const avisoFaltantes = document.getElementById('bannerSoloFaltantes');
@@ -1469,7 +1476,10 @@ function pintarPanelCriterios() {
                     <p class="crit-titulo">Conceptos de evaluación · ${escHtml(st.nombre)}</p>
                     <p class="crit-ayuda">${st.aviso ? escHtml(st.aviso) + ' ' : ''}Deben sumar 100%.</p>
                 </div>
-                <span id="critTotal" class="crit-total" aria-live="polite"></span>
+                <div class="crit-head-acciones">
+                    <span id="critTotal" class="crit-total" aria-live="polite"></span>
+                    <button type="button" id="btnGuardarConceptos" class="crit-guardar" onclick="guardarConceptosCrit()"></button>
+                </div>
             </div>
             <div class="crit-filas">${filas}</div>
             <button type="button" class="crit-agregar" onclick="agregarConceptoCrit()" ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? 'disabled' : ''}>
@@ -1488,6 +1498,30 @@ function actualizarTotalCriterios() {
     el.className = `crit-total ${ok ? 'ok' : 'mal'}`;
     el.textContent = ok ? 'Total 100%' : `Total ${total}% · faltan ${Math.round((100 - total) * 100) / 100}%`;
     if (total > 100) el.textContent = `Total ${total}% · sobran ${Math.round((total - 100) * 100) / 100}%`;
+    actualizarBotonConceptos();
+}
+
+// Nombre y porcentaje de cada concepto, para comparar con lo guardado
+function firmaConceptosCrit(conceptos) {
+    return JSON.stringify(conceptos.map(c => [String(c.concepto || '').trim(), Number(c.porcentaje) || 0]));
+}
+
+function actualizarBotonConceptos() {
+    const btn = document.getElementById('btnGuardarConceptos');
+    if (!btn || !criteriosState) return;
+    const guardados = criteriosState.conceptosGuardados !== null
+        && firmaConceptosCrit(criteriosState.conceptos) === criteriosState.conceptosGuardados;
+    btn.classList.toggle('guardado', guardados);
+    btn.disabled = guardados;
+    btn.innerHTML = guardados
+        ? '<i class="ti ti-check"></i> Conceptos guardados'
+        : '<i class="ti ti-device-floppy"></i> Guardar conceptos';
+    btn.title = guardados ? 'No hay cambios en los conceptos' : 'Guarda los conceptos y porcentajes (no envía el parcial)';
+}
+
+// Guarda los conceptos (y lo capturado hasta ahora) sin enviar el parcial
+function guardarConceptosCrit() {
+    guardarCriterios(false, 'Conceptos guardados. Ya puedes capturar las calificaciones; el parcial no se ha enviado.');
 }
 
 function thCriterio(c) {
@@ -1722,7 +1756,7 @@ function validarCriterios() {
     return null;
 }
 
-function guardarCriterios(finalizar) {
+function guardarCriterios(finalizar, mensajeGuardado) {
     const st = criteriosState;
     if (!st) return;
     const error = validarCriterios();
@@ -1731,7 +1765,7 @@ function guardarCriterios(finalizar) {
         return;
     }
     if (!finalizar) {
-        enviarPeticionGuardar(false);
+        enviarPeticionGuardar(false, mensajeGuardado);
         return;
     }
     const incompletos = st.alumnos.filter(a => a.es_equivalencia !== true && !st.bloqueados.has(String(a.idAlumno)) && !califParcialCrit(a)).length;
@@ -2305,7 +2339,7 @@ function guardarCalificacionesMateriaSeleccionada() {
     }
 }
 
-function enviarPeticionGuardar(finalizar) {
+function enviarPeticionGuardar(finalizar, mensajeGuardado) {
     const idMateria = datosGrupoMateriaActual.idMateriaSeleccionada;
     const btn = document.getElementById('btnGuardarCalifsMateria');
     btn.disabled = true;
@@ -2450,7 +2484,7 @@ function enviarPeticionGuardar(finalizar) {
                 Swal.fire({
                     icon: 'success',
                     title: finalizar ? '¡Enviado!' : '¡Guardado!',
-                    text: finalizar ? 'Calificaciones enviadas y guardadas exitosamente.' : 'Calificaciones de la materia registradas en borrador.',
+                    text: finalizar ? 'Calificaciones enviadas y guardadas exitosamente.' : (mensajeGuardado || 'Calificaciones de la materia registradas en borrador.'),
                     confirmButtonColor: '#26687B'
                 });
                 // Recargar modal para actualizar estado de solo lectura y ver los cambios reflejados
