@@ -1363,7 +1363,7 @@ function renderDatosControlOficial(data) {
 // La calificación del parcial la calcula el servidor; aquí se muestra la misma cuenta mientras captura.
 // ==========================================
 let criteriosState = null;
-const MAX_CONCEPTOS_CRIT = 10;
+const MAX_CONCEPTOS_CRIT = 4;   // de 1 a 4 conceptos por parcial (el servidor aplica el mismo límite)
 const CONCEPTOS_SUGERIDOS = [
     { concepto: 'Examen', porcentaje: 70 },
     { concepto: 'Tareas', porcentaje: 20 },
@@ -1482,7 +1482,7 @@ function pintarPanelCriterios() {
             <div class="crit-head">
                 <div>
                     <p class="crit-titulo">Conceptos de evaluación · ${escHtml(st.nombre)}</p>
-                    <p class="crit-ayuda">${!bloqueado && st.aviso ? escHtml(st.aviso) + ' ' : ''}Deben sumar 100%.</p>
+                    <p class="crit-ayuda">${!bloqueado && st.aviso ? escHtml(st.aviso) + ' ' : ''}De 1 a ${MAX_CONCEPTOS_CRIT} conceptos; deben sumar 100%.</p>
                 </div>
                 <div class="crit-head-acciones">
                     <span id="critTotal" class="crit-total" aria-live="polite"></span>
@@ -1491,8 +1491,8 @@ function pintarPanelCriterios() {
             </div>
             ${bloqueado ? `<div class="crit-bloqueo" role="status"><i class="ti ti-lock"></i><span>Ya empezaste a capturar calificaciones: los conceptos y porcentajes ya no se pueden cambiar. Para cambiarlos, borra las calificaciones capturadas.</span></div>` : ''}
             <div class="crit-filas">${filas}</div>
-            ${bloqueado ? '' : `<button type="button" class="crit-agregar" onclick="agregarConceptoCrit()" ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? 'disabled' : ''}>
-                <i class="ti ti-plus"></i> Agregar concepto
+            ${bloqueado ? '' : `<button type="button" class="crit-agregar" onclick="agregarConceptoCrit()" ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? `disabled title="Máximo ${MAX_CONCEPTOS_CRIT} conceptos"` : ''}>
+                <i class="ti ti-plus"></i> ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? `Máximo ${MAX_CONCEPTOS_CRIT} conceptos` : 'Agregar concepto'}
             </button>`}
         </div>`;
     panel.style.display = 'block';
