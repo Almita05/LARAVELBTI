@@ -133,6 +133,7 @@
 .crit-total.ok { background: #DCFCE7; color: #15803D; }
 .crit-total.mal { background: #FEE2E2; color: #B91C1C; }
 .crit-head-acciones { display: flex; align-items: center; gap: 8px; flex: none; }
+.crit-pendiente { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 8px 10px; font-size: 0.75rem; color: #1D5261; background: #EFF6F7; border: 1px solid #C9DDE2; }
 .crit-bloqueo { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 8px 10px; font-size: 0.75rem; color: #78350F; background: #FEF3C7; border: 1px solid #FCD34D; }
 .crit-panel.bloqueado .crit-nombre, .crit-panel.bloqueado .crit-pct { background: #F8FAFC; color: #475569; }
 .crit-guardar { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #26687B; background: #26687B; color: #FFFFFF; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
@@ -1490,6 +1491,7 @@ function pintarPanelCriterios() {
                 </div>
             </div>
             ${bloqueado ? `<div class="crit-bloqueo" role="status"><i class="ti ti-lock"></i><span>Ya empezaste a capturar calificaciones: los conceptos y porcentajes ya no se pueden cambiar. Para cambiarlos, borra las calificaciones capturadas.</span></div>` : ''}
+            <div id="critPendiente" class="crit-pendiente" role="status" style="display: none;"><i class="ti ti-info-circle"></i><span>Revisa los conceptos y porcentajes y presiona <strong>Guardar conceptos</strong>. Después podrás capturar las calificaciones.</span></div>
             <div class="crit-filas">${filas}</div>
             ${bloqueado ? '' : `<button type="button" class="crit-agregar" onclick="agregarConceptoCrit()" ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? `disabled title="Máximo ${MAX_CONCEPTOS_CRIT} conceptos"` : ''}>
                 <i class="ti ti-plus"></i> ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? `Máximo ${MAX_CONCEPTOS_CRIT} conceptos` : 'Agregar concepto'}
@@ -1497,6 +1499,7 @@ function pintarPanelCriterios() {
         </div>`;
     panel.style.display = 'block';
     actualizarTotalCriterios();
+    actualizarCapturaHabilitadaCrit();
 }
 
 function actualizarTotalCriterios() {
@@ -1528,6 +1531,29 @@ function actualizarBotonConceptos() {
     btn.title = guardados ? 'No hay cambios en los conceptos' : 'Guarda los conceptos y porcentajes (no envía el parcial)';
 }
 
+// Las calificaciones se capturan solo con los conceptos ya guardados (y sin cambios pendientes)
+function conceptosListosCrit() {
+    const st = criteriosState;
+    return !!st && st.conceptosGuardados !== null && firmaConceptosCrit(st.conceptos) === st.conceptosGuardados;
+}
+
+function actualizarCapturaHabilitadaCrit() {
+    const listos = conceptosListosCrit();
+    const aviso = document.getElementById('critPendiente');
+    if (aviso) aviso.style.display = listos ? 'none' : 'flex';
+    document.querySelectorAll('#tbodyAlumnosCalificacionesMateria .inp-crit').forEach(inp => {
+        if (inp.getAttribute('data-enviado') === '1') return;
+        inp.disabled = !listos;
+        if (!listos) inp.title = 'Primero guarda los conceptos';
+        else if (inp.title === 'Primero guarda los conceptos') inp.title = '';
+    });
+}
+
+// En las celdas solo números: el campo numérico acepta "e", "+" y "-" (notación científica)
+function soloNumeroCrit(e) {
+    if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+}
+
 // Guarda los conceptos (y lo capturado hasta ahora) sin enviar el parcial
 function guardarConceptosCrit() {
     guardarCriterios(false, 'Conceptos guardados. Ya puedes capturar las calificaciones; el parcial no se ha enviado.');
@@ -1543,6 +1569,7 @@ function cambiarConceptoCrit(i, campo, valor) {
     const th = document.getElementById(`critTh${i}`);
     if (th) th.innerHTML = thCriterio(criteriosState.conceptos[i]);
     actualizarTotalCriterios();
+    actualizarCapturaHabilitadaCrit();
     if (campo === 'porcentaje') {
         document.querySelectorAll(`#tbodyAlumnosCalificacionesMateria .inp-crit[data-i="${i}"]`).forEach(inp => {
             const id = inp.closest('tr').getAttribute('data-alumno-id');
@@ -1632,8 +1659,9 @@ function pintarTablaCriterios() {
             const v = st.puntajes[id][i];
             return `<td class="text-center"><input type="number" min="0" max="${maxCrit(i)}" step="any" class="input-calif-celda inp-crit" data-i="${i}"
                         value="${v === null || v === undefined || isNaN(v) ? '' : v}" placeholder="de ${maxCrit(i)}" oninput="cambiarPuntajeCrit(this)"
+                        onkeydown="soloNumeroCrit(event)" data-enviado="${bloq ? 1 : 0}"
                         aria-label="${escHtml(st.conceptos[i].concepto || 'Concepto')} de ${escHtml(a.nombre)} ${escHtml(a.apPaterno)}"
-                        ${bloq ? 'disabled title="Calificación ya enviada"' : ''}></td>`;
+                        ${bloq ? 'disabled title="Calificación ya enviada"' : (conceptosListosCrit() ? '' : 'disabled title="Primero guarda los conceptos"')}></td>`;
         }).join('');
         const calif = isEquiv
             ? '<span class="chip-equiv">EQUIV.</span>'
@@ -1769,6 +1797,12 @@ function validarCriterios() {
 function guardarCriterios(finalizar, mensajeGuardado) {
     const st = criteriosState;
     if (!st) return;
+    if (finalizar && !conceptosListosCrit()) {
+        Swal.fire({ icon: 'warning', title: 'Primero guarda los conceptos',
+            text: 'Revisa los conceptos y porcentajes, presiona "Guardar conceptos" y después captura las calificaciones.',
+            confirmButtonColor: '#26687B' });
+        return;
+    }
     const error = validarCriterios();
     if (error) {
         Swal.fire({ icon: 'error', title: 'Revisa la captura', text: error, confirmButtonColor: '#26687B' });
