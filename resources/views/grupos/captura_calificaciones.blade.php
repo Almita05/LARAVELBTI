@@ -360,9 +360,9 @@
                 </div>
                 <div class="tw:flex tw:items-center tw:gap-2">
                     <button type="button" class="{{ $btnSecondary }}" data-bs-dismiss="modal">Cerrar</button>
-                    <span id="wrapGuardarCalifs" class="tw:inline-flex tw:items-center tw:gap-2">{{-- el JS alterna su display --}}<button type="button" class="{{ $btnSecondary }}" id="btnGuardarAvance" style="display: none;" onclick="guardarCriterios(false)">
+                    <span id="wrapGuardarCalifs">{{-- el JS alterna su display --}}<span id="wrapGuardarAvance" style="display: none; margin-right: 8px;">{{-- sin clases de Tailwind: sus utilidades llevan !important y no dejarían ocultarlo --}}<button type="button" class="{{ $btnSecondary }}" id="btnGuardarAvance" onclick="guardarCriterios(false)">
                         <i class="ti ti-device-floppy"></i> Guardar avance
-                    </button><button type="button" class="{{ $btnPrimary }}" id="btnGuardarCalifsMateria" onclick="guardarCalificacionesMateriaSeleccionada()">
+                    </button></span><button type="button" class="{{ $btnPrimary }}" id="btnGuardarCalifsMateria" onclick="guardarCalificacionesMateriaSeleccionada()">
                         <i class="ti ti-device-floppy"></i> Guardar calificaciones
                     </button></span>
                 </div>
@@ -1371,18 +1371,32 @@ function numCritONull(v) {
     return Number.isFinite(n) ? n : NaN;
 }
 
-// Igual que el servidor: pondera los puntajes 0-100 y pasa a escala de 10; .5 baja y más de .5 sube (8.5 → 8, 8.6 → 9)
+// Igual que el servidor: en cada concepto se captura lo que obtuvo el alumno de su porcentaje (Examen 60%: de 0 a 60).
+// Se suma (sobre 100) y se pasa a escala de 10; .5 baja y más de .5 sube (85 → 8, 86 → 9).
 function calcularParcialCriterios(puntajes, pesos) {
     if (!pesos.length || puntajes.length !== pesos.length) return null;
-    let escalado = 0;   // Σ puntaje×porcentaje en enteros (cada factor ×100) para evitar errores de redondeo
+    let centesimos = 0;   // suma en centésimos (enteros) para evitar errores de redondeo
     for (let i = 0; i < pesos.length; i++) {
         const p = puntajes[i], w = pesos[i];
-        if (p === null || w === null || isNaN(p) || isNaN(w)) return null;
-        escalado += Math.round(p * 100) * Math.round(w * 100);
+        if (p === null || w === null || isNaN(p) || isNaN(w) || p < 0 || p > w) return null;
+        centesimos += Math.round(p * 100);
     }
-    const entero = Math.floor(escalado / 1e7);           // escala 10 = escalado / 1e7
-    const resto = escalado - entero * 1e7;
-    return { calif: resto > 5e6 ? entero + 1 : entero, sobre100: escalado / 1e6 };
+    const entero = Math.floor(centesimos / 1000);         // escala 10 = suma / 10 = centésimos / 1000
+    const resto = centesimos - entero * 1000;
+    return { calif: resto > 500 ? entero + 1 : entero, sobre100: centesimos / 100 };
+}
+
+// Lo máximo que se captura en un concepto es su porcentaje
+function maxCrit(i) {
+    return Number(criteriosState.conceptos[i] && criteriosState.conceptos[i].porcentaje) || 0;
+}
+function marcarValidezCrit(inp, i, v) {
+    const max = maxCrit(i);
+    const invalido = v !== null && (isNaN(v) || v < 0 || v > max);
+    inp.classList.toggle('is-invalid', invalido);
+    inp.max = String(max);
+    inp.placeholder = `de ${max}`;
+    inp.title = invalido ? `En «${criteriosState.conceptos[i].concepto || 'este concepto'}» se captura de 0 a ${max}` : '';
 }
 
 function totalPorcentajeCrit() {
@@ -1427,7 +1441,7 @@ function renderCapturaCriterios(data, alumnos) {
     }
 
     const nota = document.getElementById('notaTablaCaptura');
-    if (nota) nota.textContent = 'Puntajes de 0 a 100 en cada concepto. La calificación del parcial se calcula con los porcentajes y se pasa a escala de 10 (8.5 se queda en 8; más de .5 sube). Las menores a 6 se muestran en rojo.';
+    if (nota) nota.textContent = 'En cada concepto captura lo que obtuvo el alumno de su porcentaje (si Examen vale 60%, de 0 a 60). La suma es el porcentaje del parcial y se pasa a escala de 10 (85% → 8, 86% → 9). Las menores a 6 se muestran en rojo.';
 
     pintarPanelCriterios();
     pintarTablaCriterios();
@@ -1486,7 +1500,13 @@ function cambiarConceptoCrit(i, campo, valor) {
     const th = document.getElementById(`critTh${i}`);
     if (th) th.innerHTML = thCriterio(criteriosState.conceptos[i]);
     actualizarTotalCriterios();
-    if (campo === 'porcentaje') recalcularTodasCriterios();
+    if (campo === 'porcentaje') {
+        document.querySelectorAll(`#tbodyAlumnosCalificacionesMateria .inp-crit[data-i="${i}"]`).forEach(inp => {
+            const id = inp.closest('tr').getAttribute('data-alumno-id');
+            marcarValidezCrit(inp, i, criteriosState.puntajes[id][i]);
+        });
+        recalcularTodasCriterios();
+    }
 }
 
 function agregarConceptoCrit() {
@@ -1567,8 +1587,8 @@ function pintarTablaCriterios() {
         const celdas = st.conceptos.map((_, i) => {
             if (isEquiv) return `<td class="text-center"><span class="chip-equiv">EQUIV.</span></td>`;
             const v = st.puntajes[id][i];
-            return `<td class="text-center"><input type="number" min="0" max="100" step="any" class="input-calif-celda inp-crit" data-i="${i}"
-                        value="${v === null || v === undefined || isNaN(v) ? '' : v}" placeholder="–" oninput="cambiarPuntajeCrit(this)"
+            return `<td class="text-center"><input type="number" min="0" max="${maxCrit(i)}" step="any" class="input-calif-celda inp-crit" data-i="${i}"
+                        value="${v === null || v === undefined || isNaN(v) ? '' : v}" placeholder="de ${maxCrit(i)}" oninput="cambiarPuntajeCrit(this)"
                         aria-label="${escHtml(st.conceptos[i].concepto || 'Concepto')} de ${escHtml(a.nombre)} ${escHtml(a.apPaterno)}"
                         ${bloq ? 'disabled title="Calificación ya enviada"' : ''}></td>`;
         }).join('');
@@ -1594,6 +1614,10 @@ function pintarTablaCriterios() {
             </tr>`;
     }).join('');
 
+    tbody.querySelectorAll('.inp-crit').forEach(inp => {
+        const i = parseInt(inp.getAttribute('data-i'), 10);
+        marcarValidezCrit(inp, i, st.puntajes[inp.closest('tr').getAttribute('data-alumno-id')][i]);
+    });
     recalcularTodasCriterios();
 }
 
@@ -1602,10 +1626,8 @@ function cambiarPuntajeCrit(inp) {
     const id = tr.getAttribute('data-alumno-id');
     const i = parseInt(inp.getAttribute('data-i'), 10);
     const v = numCritONull(inp.value);
-    const invalido = v !== null && (isNaN(v) || v < 0 || v > 100);
-    inp.classList.toggle('is-invalid', invalido);
-    inp.title = invalido ? 'El puntaje va de 0 a 100' : '';
-    criteriosState.puntajes[id][i] = invalido ? NaN : v;
+    criteriosState.puntajes[id][i] = v;
+    marcarValidezCrit(inp, i, v);
     recalcularFilaCriterios(tr);
     recalcularEstadisticasMateria();
 }
@@ -1684,7 +1706,7 @@ function estadisticasCriterios() {
                 const m = avg(vals);
                 return celda(m === null ? '—' : m.toFixed(1), m !== null && m < 6);
             }).join('')}
-            ${porConcepto.map(arr => { const p = avg(arr); return celda(p === null ? '—' : p.toFixed(1), p !== null && p < 60); }).join('')}
+            ${porConcepto.map((arr, i) => { const p = avg(arr); return celda(p === null ? '—' : p.toFixed(1), p !== null && p < maxCrit(i) * 0.6); }).join('')}
             ${celda(prom === null ? '—' : prom.toFixed(1), prom !== null && prom < 6, '#EFF6F7')}
             <td></td></tr>`;
     }
@@ -1695,8 +1717,8 @@ function validarCriterios() {
     if (st.conceptos.some(c => !String(c.concepto || '').trim())) return 'Cada concepto de evaluación necesita un nombre.';
     if (st.conceptos.some(c => !(Number(c.porcentaje) > 0))) return 'Cada concepto necesita un porcentaje mayor que 0.';
     if (!porcentajesCompletosCrit()) return `Los porcentajes de los conceptos deben sumar 100% (ahora suman ${Math.round(totalPorcentajeCrit() * 100) / 100}%).`;
-    const invalido = Object.values(st.puntajes).some(arr => arr.some(v => v !== null && (isNaN(v) || v < 0 || v > 100)));
-    if (invalido) return 'Hay puntajes fuera de rango (marcados en rojo). Deben estar entre 0 y 100.';
+    const invalido = Object.values(st.puntajes).some(arr => arr.some((v, i) => v !== null && (isNaN(v) || v < 0 || v > maxCrit(i))));
+    if (invalido) return 'Hay valores fuera de rango (marcados en rojo): en cada concepto se captura de 0 a su porcentaje.';
     return null;
 }
 
@@ -1769,8 +1791,9 @@ function actualizarBotonesCaptura() {
             ? `<i class="ti ti-send"></i> Enviar ${escHtml(criteriosState.nombre)}`
             : '<i class="ti ti-device-floppy"></i> Guardar calificaciones';
     }
+    const wrapAvance = document.getElementById('wrapGuardarAvance');
+    if (wrapAvance) wrapAvance.style.display = criteriosState ? '' : 'none';
     if (avance) {
-        avance.style.display = criteriosState ? '' : 'none';
         avance.disabled = false;
         avance.innerHTML = '<i class="ti ti-device-floppy"></i> Guardar avance';
     }
