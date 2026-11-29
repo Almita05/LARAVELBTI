@@ -124,6 +124,36 @@
     border: 0; background: transparent; color: #94A3B8; cursor: pointer;
 }
 .btn-equiv-undo:hover:not(:disabled) { background: #F1F5F9; color: #0F172A; }
+/* BTI: conceptos de evaluación con porcentaje (captura del parcial) */
+.crit-panel { border: 1px solid #E2E8F0; background: #FFFFFF; padding: 12px 14px; }
+.crit-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+.crit-titulo { margin: 0; font-size: 0.875rem; font-weight: 700; color: #0F172A; }
+.crit-ayuda { margin: 2px 0 0; font-size: 0.75rem; color: #64748B; }
+.crit-total { flex: none; font-size: 0.75rem; font-weight: 700; padding: 4px 8px; font-variant-numeric: tabular-nums; }
+.crit-total.ok { background: #DCFCE7; color: #15803D; }
+.crit-total.mal { background: #FEE2E2; color: #B91C1C; }
+.crit-filas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.crit-fila { display: flex; gap: 6px; align-items: center; }
+.crit-nombre { flex: 1; min-width: 0; height: 34px; border: 1px solid #E2E8F0; padding: 0 8px; font-size: 0.8125rem; border-radius: 0; }
+.crit-pct { display: flex; align-items: center; border: 1px solid #E2E8F0; height: 34px; margin: 0; background: #FFFFFF; }
+.crit-pct input { width: 52px; height: 32px; border: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; -moz-appearance: textfield; background: transparent; }
+.crit-pct input::-webkit-outer-spin-button, .crit-pct input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.crit-pct input:focus { outline: none; }
+.crit-pct span { padding: 0 8px 0 2px; color: #64748B; font-size: 0.8125rem; }
+.crit-nombre:focus, .crit-pct:focus-within { border-color: #26687B; outline: none; box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.15); }
+.crit-quitar { width: 30px; height: 34px; border: 0; background: transparent; color: #94A3B8; cursor: pointer; }
+.crit-quitar:hover:not(:disabled) { background: #FEE2E2; color: #B91C1C; }
+.crit-quitar:disabled { opacity: .35; cursor: not-allowed; }
+.crit-agregar { margin-top: 10px; border: 1px dashed #CBD5E1; background: #FFFFFF; color: #26687B; font-weight: 600; font-size: 0.8125rem; height: 32px; padding: 0 12px; cursor: pointer; }
+.crit-agregar:hover:not(:disabled) { background: #EFF6F7; border-color: #26687B; }
+.crit-agregar:disabled { opacity: .5; cursor: not-allowed; }
+.crit-th-pct { display: block; margin-top: 2px; font-size: 0.75rem; font-weight: 700; color: #26687B; letter-spacing: 0; text-transform: none; }
+.crit-calif { display: block; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #0F172A; }
+.crit-calif.reprobado { color: #DC2626; }
+.crit-calif-previa { font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #334155; }
+.crit-calif-previa.reprobado { color: #DC2626; }
+.crit-sobre100 { display: block; font-size: 0.6875rem; color: #64748B; font-variant-numeric: tabular-nums; }
+.inp-crit.is-invalid { border-color: #DC2626 !important; background: #FEF2F2; }
 </style>
 
 @php
@@ -303,6 +333,9 @@
                         <div id="gridCalendarioPeriodos" class="tw:grid tw:grid-cols-2 tw:gap-2 tw:md:grid-cols-3 tw:xl:grid-cols-5"></div>
                     </div>
 
+                    {{-- BTI: conceptos de evaluación del parcial (el JS alterna su display) --}}
+                    <div id="panelCriterios" class="tw:mt-4" style="display: none;"></div>
+
                     {{-- Tabla --}}
                     <div class="tw:mt-4 tw:overflow-hidden tw:border tw:border-slate-200 tw:bg-white tw:shadow-xs">
                         <div class="tw:max-h-[56vh] tw:overflow-auto">
@@ -313,7 +346,7 @@
                             </table>
                         </div>
                     </div>
-                    <p class="tw:m-0 tw:mt-2 tw:text-[0.6875rem] tw:text-slate-400">Calificaciones enteras de 0 a 10, presiona <kbd class=" tw:border tw:border-slate-200 tw:bg-white tw:px-1 tw:font-mono tw:text-[0.6875rem] tw:font-semibold tw:text-slate-700 tw:shadow-none">E</kbd> en una celda para marcar equivalencia, las calificaciones menores a 6 se muestran en rojo.</p>
+                    <p id="notaTablaCaptura" class="tw:m-0 tw:mt-2 tw:text-[0.6875rem] tw:text-slate-400">Calificaciones enteras de 0 a 10, presiona <kbd class=" tw:border tw:border-slate-200 tw:bg-white tw:px-1 tw:font-mono tw:text-[0.6875rem] tw:font-semibold tw:text-slate-700 tw:shadow-none">E</kbd> en una celda para marcar equivalencia, las calificaciones menores a 6 se muestran en rojo.</p>
                 </div>
             </div>
 
@@ -327,7 +360,9 @@
                 </div>
                 <div class="tw:flex tw:items-center tw:gap-2">
                     <button type="button" class="{{ $btnSecondary }}" data-bs-dismiss="modal">Cerrar</button>
-                    <span id="wrapGuardarCalifs">{{-- el JS alterna su display --}}<button type="button" class="{{ $btnPrimary }}" id="btnGuardarCalifsMateria" onclick="guardarCalificacionesMateriaSeleccionada()">
+                    <span id="wrapGuardarCalifs" class="tw:inline-flex tw:items-center tw:gap-2">{{-- el JS alterna su display --}}<button type="button" class="{{ $btnSecondary }}" id="btnGuardarAvance" style="display: none;" onclick="guardarCriterios(false)">
+                        <i class="ti ti-device-floppy"></i> Guardar avance
+                    </button><button type="button" class="{{ $btnPrimary }}" id="btnGuardarCalifsMateria" onclick="guardarCalificacionesMateriaSeleccionada()">
                         <i class="ti ti-device-floppy"></i> Guardar calificaciones
                     </button></span>
                 </div>
@@ -867,6 +902,12 @@ function cambiarPeriodoSeleccionado(idPeriodo) {
 }
 
 function renderDatosControlOficial(data) {
+    // Cada carga empieza en la captura normal; la de conceptos (BTI) se activa más abajo si aplica
+    criteriosState = null;
+    { const pc = document.getElementById('panelCriterios'); if (pc) { pc.style.display = 'none'; pc.innerHTML = ''; } }
+    { const nota = document.getElementById('notaTablaCaptura');
+      if (nota) { if (!nota.dataset.original) nota.dataset.original = nota.innerHTML; nota.innerHTML = nota.dataset.original; } }
+    actualizarBotonesCaptura();
     const grupo = data.grupo || {};
     const materias = data.materias || [];
     const matSel = data.materiaSeleccionada || {};
@@ -1089,6 +1130,12 @@ function renderDatosControlOficial(data) {
     const isSemestral = (grupo.id_tipoPeriodo === 1 || grupo.id_centroTrabajo === 2 || grupo.id_centroTrabajo === 1);
     const mostrarAsistencias = false;
 
+    // BTI: el parcial abierto (1 a 3) se captura por conceptos con porcentaje
+    if (isBti && isDocente && !isSoloLectura && data.criterios) {
+        renderCapturaCriterios(data, alumnos);
+        return;
+    }
+
     // Ajustar thead dinámicamente
     const thead = document.getElementById('theadCalificacionesOficial');
     if (isSemestral) {
@@ -1303,6 +1350,430 @@ function renderDatosControlOficial(data) {
     });
 
     recalcularEstadisticasMateria();
+}
+
+// ==========================================
+// BTI: CAPTURA DEL PARCIAL POR CONCEPTOS CON PORCENTAJE (parciales 1 a 3)
+// El docente define los conceptos (deben sumar 100%) y captura el puntaje 0-100 de cada alumno.
+// La calificación del parcial la calcula el servidor; aquí se muestra la misma cuenta mientras captura.
+// ==========================================
+let criteriosState = null;
+const MAX_CONCEPTOS_CRIT = 10;
+const CONCEPTOS_SUGERIDOS = [
+    { concepto: 'Examen', porcentaje: 70 },
+    { concepto: 'Tareas', porcentaje: 20 },
+    { concepto: 'Actividades', porcentaje: 10 },
+];
+
+function numCritONull(v) {
+    if (v === null || v === undefined || String(v).trim() === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : NaN;
+}
+
+// Igual que el servidor: pondera los puntajes 0-100 y pasa a escala de 10; .5 baja y más de .5 sube (8.5 → 8, 8.6 → 9)
+function calcularParcialCriterios(puntajes, pesos) {
+    if (!pesos.length || puntajes.length !== pesos.length) return null;
+    let escalado = 0;   // Σ puntaje×porcentaje en enteros (cada factor ×100) para evitar errores de redondeo
+    for (let i = 0; i < pesos.length; i++) {
+        const p = puntajes[i], w = pesos[i];
+        if (p === null || w === null || isNaN(p) || isNaN(w)) return null;
+        escalado += Math.round(p * 100) * Math.round(w * 100);
+    }
+    const entero = Math.floor(escalado / 1e7);           // escala 10 = escalado / 1e7
+    const resto = escalado - entero * 1e7;
+    return { calif: resto > 5e6 ? entero + 1 : entero, sobre100: escalado / 1e6 };
+}
+
+function totalPorcentajeCrit() {
+    return criteriosState.conceptos.reduce((s, c) => s + (Number(c.porcentaje) || 0), 0);
+}
+function porcentajesCompletosCrit() {
+    return Math.round(totalPorcentajeCrit() * 100) === 10000;
+}
+
+function renderCapturaCriterios(data, alumnos) {
+    const c = data.criterios;
+    const existentes = (c.conceptos || []).map(x => ({ concepto: x.concepto, porcentaje: x.porcentaje }));
+    const conceptos = existentes.length ? existentes : CONCEPTOS_SUGERIDOS.map(x => ({ ...x }));
+    const columna = { p1: 'parcial1', p2: 'parcial2', p3: 'parcial3' }[c.periodo];
+
+    const puntajes = {};
+    alumnos.forEach(a => {
+        const guardados = (c.puntajes && c.puntajes[String(a.idAlumno)]) || [];
+        puntajes[String(a.idAlumno)] = conceptos.map((_, i) => (guardados[i] === undefined ? null : guardados[i]));
+    });
+
+    // Prórroga de un parcial ya enviado: los alumnos que ya tienen calificación no se modifican
+    const bloqueados = new Set();
+    if (data.periodo_solo_faltantes === c.periodo) {
+        alumnos.forEach(a => {
+            if (a[columna] !== null && a[columna] !== undefined && a[columna] !== '') bloqueados.add(String(a.idAlumno));
+        });
+    }
+
+    criteriosState = {
+        periodo: c.periodo, nombre: c.nombre, columna, conceptos, puntajes, alumnos, bloqueados,
+        aviso: existentes.length
+            ? (c.propuestos ? 'Se proponen los conceptos del parcial anterior; puedes cambiarlos.' : '')
+            : 'Conceptos sugeridos: cámbialos o agrega los que uses en tu materia.',
+    };
+
+    const avisoFaltantes = document.getElementById('bannerSoloFaltantes');
+    if (avisoFaltantes) avisoFaltantes.style.display = bloqueados.size ? 'block' : 'none';
+    if (bloqueados.size) {
+        document.getElementById('mensajeSoloFaltantes').textContent =
+            `Ya enviaste el ${c.nombre}. Con la prórroga solo puedes capturar a los alumnos que quedaron sin calificación; las calificaciones enviadas no se pueden modificar.`;
+    }
+
+    const nota = document.getElementById('notaTablaCaptura');
+    if (nota) nota.textContent = 'Puntajes de 0 a 100 en cada concepto. La calificación del parcial se calcula con los porcentajes y se pasa a escala de 10 (8.5 se queda en 8; más de .5 sube). Las menores a 6 se muestran en rojo.';
+
+    pintarPanelCriterios();
+    pintarTablaCriterios();
+    actualizarBotonesCaptura();
+}
+
+function pintarPanelCriterios() {
+    const st = criteriosState;
+    const panel = document.getElementById('panelCriterios');
+    const filas = st.conceptos.map((c, i) => `
+        <div class="crit-fila">
+            <input type="text" class="crit-nombre" maxlength="80" value="${escHtml(c.concepto)}" placeholder="Concepto (ej. Examen)"
+                   aria-label="Nombre del concepto ${i + 1}" oninput="cambiarConceptoCrit(${i}, 'concepto', this.value)">
+            <label class="crit-pct" title="Porcentaje del concepto">
+                <input type="number" min="1" max="100" step="1" value="${c.porcentaje ?? ''}" placeholder="0"
+                       aria-label="Porcentaje del concepto ${i + 1}" oninput="cambiarConceptoCrit(${i}, 'porcentaje', this.value)"><span>%</span>
+            </label>
+            <button type="button" class="crit-quitar" title="Quitar concepto" aria-label="Quitar concepto ${i + 1}"
+                    onclick="quitarConceptoCrit(${i})" ${st.conceptos.length <= 1 ? 'disabled' : ''}><i class="ti ti-x"></i></button>
+        </div>`).join('');
+    panel.innerHTML = `
+        <div class="crit-panel">
+            <div class="crit-head">
+                <div>
+                    <p class="crit-titulo">Conceptos de evaluación · ${escHtml(st.nombre)}</p>
+                    <p class="crit-ayuda">${st.aviso ? escHtml(st.aviso) + ' ' : ''}Deben sumar 100%.</p>
+                </div>
+                <span id="critTotal" class="crit-total" aria-live="polite"></span>
+            </div>
+            <div class="crit-filas">${filas}</div>
+            <button type="button" class="crit-agregar" onclick="agregarConceptoCrit()" ${st.conceptos.length >= MAX_CONCEPTOS_CRIT ? 'disabled' : ''}>
+                <i class="ti ti-plus"></i> Agregar concepto
+            </button>
+        </div>`;
+    panel.style.display = 'block';
+    actualizarTotalCriterios();
+}
+
+function actualizarTotalCriterios() {
+    const el = document.getElementById('critTotal');
+    if (!el) return;
+    const total = Math.round(totalPorcentajeCrit() * 100) / 100;
+    const ok = porcentajesCompletosCrit();
+    el.className = `crit-total ${ok ? 'ok' : 'mal'}`;
+    el.textContent = ok ? 'Total 100%' : `Total ${total}% · faltan ${Math.round((100 - total) * 100) / 100}%`;
+    if (total > 100) el.textContent = `Total ${total}% · sobran ${Math.round((total - 100) * 100) / 100}%`;
+}
+
+function thCriterio(c) {
+    const pct = Number(c.porcentaje) || 0;
+    return `${escHtml(c.concepto || 'Concepto')}<span class="crit-th-pct">${pct}%</span>`;
+}
+
+function cambiarConceptoCrit(i, campo, valor) {
+    criteriosState.conceptos[i][campo] = valor;
+    const th = document.getElementById(`critTh${i}`);
+    if (th) th.innerHTML = thCriterio(criteriosState.conceptos[i]);
+    actualizarTotalCriterios();
+    if (campo === 'porcentaje') recalcularTodasCriterios();
+}
+
+function agregarConceptoCrit() {
+    const st = criteriosState;
+    if (st.conceptos.length >= MAX_CONCEPTOS_CRIT) return;
+    st.conceptos.push({ concepto: '', porcentaje: '' });
+    Object.values(st.puntajes).forEach(arr => arr.push(null));
+    pintarPanelCriterios();
+    pintarTablaCriterios();
+    const nombres = document.querySelectorAll('#panelCriterios .crit-nombre');
+    if (nombres.length) nombres[nombres.length - 1].focus();
+}
+
+function quitarConceptoCrit(i) {
+    const st = criteriosState;
+    if (st.conceptos.length <= 1) return;
+    const quitar = () => {
+        st.conceptos.splice(i, 1);
+        Object.values(st.puntajes).forEach(arr => arr.splice(i, 1));
+        pintarPanelCriterios();
+        pintarTablaCriterios();
+    };
+    const conDatos = Object.values(st.puntajes).some(arr => arr[i] !== null && arr[i] !== undefined);
+    if (!conDatos) return quitar();
+    Swal.fire({
+        icon: 'warning',
+        title: `¿Quitar «${st.conceptos[i].concepto || 'concepto'}»?`,
+        text: 'Se borrarán los puntajes que capturaste en ese concepto.',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, quitar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#DC2626',
+    }).then(r => { if (r.isConfirmed) quitar(); });
+}
+
+// Parciales anteriores al abierto (ej. con el 2do abierto: el 1ro). Solo se muestra su calificación de 0 a 10.
+const PARCIALES_CRIT = [
+    { clave: 'p1', columna: 'parcial1', nombre: '1er parcial' },
+    { clave: 'p2', columna: 'parcial2', nombre: '2do parcial' },
+    { clave: 'p3', columna: 'parcial3', nombre: '3er parcial' },
+];
+function parcialesAnterioresCrit() {
+    const idx = PARCIALES_CRIT.findIndex(p => p.clave === criteriosState.periodo);
+    return idx > 0 ? PARCIALES_CRIT.slice(0, idx) : [];
+}
+function califAnteriorCrit(a, p) {
+    const v = a[p.columna];
+    return (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+}
+
+function pintarTablaCriterios() {
+    const st = criteriosState;
+    const anteriores = parcialesAnterioresCrit();
+    const thead = document.getElementById('theadCalificacionesOficial');
+    thead.innerHTML = `
+        <tr>
+            <th style="width: 44px;">#</th>
+            <th style="width: 130px;">Ap. paterno</th>
+            <th style="width: 130px;">Ap. materno</th>
+            <th style="width: 160px;">Nombre(s)</th>
+            ${anteriores.map(p => `<th style="width: 84px;" title="Calificación ya capturada (0 a 10)">${escHtml(p.nombre)}</th>`).join('')}
+            ${st.conceptos.map((c, i) => `<th id="critTh${i}" style="width: 96px; white-space: normal;">${thCriterio(c)}</th>`).join('')}
+            <th style="width: 110px; background: #EFF6F7; color: #26687B;">${escHtml(st.nombre)}</th>
+            <th style="min-width: 160px; text-align: left;">Observaciones</th>
+        </tr>`;
+
+    const tbody = document.getElementById('tbodyAlumnosCalificacionesMateria');
+    if (!st.alumnos.length) {
+        tbody.innerHTML = `<tr><td colspan="${anteriores.length + st.conceptos.length + 6}" class="text-center py-4 text-muted">No hay alumnos inscritos en este grupo.</td></tr>`;
+        recalcularEstadisticasMateria();
+        return;
+    }
+
+    tbody.innerHTML = st.alumnos.map((a, idx) => {
+        const id = String(a.idAlumno);
+        const isEquiv = a.es_equivalencia === true;
+        const bloq = st.bloqueados.has(id);
+        const celdas = st.conceptos.map((_, i) => {
+            if (isEquiv) return `<td class="text-center"><span class="chip-equiv">EQUIV.</span></td>`;
+            const v = st.puntajes[id][i];
+            return `<td class="text-center"><input type="number" min="0" max="100" step="any" class="input-calif-celda inp-crit" data-i="${i}"
+                        value="${v === null || v === undefined || isNaN(v) ? '' : v}" placeholder="–" oninput="cambiarPuntajeCrit(this)"
+                        aria-label="${escHtml(st.conceptos[i].concepto || 'Concepto')} de ${escHtml(a.nombre)} ${escHtml(a.apPaterno)}"
+                        ${bloq ? 'disabled title="Calificación ya enviada"' : ''}></td>`;
+        }).join('');
+        const calif = isEquiv
+            ? '<span class="chip-equiv">EQUIV.</span>'
+            : '<span class="crit-calif">–</span><span class="crit-sobre100"></span>';
+        const previas = anteriores.map(p => {
+            if (isEquiv) return `<td class="text-center"><span class="chip-equiv">EQUIV.</span></td>`;
+            const v = califAnteriorCrit(a, p);
+            return `<td class="text-center"><span class="crit-calif-previa ${v !== null && v < 6 ? 'reprobado' : ''}">${v === null ? '–' : v}</span></td>`;
+        }).join('');
+        return `
+            <tr data-alumno-id="${escHtml(id)}" data-is-equivalencia="${isEquiv}">
+                <td class="text-center fw-bold">${idx + 1}</td>
+                <td class="fw-semibold">${escHtml(a.apPaterno)}</td>
+                <td class="fw-semibold">${escHtml(a.apMaterno)}</td>
+                <td class="fw-bold text-dark">${escHtml(a.nombre)}</td>
+                ${previas}
+                ${celdas}
+                <td class="td-crit-calif" style="background-color: #EFF6F7; text-align: center;">${calif}</td>
+                <td><input type="text" class="input-observaciones-celda inp-obs" value="${escHtml(a.observaciones || '')}"
+                           placeholder="Observación (${escHtml(String(st.nombre).toLowerCase())})…" ${isEquiv || bloq ? 'disabled' : ''}></td>
+            </tr>`;
+    }).join('');
+
+    recalcularTodasCriterios();
+}
+
+function cambiarPuntajeCrit(inp) {
+    const tr = inp.closest('tr');
+    const id = tr.getAttribute('data-alumno-id');
+    const i = parseInt(inp.getAttribute('data-i'), 10);
+    const v = numCritONull(inp.value);
+    const invalido = v !== null && (isNaN(v) || v < 0 || v > 100);
+    inp.classList.toggle('is-invalid', invalido);
+    inp.title = invalido ? 'El puntaje va de 0 a 100' : '';
+    criteriosState.puntajes[id][i] = invalido ? NaN : v;
+    recalcularFilaCriterios(tr);
+    recalcularEstadisticasMateria();
+}
+
+// Calificación del parcial de un alumno: la calculada, o la ya enviada si está bloqueado (prórroga)
+function califParcialCrit(a) {
+    const st = criteriosState;
+    const id = String(a.idAlumno);
+    if (st.bloqueados.has(id)) {
+        const v = a[st.columna];
+        return { calif: Number(v), sobre100: null, enviada: true };
+    }
+    if (!porcentajesCompletosCrit()) return null;
+    return calcularParcialCriterios(st.puntajes[id], st.conceptos.map(c => numCritONull(c.porcentaje)));
+}
+
+function recalcularFilaCriterios(tr) {
+    if (tr.getAttribute('data-is-equivalencia') === 'true') return;
+    const a = criteriosState.alumnos.find(x => String(x.idAlumno) === tr.getAttribute('data-alumno-id'));
+    if (!a) return;
+    const r = califParcialCrit(a);
+    const califEl = tr.querySelector('.crit-calif');
+    const sobreEl = tr.querySelector('.crit-sobre100');
+    if (!califEl) return;
+    if (!r) {
+        califEl.textContent = '–';
+        califEl.classList.remove('reprobado');
+        sobreEl.textContent = porcentajesCompletosCrit() ? '' : 'Revisa los %';
+        return;
+    }
+    califEl.textContent = r.calif;
+    califEl.classList.toggle('reprobado', r.calif < 6);
+    sobreEl.textContent = r.enviada ? 'Enviada' : `${Math.round(r.sobre100 * 100) / 100} / 100`;
+}
+
+function recalcularTodasCriterios() {
+    document.querySelectorAll('#tbodyAlumnosCalificacionesMateria tr[data-alumno-id]').forEach(recalcularFilaCriterios);
+    recalcularEstadisticasMateria();
+}
+
+function estadisticasCriterios() {
+    const st = criteriosState;
+    let total = 0, aprobados = 0, reprobados = 0, equiv = 0;
+    const califs = [];
+    const porConcepto = st.conceptos.map(() => []);
+    st.alumnos.forEach(a => {
+        if (a.es_equivalencia === true) { equiv++; return; }
+        total++;
+        const r = califParcialCrit(a);
+        if (r && !isNaN(r.calif)) {
+            califs.push(r.calif);
+            if (r.calif >= 6) aprobados++; else reprobados++;
+        }
+        (st.puntajes[String(a.idAlumno)] || []).forEach((v, i) => {
+            if (v !== null && !isNaN(v) && porConcepto[i]) porConcepto[i].push(v);
+        });
+    });
+    const avg = arr => arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : null;
+    const prom = avg(califs);
+
+    document.getElementById('statTotalAlumnos').textContent = total + equiv;
+    document.getElementById('statAprobados').textContent = aprobados;
+    document.getElementById('statReprobados').textContent = reprobados;
+    const elEq = document.getElementById('statEquivalencias');
+    if (elEq) elEq.textContent = equiv;
+    document.getElementById('statPromedioMateria').textContent = `Promedio ${prom === null ? '—' : prom.toFixed(1)}`;
+
+    const tfoot = document.getElementById('tfootCalificacionesOficial');
+    if (tfoot) {
+        const celda = (valor, rojo, fondo = '') =>
+            `<td class="text-center" style="color: ${valor === '—' ? '#94A3B8' : (rojo ? '#DC2626' : '#0F172A')};${fondo ? ` background: ${fondo} !important;` : ''}">${valor}</td>`;
+        tfoot.innerHTML = `<tr>
+            <td colspan="4" style="text-align: right; color: #64748B; font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase;">Promedio del grupo</td>
+            ${parcialesAnterioresCrit().map(p => {
+                const vals = st.alumnos.filter(a => a.es_equivalencia !== true).map(a => califAnteriorCrit(a, p)).filter(v => v !== null);
+                const m = avg(vals);
+                return celda(m === null ? '—' : m.toFixed(1), m !== null && m < 6);
+            }).join('')}
+            ${porConcepto.map(arr => { const p = avg(arr); return celda(p === null ? '—' : p.toFixed(1), p !== null && p < 60); }).join('')}
+            ${celda(prom === null ? '—' : prom.toFixed(1), prom !== null && prom < 6, '#EFF6F7')}
+            <td></td></tr>`;
+    }
+}
+
+function validarCriterios() {
+    const st = criteriosState;
+    if (st.conceptos.some(c => !String(c.concepto || '').trim())) return 'Cada concepto de evaluación necesita un nombre.';
+    if (st.conceptos.some(c => !(Number(c.porcentaje) > 0))) return 'Cada concepto necesita un porcentaje mayor que 0.';
+    if (!porcentajesCompletosCrit()) return `Los porcentajes de los conceptos deben sumar 100% (ahora suman ${Math.round(totalPorcentajeCrit() * 100) / 100}%).`;
+    const invalido = Object.values(st.puntajes).some(arr => arr.some(v => v !== null && (isNaN(v) || v < 0 || v > 100)));
+    if (invalido) return 'Hay puntajes fuera de rango (marcados en rojo). Deben estar entre 0 y 100.';
+    return null;
+}
+
+function guardarCriterios(finalizar) {
+    const st = criteriosState;
+    if (!st) return;
+    const error = validarCriterios();
+    if (error) {
+        Swal.fire({ icon: 'error', title: 'Revisa la captura', text: error, confirmButtonColor: '#26687B' });
+        return;
+    }
+    if (!finalizar) {
+        enviarPeticionGuardar(false);
+        return;
+    }
+    const incompletos = st.alumnos.filter(a => a.es_equivalencia !== true && !st.bloqueados.has(String(a.idAlumno)) && !califParcialCrit(a)).length;
+    Swal.fire({
+        title: `¿Enviar el ${st.nombre}?`,
+        html: `Una vez enviado, el ${escHtml(st.nombre)} queda registrado de manera definitiva y ya no se puede modificar.` +
+            (incompletos ? `<br><br><strong>${incompletos} ${incompletos === 1 ? 'alumno no tiene' : 'alumnos no tienen'} todos los puntajes</strong>; se enviarán sin calificación en este parcial.` : ''),
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#26687B',
+        cancelButtonColor: '#64748B',
+        confirmButtonText: '<i class="ti ti-send me-1"></i> Sí, enviar',
+        cancelButtonText: 'Cancelar',
+    }).then(r => { if (r.isConfirmed) enviarPeticionGuardar(true); });
+}
+
+// Lo que se manda al guardar: todas las calificaciones del alumno (para no perder los otros periodos)
+// con el parcial calculado, más los conceptos y puntajes. El servidor vuelve a calcular el parcial.
+function construirPayloadCriterios() {
+    const st = criteriosState;
+    const num = v => (v === null || v === undefined || v === '') ? null : Number(v);
+    const calificaciones = [];
+    const puntajes = {};
+    st.alumnos.forEach(a => {
+        if (a.es_equivalencia === true) return;
+        const id = String(a.idAlumno);
+        const tr = document.querySelector(`#tbodyAlumnosCalificacionesMateria tr[data-alumno-id="${CSS.escape(id)}"]`);
+        const obsInp = tr ? tr.querySelector('.inp-obs') : null;
+        const item = {
+            idAlumno: parseInt(id, 10),
+            calificacion: num(a.calificacion),
+            tipoAcreditacion: a.tipoAcreditacion || 'ORDINARIO',
+            observaciones: obsInp ? obsInp.value : (a.observaciones || ''),
+            parcial1: num(a.parcial1), parcial2: num(a.parcial2), parcial3: num(a.parcial3),
+            semestral: num(a.semestral), extraordinario: num(a.extraordinario),
+        };
+        const r = califParcialCrit(a);
+        if (r && !r.enviada) item[st.columna] = r.calif;
+        calificaciones.push(item);
+        if (!st.bloqueados.has(id)) puntajes[id] = st.puntajes[id].map(v => (v === null || isNaN(v)) ? null : v);
+    });
+    return {
+        calificaciones,
+        criterios: {
+            periodo: st.periodo,
+            conceptos: st.conceptos.map(c => ({ concepto: String(c.concepto || '').trim(), porcentaje: Number(c.porcentaje) })),
+            puntajes,
+        },
+    };
+}
+
+function actualizarBotonesCaptura() {
+    const btn = document.getElementById('btnGuardarCalifsMateria');
+    const avance = document.getElementById('btnGuardarAvance');
+    if (btn) {
+        btn.innerHTML = criteriosState
+            ? `<i class="ti ti-send"></i> Enviar ${escHtml(criteriosState.nombre)}`
+            : '<i class="ti ti-device-floppy"></i> Guardar calificaciones';
+    }
+    if (avance) {
+        avance.style.display = criteriosState ? '' : 'none';
+        avance.disabled = false;
+        avance.innerHTML = '<i class="ti ti-device-floppy"></i> Guardar avance';
+    }
 }
 
 // ==========================================
@@ -1645,6 +2116,7 @@ function recalcularFilaOficial(inputEl) {
 }
 
 function recalcularEstadisticasMateria() {
+    if (criteriosState) return estadisticasCriterios();
     const rows = document.querySelectorAll('#tbodyAlumnosCalificacionesMateria tr');
     const isSemestral = datosGrupoMateriaActual && datosGrupoMateriaActual.grupo && (
         datosGrupoMateriaActual.grupo.id_tipoPeriodo === 1 ||
@@ -1741,6 +2213,12 @@ function guardarCalificacionesMateriaSeleccionada() {
         return;
     }
 
+    // BTI por conceptos: validación y confirmación propias
+    if (criteriosState) {
+        guardarCriterios(true);
+        return;
+    }
+
     // 1. Validar rango de calificaciones antes de continuar
     const rows = document.querySelectorAll('#tbodyAlumnosCalificacionesMateria tr');
     let valid = true;
@@ -1811,9 +2289,12 @@ function enviarPeticionGuardar(finalizar) {
     btn.innerHTML = '<i class="ti ti-loader-2 ti-spin"></i> Guardando…';
 
     const rows = document.querySelectorAll('#tbodyAlumnosCalificacionesMateria tr');
-    const calificaciones = [];
+    // BTI por conceptos: las calificaciones salen del estado (con el parcial calculado) y van los conceptos y puntajes
+    const payloadCriterios = criteriosState ? construirPayloadCriterios() : null;
+    const calificaciones = payloadCriterios ? payloadCriterios.calificaciones : [];
+    { const av = document.getElementById('btnGuardarAvance'); if (av) av.disabled = true; }
 
-    rows.forEach(tr => {
+    if (!payloadCriterios) rows.forEach(tr => {
         const idAlumno = tr.getAttribute('data-alumno-id');
         const isEquiv = tr.getAttribute('data-is-equivalencia') === 'true';
         const obs = tr.querySelector('.inp-obs') ? tr.querySelector('.inp-obs').value : '';
@@ -1899,7 +2380,8 @@ function enviarPeticionGuardar(finalizar) {
             },
             body: JSON.stringify({ 
                 calificaciones: calificaciones,
-                finalizar: finalizar
+                finalizar: finalizar,
+                ...(payloadCriterios ? { criterios: payloadCriterios.criterios } : {})
             })
         });
 
@@ -1978,7 +2460,7 @@ function enviarPeticionGuardar(finalizar) {
         })
         .finally(() => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="ti ti-device-floppy"></i> Guardar calificaciones';
+            actualizarBotonesCaptura();
         });
 }
 
