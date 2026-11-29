@@ -1136,8 +1136,9 @@ function renderDatosControlOficial(data) {
     const isSemestral = (grupo.id_tipoPeriodo === 1 || grupo.id_centroTrabajo === 2 || grupo.id_centroTrabajo === 1);
     const mostrarAsistencias = false;
 
-    // BTI: el parcial abierto (1 a 3) se captura por conceptos con porcentaje
-    if (isBti && isDocente && !isSoloLectura && data.criterios) {
+    // Captura por conceptos con porcentaje: BTI (parcial abierto 1 a 3) y BGNE (calificación final).
+    // El servidor solo manda `criterios` en esos casos; el extraordinario se sigue capturando directo.
+    if (isDocente && !isSoloLectura && data.criterios) {
         renderCapturaCriterios(data, alumnos);
         return;
     }
@@ -1445,7 +1446,7 @@ function renderCapturaCriterios(data, alumnos) {
     if (avisoFaltantes) avisoFaltantes.style.display = bloqueados.size ? 'block' : 'none';
     if (bloqueados.size) {
         document.getElementById('mensajeSoloFaltantes').textContent =
-            `Ya enviaste el ${c.nombre}. Con la prórroga solo puedes capturar a los alumnos que quedaron sin calificación; las calificaciones enviadas no se pueden modificar.`;
+            `Ya enviaste ${conArticuloCrit()}. Con la prórroga solo puedes capturar a los alumnos que quedaron sin calificación; las calificaciones enviadas no se pueden modificar.`;
     }
 
     const nota = document.getElementById('notaTablaCaptura');
@@ -1529,6 +1530,15 @@ function actualizarBotonConceptos() {
         ? '<i class="ti ti-check"></i> Conceptos guardados'
         : '<i class="ti ti-device-floppy"></i> Guardar conceptos';
     btn.title = guardados ? 'No hay cambios en los conceptos' : 'Guarda los conceptos y porcentajes (no envía el parcial)';
+}
+
+// "el 2do parcial" / "la calificación final" (BGNE)
+function esFemeninoCrit() {
+    return /^calificaci/i.test(String(criteriosState && criteriosState.nombre || ''));
+}
+function conArticuloCrit() {
+    const nombre = String(criteriosState && criteriosState.nombre || '');
+    return `${esFemeninoCrit() ? 'la' : 'el'} ${nombre.charAt(0).toLowerCase()}${nombre.slice(1)}`;
 }
 
 // Las calificaciones se capturan solo con los conceptos ya guardados (y sin cambios pendientes)
@@ -1826,7 +1836,7 @@ function guardarCriterios(finalizar, mensajeGuardado) {
             icon: 'error',
             title: 'Hay alumnos con calificaciones incompletas',
             html: `${incompletos.length === 1 ? 'Este alumno tiene' : 'Estos alumnos tienen'} algunos conceptos capturados y otros vacíos. ` +
-                `Complétalos para enviar el ${escHtml(st.nombre)}:<ul style="text-align:left; margin: 10px 0 0;">${nombres}</ul>` +
+                `Complétalos para enviar ${escHtml(conArticuloCrit())}:<ul style="text-align:left; margin: 10px 0 0;">${nombres}</ul>` +
                 (incompletos.length > 5 ? `<p style="margin: 6px 0 0;">y ${incompletos.length - 5} más.</p>` : ''),
             confirmButtonColor: '#26687B',
         });
@@ -1834,8 +1844,8 @@ function guardarCriterios(finalizar, mensajeGuardado) {
     }
     const sinCalificacion = pendientes.filter(a => (st.puntajes[String(a.idAlumno)] || []).every(vacio)).length;
     Swal.fire({
-        title: `¿Enviar el ${st.nombre}?`,
-        html: `Una vez enviado, el ${escHtml(st.nombre)} queda registrado de manera definitiva y ya no se puede modificar.` +
+        title: `¿Enviar ${conArticuloCrit()}?`,
+        html: `Una vez ${esFemeninoCrit() ? 'enviada' : 'enviado'}, ${escHtml(conArticuloCrit())} queda ${esFemeninoCrit() ? 'registrada' : 'registrado'} de manera definitiva y ya no se puede modificar.` +
             (sinCalificacion ? `<br><br><strong>${sinCalificacion} ${sinCalificacion === 1 ? 'alumno no tiene' : 'alumnos no tienen'} calificaciones</strong> en este parcial y se ${sinCalificacion === 1 ? 'enviará' : 'enviarán'} sin calificación.` : ''),
         icon: 'warning',
         showCancelButton: true,
