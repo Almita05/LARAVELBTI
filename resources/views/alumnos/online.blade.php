@@ -78,7 +78,38 @@
     .btn-prim:disabled { opacity: .6; }
     .btn-sec { height: 36px; padding: 0 14px; border: 1px solid #E2E8F0; background: #FFFFFF; color: #475569; font-size: 0.8125rem; font-weight: 500; border-radius: 0; }
 
+    /* Registrar pago */
+    .pago-situacion { border: 1px solid #E2E8F0; background: #F8FAFC; }
+    .pago-situacion-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid #E2E8F0; }
+    .pago-debe { font-size: 1.05rem; font-weight: 700; color: #0F172A; }
+    .pago-fin { font-size: 0.75rem; color: #475569; }
+    .pago-fila { display: grid; grid-template-columns: 150px 1fr; gap: 8px; padding: 7px 14px; font-size: 0.8125rem; border-top: 1px solid #F1F5F9; }
+    .pago-fila:first-of-type { border-top: none; }
+    .pago-fila > span { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; color: #64748B; padding-top: 2px; }
+    .pago-fila b { color: #0F172A; }
+    .stepper { display: flex; }
+    .stepper button { width: 38px; height: 38px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155; }
+    .stepper button:hover { border-color: #26687B; color: #26687B; }
+    .stepper input { text-align: center; border-left: none; border-right: none; -moz-appearance: textfield; }
+    .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .atajos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .atajos button { border: 1px solid #BBDBE1; background: #EFF6F7; color: #1F5565; font-size: 0.72rem; font-weight: 600; padding: 3px 8px; }
+    .mas-datos summary { font-size: 0.78rem; font-weight: 600; color: #26687B; cursor: pointer; }
+    .abre-lista { border: 1px solid #E2E8F0; }
+    .abre-trim { font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; color: #475569; background: #F8FAFC; padding: 5px 12px; border-top: 1px solid #E2E8F0; }
+    .abre-trim:first-child { border-top: none; }
+    .abre-item { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: center; padding: 7px 12px; border-top: 1px solid #F1F5F9; font-size: 0.8125rem; color: #0F172A; }
+    .abre-cuando { font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+    .abre-cuando.hoy { color: #15803D; }
+    .abre-cuando.despues { color: #26687B; }
+    .abre-unidad { font-size: 0.75rem; font-weight: 700; color: #334155; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pago-despues { margin-top: 8px; font-size: 0.8125rem; color: #334155; }
+    .btn-pagar-fila { height: 28px; padding: 0 10px; border: 1px solid #26687B; background: #FFFFFF; color: #26687B; font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn-pagar-fila:hover { background: #26687B; color: #FFFFFF; }
+
     @media (max-width: 640px) {
+        .pago-fila { grid-template-columns: 1fr; gap: 2px; }
+        .abre-item { grid-template-columns: 1fr; gap: 2px; }
         .mapa-bloque { grid-template-columns: 1fr; }
         .curso-conf { grid-template-columns: 1fr; }
     }
@@ -126,7 +157,7 @@
                         <th style="width: 170px; text-align: center;">Semana del calendario</th>
                         <th style="width: 150px; text-align: center;">Pagado hasta</th>
                         <th style="width: 170px; text-align: center;">Atraso</th>
-                        <th style="width: 70px; text-align: center;">Acciones</th>
+                        <th style="width: 140px; text-align: center;">Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="tbodyAlumnosOnline">
@@ -153,23 +184,24 @@
             </div>
             <form id="formPago" onsubmit="guardarPago(event)" novalidate>
                 <div class="modal-body-executive">
-                    <div class="datos-grid mb-3" id="pagoEstado"></div>
+                    {{-- Situación del alumno frente al calendario de su grupo --}}
+                    <div class="pago-situacion mb-3" id="pagoEstado"></div>
 
-                    <div class="row g-2 mb-2">
-                        <div class="col-sm-4">
-                            <label class="campo-label" for="pagoSemanas">Semanas que paga <span class="text-danger">*</span></label>
-                            <input type="number" class="campo font-monospace fw-bold" id="pagoSemanas" min="1" value="1" oninput="programarVistaPrevia()">
-                            <div class="ayuda" id="pagoSemanasAyuda"></div>
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-5">
+                            <label class="campo-label" for="pagoUnidades">Unidades que paga <span class="text-danger">*</span></label>
+                            <div class="stepper">
+                                <button type="button" onclick="pasoUnidades(-1)" aria-label="Una unidad menos"><i class="ti ti-minus"></i></button>
+                                <input type="number" class="campo font-monospace fw-bold" id="pagoUnidades" min="1" value="1" oninput="programarVistaPrevia()">
+                                <button type="button" onclick="pasoUnidades(1)" aria-label="Una unidad más"><i class="ti ti-plus"></i></button>
+                            </div>
+                            <div class="atajos" id="pagoAtajos"></div>
                         </div>
-                        <div class="col-sm-4">
-                            <label class="campo-label" for="pagoMonto">Monto total <span class="text-danger">*</span></label>
-                            <input type="number" class="campo font-monospace fw-bold" id="pagoMonto" min="0.01" step="0.01" placeholder="0.00">
+                        <div class="col-md-4">
+                            <label class="campo-label" for="pagoMonto">Monto recibido <span class="text-danger">*</span></label>
+                            <input type="number" class="campo font-monospace fw-bold" id="pagoMonto" min="0.01" step="0.01" placeholder="0.00" oninput="actualizarBotonPago()">
                         </div>
-                        <div class="col-sm-4">
-                            <label class="campo-label" for="pagoFecha">Fecha del pago</label>
-                            <input type="date" class="campo" id="pagoFecha" onchange="programarVistaPrevia()">
-                        </div>
-                        <div class="col-sm-4">
+                        <div class="col-md-3">
                             <label class="campo-label" for="pagoMetodo">Método</label>
                             <select class="campo" id="pagoMetodo">
                                 <option value="EFECTIVO">Efectivo</option>
@@ -178,17 +210,28 @@
                                 <option value="TARJETA">Tarjeta</option>
                             </select>
                         </div>
-                        <div class="col-sm-4">
-                            <label class="campo-label" for="pagoFolio">Folio del recibo</label>
-                            <input type="text" class="campo font-monospace" id="pagoFolio" placeholder="Se genera si lo dejas vacío">
-                        </div>
-                        <div class="col-sm-4">
-                            <label class="campo-label" for="pagoObs">Observaciones</label>
-                            <input type="text" class="campo" id="pagoObs" placeholder="Opcional">
-                        </div>
                     </div>
 
-                    <div class="campo-label mt-3">Semanas que cubre este pago</div>
+                    <details class="mas-datos mb-3" id="pagoMasDatos">
+                        <summary>Otra fecha de pago, folio u observaciones</summary>
+                        <div class="row g-2 pt-2">
+                            <div class="col-sm-4">
+                                <label class="campo-label" for="pagoFecha">Fecha del pago</label>
+                                <input type="date" class="campo" id="pagoFecha" onchange="programarVistaPrevia()">
+                                <div class="ayuda">Cámbiala solo si pagó otro día. De ella depende el plazo de entrega en Moodle.</div>
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="campo-label" for="pagoFolio">Folio del recibo</label>
+                                <input type="text" class="campo font-monospace" id="pagoFolio" placeholder="Se genera si lo dejas vacío">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="campo-label" for="pagoObs">Observaciones</label>
+                                <input type="text" class="campo" id="pagoObs" placeholder="Opcional">
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="campo-label">Con este pago se abre en Moodle</div>
                     <div id="pagoVistaPrevia" class="ayuda">Calculando…</div>
                 </div>
                 <div class="modal-footer-executive">
@@ -475,11 +518,11 @@
                 <td class="text-center" style="font-size: 0.8125rem;">${semCal}</td>
                 <td class="text-center" style="font-size: 0.8125rem;">${pagado}</td>
                 <td class="text-center">${semaforoHtml(e)}</td>
-                <td class="text-center">
+                <td class="text-center" style="white-space: nowrap;">
+                    <button type="button" class="btn-pagar-fila" onclick="abrirPago(${a.idAlumno})"><i class="ti ti-currency-dollar"></i> Pagar</button>
                     <div class="dropdown d-inline-block">
-                        <button type="button" class="btn-ghost-action" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-label="Acciones"><i class="ti ti-dots-vertical"></i></button>
+                        <button type="button" class="btn-ghost-action" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-label="Más acciones"><i class="ti ti-dots-vertical"></i></button>
                         <ul class="dropdown-menu dropdown-menu-end shadow border" style="border-radius: 0; font-size: 0.8125rem; min-width: 240px;">
-                            <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="javascript:void(0)" onclick="abrirPago(${a.idAlumno})"><i class="ti ti-currency-dollar text-success"></i> <b>Registrar pago</b></a></li>
                             <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="javascript:void(0)" onclick="abrirDetalle(${a.idAlumno})"><i class="ti ti-calendar-week"></i> Ver semanas y pagos</a></li>
                             ${whatsapp}
                             <li><hr class="dropdown-divider"></li>
@@ -494,6 +537,16 @@
     };
 
     // ---------------------------------------------------------------- pago
+    // Cada semana del calendario del grupo es una unidad de los cursos del bloque en curso.
+    const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const diaCorto = iso => { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return `${DIAS[new Date(y, m - 1, d).getDay()]} ${dmy(iso)}`; };
+    const pesos = n => Number(n || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+    const lista = arr => { const a = (arr || []).filter(Boolean); return a.length > 1 ? `${a.slice(0, -1).join(', ')} y ${a[a.length - 1]}` : (a[0] || 'Sin cursos configurados'); };
+    const unidadesTxt = n => `${n} unidad${n === 1 ? '' : 'es'}`;
+    const posTxt = u => u ? `<b>${esc(lista(u.cursos))}</b> · Unidad ${u.semana_bloque} de ${u.unidades} <span class="celda-sub">${u.trimestre}° trimestre, bloque ${u.bloque}</span>` : '';
+    let restantesPago = 1;
+    let previaActual = null;
+
     window.abrirPago = function (id) {
         const a = alumnos.find(x => x.idAlumno == id);
         if (!a) return;
@@ -502,57 +555,120 @@
             Swal.fire('Sin calendario', (e.aviso || 'El alumno no tiene calendario online') + '.', 'warning');
             return;
         }
-        if (!e.siguiente_semana) { Swal.fire('Sin semanas por pagar', 'El alumno ya pagó sus 78 semanas.', 'info'); return; }
+        if (!e.siguiente_semana) { Swal.fire('Sin unidades por pagar', 'El alumno ya pagó todas las unidades de sus 6 trimestres.', 'info'); return; }
         pagoActual = a;
-        const restantes = 78 - e.siguiente_semana + 1;
-        $('pagoNombre').textContent = `${a.nombreCompleto} (${a.numeroControl || 'ID ' + a.idAlumno})`;
+        restantesPago = 78 - e.siguiente_semana + 1;
+        $('pagoNombre').textContent = `${a.nombreCompleto} · ${a.numeroControl || 'ID ' + a.idAlumno} · Grupo ${a.grupo || '-'}`;
+
+        const debe = e.atraso > 0
+            ? `<span class="sem sem-${e.semaforo.color}">Debe ${unidadesTxt(e.atraso)}</span>`
+            : `<span class="sem sem-VERDE">Al corriente</span>`;
+        const grupoVa = e.semana_calendario < 1
+            ? `El grupo aún no inicia (${esc(dmy(a.grupo_inicio))})`
+            : (e.ubicacion ? posTxt(e.ubicacion) : 'El grupo ya concluyó sus 6 trimestres');
         $('pagoEstado').innerHTML = `
-            <div><span>Pagado hasta</span><b>${e.ultima_semana_pagada ? 'Semana ' + e.ultima_semana_pagada : 'Sin pagos'}</b></div>
-            <div><span>Semana del calendario</span><b>${e.semana_calendario >= 1 ? Math.min(78, e.semana_calendario) : 'No inicia'}</b></div>
-            <div><span>Semanas que debe</span><b>${e.atraso}</b></div>
-            <div><span>Atraso</span><b>${semaforoHtml(e)}</b></div>`;
-        $('pagoSemanas').value = Math.max(1, Math.min(restantes, e.atraso || 1));
-        $('pagoSemanas').max = restantes;
-        $('pagoSemanasAyuda').textContent = `Le quedan ${restantes} por pagar.`;
+            <div class="pago-situacion-top">
+                <span class="pago-debe">${debe}</span>
+                ${e.fin_trimestre ? `<span class="pago-fin">El ${e.ubicacion.trimestre}° trimestre del grupo termina el <b>${esc(dmy(e.fin_trimestre))}</b></span>` : ''}
+            </div>
+            <div class="pago-fila"><span>Su grupo va en</span><div>${grupoVa}</div></div>
+            <div class="pago-fila"><span>Tiene pagado hasta</span><div>${e.ubicacion_pagada ? posTxt(e.ubicacion_pagada) : '<b>Sin pagos todavía</b>'}</div></div>`;
+
+        const atajos = [];
+        if (e.atraso > 0) atajos.push([Math.min(restantesPago, e.atraso), `Lo que debe (${e.atraso})`]);
+        if (e.atraso + 1 <= restantesPago) atajos.push([e.atraso + 1, e.atraso > 0 ? `Lo que debe + 1 (${e.atraso + 1})` : 'La siguiente (1)']);
+        $('pagoAtajos').innerHTML = atajos.map(([n, t]) => `<button type="button" onclick="fijarUnidades(${n})">${t}</button>`).join('')
+            + `<span class="ayuda" style="margin: 0;">Máximo ${restantesPago}.</span>`;
+
+        $('pagoUnidades').value = Math.max(1, Math.min(restantesPago, e.atraso || 1));
+        $('pagoUnidades').max = restantesPago;
         $('pagoMonto').value = '';
         $('pagoFecha').value = hoyISO();
         $('pagoFecha').max = hoyISO();
         $('pagoMetodo').value = 'EFECTIVO';
         $('pagoFolio').value = '';
         $('pagoObs').value = '';
+        $('pagoMasDatos').open = false;
+        previaActual = null;
+        actualizarBotonPago();
         vistaPrevia();
         modal('modalPago').show();
     };
 
+    window.fijarUnidades = function (n) { $('pagoUnidades').value = n; vistaPrevia(); };
+    window.pasoUnidades = function (d) {
+        const n = (parseInt($('pagoUnidades').value) || 0) + d;
+        fijarUnidades(Math.max(1, Math.min(restantesPago, n)));
+    };
+
+    window.actualizarBotonPago = function () {
+        const n = parseInt($('pagoUnidades').value), monto = parseFloat($('pagoMonto').value);
+        $('btnGuardarPago').innerHTML = `<i class="ti ti-check"></i> Registrar ${n >= 1 ? unidadesTxt(n) : 'pago'}${monto > 0 ? ' · ' + pesos(monto) : ''}`;
+    };
+
     let tVista = null;
-    window.programarVistaPrevia = function () { clearTimeout(tVista); tVista = setTimeout(vistaPrevia, 250); };
+    window.programarVistaPrevia = function () { clearTimeout(tVista); actualizarBotonPago(); tVista = setTimeout(vistaPrevia, 250); };
+
+    // Lista de unidades que abre el pago, agrupada por trimestre
+    function unidadesHtml(unidades) {
+        let html = '', trim = null;
+        unidades.forEach(s => {
+            if (s.trimestre !== trim) { trim = s.trimestre; html += `<div class="abre-trim">${s.trimestre}° trimestre · bloque ${s.bloque}</div>`; }
+            const cuando = s.inmediata
+                ? `<span class="abre-cuando hoy"><i class="ti ti-lock-open"></i> Hoy</span>`
+                : `<span class="abre-cuando despues"><i class="ti ti-calendar-event"></i> ${esc(diaCorto(s.se_habilita))}</span>`;
+            html += `<div class="abre-item">${cuando}<span>${esc(lista(s.cursos))}</span><span class="abre-unidad">Unidad ${s.semana_bloque} de ${s.unidades}</span></div>`;
+        });
+        return `<div class="abre-lista">${html}</div>`;
+    }
 
     async function vistaPrevia() {
         if (!pagoActual) return;
-        const n = parseInt($('pagoSemanas').value);
+        actualizarBotonPago();
+        const n = parseInt($('pagoUnidades').value);
         const cont = $('pagoVistaPrevia');
-        if (!(n >= 1)) { cont.innerHTML = '<div class="aviso">Escribe cuántas semanas paga.</div>'; return; }
+        previaActual = null;
+        if (!(n >= 1)) { cont.innerHTML = '<div class="aviso">Indica cuántas unidades paga.</div>'; return; }
+        if (n > restantesPago) { cont.innerHTML = `<div class="aviso">Solo le quedan ${unidadesTxt(restantesPago)} por pagar.</div>`; return; }
         cont.innerHTML = 'Calculando…';
         const r = await api(`/alumnos/${pagoActual.idAlumno}/pago-online/vista-previa?semanas=${n}&fecha_pago=${encodeURIComponent($('pagoFecha').value)}`);
+        if (parseInt($('pagoUnidades').value) !== n) return; // el usuario cambió el número mientras se calculaba
         if (!r.ok) { cont.innerHTML = `<div class="aviso aviso-error">${esc(msgError(r, 'No se pudo calcular.'))}</div>`; return; }
-        const filas = r.data.semanas.map(s => `<tr>
-            <td class="num"><b>${s.semana}</b></td>
-            <td>T${s.trimestre}, bloque ${s.bloque}, semana ${s.semana_bloque}</td>
-            <td>${s.inmediata ? '<b style="color:#15803D;">Hoy</b>' : `Sábado ${esc(dmy(s.se_habilita))}`}</td>
-            <td>${esc(dmyh(s.fecha_limite))}</td>
-        </tr>`).join('');
-        const espera = r.data.semanas.filter(s => !s.inmediata).length;
-        cont.innerHTML = `<table class="tabla-mini"><thead><tr><th class="num">Semana</th><th>Ubicación</th><th>Se habilita</th><th>Entrega hasta</th></tr></thead><tbody>${filas}</tbody></table>
-            ${espera ? `<div class="ayuda mt-1">${espera} semana(s) pagada(s) por adelantado: se habilitan solas el sábado de su semana a las 07:00.</div>` : ''}`;
+        const unidades = r.data.semanas;
+        previaActual = unidades;
+        const atraso = (pagoActual.estado || {}).atraso || 0;
+        const adelantadas = unidades.filter(s => !s.inmediata);
+        let despues;
+        if (atraso > n) despues = `<span class="sem sem-NARANJA">Seguirá debiendo ${unidadesTxt(atraso - n)}</span>`;
+        else if (adelantadas.length) despues = `<span class="sem sem-VERDE">Al corriente</span> y con ${unidadesTxt(adelantadas.length)} pagada${adelantadas.length === 1 ? '' : 's'} por adelantado: se abre${adelantadas.length === 1 ? '' : 'n'} sola${adelantadas.length === 1 ? '' : 's'} el día que le toca a su grupo.`;
+        else despues = `<span class="sem sem-VERDE">Al corriente</span>`;
+        cont.innerHTML = unidadesHtml(unidades) + `<div class="pago-despues"><b>Después del pago:</b> ${despues}</div>`;
     }
 
     window.guardarPago = async function (ev) {
         ev.preventDefault();
-        const n = parseInt($('pagoSemanas').value), monto = parseFloat($('pagoMonto').value);
-        if (!(n >= 1)) return Swal.fire('Faltan datos', 'Indica cuántas semanas paga.', 'warning');
-        if (!(monto > 0)) return Swal.fire('Faltan datos', 'Escribe el monto recibido.', 'warning');
+        const n = parseInt($('pagoUnidades').value), monto = parseFloat($('pagoMonto').value);
+        if (!(n >= 1)) return Swal.fire('Faltan datos', 'Indica cuántas unidades paga.', 'warning');
+        if (!(monto > 0)) { $('pagoMonto').focus(); return Swal.fire('Faltan datos', 'Escribe el monto recibido.', 'warning'); }
+        if (!previaActual || previaActual.length !== n) return Swal.fire('Un momento', 'Espera a que se calcule qué abre el pago.', 'info');
+
+        const hoy = previaActual.filter(s => s.inmediata).length;
+        const fechaOtra = $('pagoFecha').value !== hoyISO();
+        const conf = await Swal.fire({
+            icon: 'question', title: '¿Registrar este pago?', showCancelButton: true,
+            confirmButtonText: 'Sí, registrar', cancelButtonText: 'Revisar', confirmButtonColor: '#26687B', reverseButtons: true,
+            html: `<div class="text-start" style="font-size: 0.875rem;">
+                <div><b>${esc(pagoActual.nombreCompleto)}</b></div>
+                <div>${unidadesTxt(n)} · <b>${pesos(monto)}</b> · ${esc($('pagoMetodo').selectedOptions[0].text)}</div>
+                ${fechaOtra ? `<div>Fecha del pago: <b>${esc(dmy($('pagoFecha').value))}</b></div>` : ''}
+                <div class="mt-2">${hoy ? `Se ${hoy === 1 ? 'abre' : 'abren'} hoy ${unidadesTxt(hoy)} en Moodle.` : 'Hoy no se abre nada: todo es por adelantado.'}</div>
+                <div class="ayuda mt-2">Un pago registrado no se puede borrar desde esta pantalla.</div>
+            </div>`,
+        });
+        if (!conf.isConfirmed) return;
+
         const btn = $('btnGuardarPago'), txt = btn.innerHTML;
-        btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Registrando y aplicando en Moodle…';
+        btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Registrando y abriendo en Moodle…';
         const r = await api(`/alumnos/${pagoActual.idAlumno}/registrar-pago-online`, { method: 'POST', body: {
             semanas: n, monto, metodo_pago: $('pagoMetodo').value, fecha_pago: $('pagoFecha').value,
             folio_ticket: $('pagoFolio').value.trim(), observaciones: $('pagoObs').value.trim(),
@@ -560,18 +676,21 @@
         btn.disabled = false; btn.innerHTML = txt;
         if (!r.ok) return Swal.fire('No se registró el pago', msgError(r, 'Intenta de nuevo.'), 'error');
         modal('modalPago').hide();
-        const d = r.data, p = d.pago;
+
+        const d = r.data, p = d.pago, est = d.estado || {};
+        const habilitadas = new Set(d.habilitadas_hoy || []);
+        const abiertas = (d.semanas || []).map(s => ({ ...s, inmediata: habilitadas.has(s.semana) }));
         const errores = (d.errores_moodle || []).map(e => `<li>${esc(e)}</li>`).join('');
         Swal.fire({
             icon: errores ? 'warning' : 'success',
             title: 'Pago registrado',
             confirmButtonColor: '#26687B',
+            width: 640,
             html: `<div class="text-start" style="font-size: 0.875rem;">
-                <div><b>Folio:</b> ${esc(p.folio_ticket)}</div>
-                <div><b>Cubre:</b> semana ${p.semana_desde}${p.semana_hasta !== p.semana_desde ? ' a la ' + p.semana_hasta : ''}</div>
-                <div><b>Habilitadas hoy:</b> ${d.habilitadas_hoy.length ? d.habilitadas_hoy.join(', ') : 'ninguna (se habilitan en su fecha)'}</div>
-                <div><b>Atraso ahora:</b> ${d.estado.atraso} semana(s)</div>
-                ${errores ? `<div class="aviso aviso-error mt-2">El pago quedó guardado, pero Moodle reportó:<ul class="mb-0">${errores}</ul>Se reintentará automáticamente; también puedes usar "Sincronizar con Moodle".</div>` : ''}
+                <div class="mb-2">Folio <b class="font-monospace">${esc(p.folio_ticket)}</b> · ${unidadesTxt(p.semanas)} · <b>${pesos(p.monto)}</b></div>
+                ${unidadesHtml(abiertas)}
+                <div class="pago-despues"><b>Ahora:</b> ${est.atraso > 0 ? `<span class="sem sem-${est.semaforo.color}">Debe ${unidadesTxt(est.atraso)}</span>` : '<span class="sem sem-VERDE">Al corriente</span>'}</div>
+                ${errores ? `<div class="aviso aviso-error mt-2">El pago quedó guardado, pero Moodle no abrió todo:<ul class="mb-0">${errores}</ul>El sistema lo reintenta solo. Si urge, usa "Sincronizar con Moodle" en el menú del alumno.</div>` : ''}
             </div>`,
         });
         cargarAlumnos();
