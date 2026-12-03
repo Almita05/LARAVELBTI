@@ -143,7 +143,14 @@
     .pg-u.na { background: #F8FAFC; border-style: dashed; }
     .pg-u.na b { color: #CBD5E1; }
     .det-trim { margin-bottom: 18px; }
-    .det-bloque { max-width: 720px; }
+    .det-bloque { max-width: 860px; }
+    .det-tabla { display: grid; grid-template-columns: minmax(170px, 260px) repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+    .det-cab { font-size: 0.75rem; font-weight: 700; color: #334155; align-self: end; padding-bottom: 2px; }
+    .det-col { position: relative; font-size: 0.72rem; font-weight: 700; color: #475569; text-align: center; align-self: end; padding: 12px 0 2px; }
+    .det-col.grupo::before { content: "Su grupo"; position: absolute; top: -4px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #FFFFFF; font-size: 0.6rem; font-weight: 700; padding: 1px 5px; white-space: nowrap; }
+    .det-materia { font-size: 0.75rem; font-weight: 600; color: #0F172A; display: flex; align-items: center; line-height: 1.25; }
+    .pg-u.det-u { min-height: 38px; padding: 0 4px; display: flex; align-items: center; justify-content: center; }
+    .pg-u.det-u small { margin: 0; font-size: 0.72rem; font-weight: 600; }
     .det-bloque + .det-bloque { margin-top: 12px; }
     .det-compacto { display: flex; justify-content: space-between; gap: 12px; font-size: 0.75rem; color: #475569; padding: 8px 10px; border: 1px solid #F1F5F9; }
     .det-compacto b { color: #0F172A; }
@@ -841,10 +848,24 @@
 
     const METODOS = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', DEPOSITO: 'Depósito', TARJETA: 'Tarjeta' };
 
-    // Avance por trimestre y bloque, en unidades. Cada cuadro dice su estado; no hace falta leyenda.
+    // Avance como tabla por bloque: una fila por materia (curso de Moodle) y una columna por unidad.
+    // Cada cuadro dice su estado; no hace falta leyenda.
     function avanceHtml(d, e) {
         const ub = e.ubicacion;
         const desde = e.trimestre_inicio || 1;
+        // Estado de una unidad en un curso. El error de Moodle trae el nombre de cada curso que falló.
+        const celda = (s, curso, cursos) => {
+            if (s.estado === 'HABILITADA') {
+                if (s.moodle_sincronizado) return ['pagada', 'Abierta'];
+                const err = s.moodle_error || '';
+                const nombra = cursos.some(c => err.includes(c));
+                return (!nombra || err.includes(curso)) ? ['pagada error', 'Falta Moodle'] : ['pagada', 'Abierta'];
+            }
+            if (s.estado === 'EN_ESPERA') return ['pagada', 'Se abre ' + dmy(s.inicio).slice(0, 5)];
+            if (s.estado === 'ADEUDO') return ['debe', 'Debe'];
+            if (s.estado === 'NO_APLICA') return ['na', ''];
+            return ['', ''];
+        };
         let html = '';
         for (let t = desde; t <= 6; t++) {
             html += `<div class="det-trim"><div class="pg-titulo">${t}° trimestre</div>`;
@@ -857,19 +878,18 @@
                     html += `<div class="det-bloque det-compacto"><div>Bloque ${b.bloque} — <b>${esc(lista(b.cursos))}</b></div><span>${n ? unidadesTxt(n) + ' por pagar' : 'Antes de su ingreso'}</span></div>`;
                     return;
                 }
-                const celdas = del.map(s => {
-                    let cls = '', txt = '';
-                    if (s.estado === 'HABILITADA') { cls = s.moodle_sincronizado ? 'pagada' : 'pagada error'; txt = s.moodle_sincronizado ? 'Abierta' : 'Falta Moodle'; }
-                    else if (s.estado === 'EN_ESPERA') { cls = 'pagada'; txt = 'Se abre ' + dmy(s.inicio).slice(0, 5); }
-                    else if (s.estado === 'ADEUDO') { cls = 'debe'; txt = 'Debe'; }
-                    else if (s.estado === 'NO_APLICA') { cls = 'na'; }
-                    const grupo = ub && ub.trimestre == t && ub.bloque == b.bloque && ub.semana_bloque == s.semana_bloque ? ' grupo' : '';
-                    const tip = [`Unidad ${s.semana_bloque}`, s.fecha_pago ? `Pagada el ${dmy(s.fecha_pago)}` : '',
-                        s.fecha_limite ? `Entrega hasta ${dmyh(s.fecha_limite)}` : '', s.moodle_error ? `Moodle: ${s.moodle_error}` : ''].filter(Boolean).join('\n');
-                    return `<div class="pg-u ${cls}${grupo}" title="${esc(tip)}"><b>Unidad ${s.semana_bloque}</b><small>${esc(txt) || '&nbsp;'}</small></div>`;
-                }).join('');
-                html += `<div class="det-bloque"><div class="pg-bloque-tit">Bloque ${b.bloque} — <b>${esc(lista(b.cursos))}</b></div>
-                    <div class="pg-track" style="--n: ${b.semanas};">${celdas}</div></div>`;
+                const cursos = b.cursos.length ? b.cursos : ['Sin cursos configurados'];
+                let filas = `<div class="det-cab">Bloque ${b.bloque}</div>` + del.map(s =>
+                    `<div class="det-col${enGrupo && ub.semana_bloque == s.semana_bloque ? ' grupo' : ''}">Unidad ${s.semana_bloque}</div>`).join('');
+                cursos.forEach(curso => {
+                    filas += `<div class="det-materia">${esc(curso)}</div>` + del.map(s => {
+                        const [cls, txt] = celda(s, curso, b.cursos);
+                        const tip = [`${curso} · Unidad ${s.semana_bloque}`, s.fecha_pago ? `Pagada el ${dmy(s.fecha_pago)}` : '',
+                            s.fecha_limite ? `Entrega hasta ${dmyh(s.fecha_limite)}` : '', cls.includes('error') && s.moodle_error ? `Moodle: ${s.moodle_error}` : ''].filter(Boolean).join('\n');
+                        return `<div class="pg-u det-u ${cls}" title="${esc(tip)}"><small>${esc(txt) || '&nbsp;'}</small></div>`;
+                    }).join('');
+                });
+                html += `<div class="det-bloque"><div class="det-tabla" style="--n: ${del.length};">${filas}</div></div>`;
             });
             html += '</div>';
         }
