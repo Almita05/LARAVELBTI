@@ -363,10 +363,7 @@
                 </div>
 
                 <div id="cfgTabGrupos">
-                    <div class="aviso aviso-info mb-3">
-                        Las fechas salen de la fecha de inicio de cada grupo: el trimestre N inicia 13 semanas después del anterior.
-                        Un grupo puede tener alumnos presenciales y online al mismo tiempo.
-                    </div>
+                    <p class="ayuda mb-3">Un alumno puede pasar a online cuando su grupo termina un trimestre: empieza con el grupo el trimestre que sigue.</p>
                     <div id="cfgGruposLista" style="overflow-x: auto;"></div>
                 </div>
 
@@ -798,22 +795,33 @@
         const g = config.grupos || [];
         const variosPlanes = config.planes.length > 1;
         const planTxt = id => (config.planes.find(p => p.id == id) || {}).nombre || '-';
+        // Primero los grupos con ingreso abierto, luego por la fecha en que abren; al final los que ya no admiten.
+        const orden = x => x.ventana.permitido ? '0' : x.ventana.abre ? '1' + x.ventana.abre : '2';
+        const filas = [...g].sort((a, b) => orden(a).localeCompare(orden(b)));
+        const vaEn = x => {
+            if (x.semana_actual == null) return '<span class="text-muted">Sin fecha de inicio</span>';
+            if (x.semana_actual < 1) return `Aún no inicia<span class="celda-sub">inicia el ${esc(dmy(x.fecha_inicio))}</span>`;
+            if (!x.trimestre_actual) return '<span class="text-muted">Concluido</span>';
+            return `<b>${x.trimestre_actual}° trimestre</b><span class="celda-sub">termina el ${esc(dmy(x.fin_trimestre))}</span>`;
+        };
+        const ingreso = x => {
+            const v = x.ventana;
+            if (v.permitido) return `<span style="color:#15803D; font-weight:700;">Abierto ahora</span>
+                <span class="celda-sub">empieza el ${v.trimestre}° trimestre el ${esc(dmy(v.inicio))}</span>`;
+            if (v.abre) return `<b>Desde el ${esc(dmy(v.abre))}</b>
+                <span class="celda-sub">empieza el ${v.trimestre}° trimestre el ${esc(dmy(v.inicio))}</span>`;
+            return `<span class="text-muted" title="${esc(v.mensaje)}">No admite ingreso</span>`;
+        };
         $('cfgGruposLista').innerHTML = g.length ? `<table class="tabla-mini"><thead><tr>
-                <th>Grupo</th><th>Inicio</th><th>Día</th><th class="num">Semana</th><th class="num">Trimestre</th>
-                <th class="num">Online</th><th class="num">Presencial</th><th>Cambio a online</th><th>Plan de bloques</th></tr></thead><tbody>
-            ${g.map(x => `<tr>
+                <th>Grupo</th><th>Va en</th><th>Alumnos</th><th>Ingreso a online</th>${variosPlanes ? '<th>Plan de bloques</th>' : ''}</tr></thead><tbody>
+            ${filas.map(x => `<tr>
                 <td><b>${esc(x.clave)}</b></td>
-                <td>${esc(dmy(x.fecha_inicio))}</td>
-                <td>${x.dia_clase === 'DOMINGO' ? 'Domingo' : 'Sábado'}</td>
-                <td class="num">${x.semana_actual == null ? '-' : x.semana_actual < 1 ? 'No inicia' : x.semana_actual > 78 ? 'Concluido' : x.semana_actual}</td>
-                <td class="num">${x.trimestre_actual ? x.trimestre_actual + '°' : '-'}</td>
-                <td class="num">${x.alumnos_online}</td><td class="num">${x.alumnos_presencial}</td>
-                <td style="max-width: 280px;">${x.ventana.permitido ? `<span style="color:#15803D; font-weight:600;">Abierto</span>: ${esc(x.ventana.mensaje)}` : `<span class="text-muted">${esc(x.ventana.mensaje)}</span>`}</td>
-                <td>${variosPlanes
-                    ? `<select class="campo" style="height:32px; min-width:150px;" onchange="cambiarPlanGrupo(${x.id}, this)">
+                <td>${vaEn(x)}</td>
+                <td>${x.alumnos_presencial} presenciales<span class="celda-sub">${x.alumnos_online} online</span></td>
+                <td>${ingreso(x)}</td>
+                ${variosPlanes ? `<td><select class="campo" style="height:32px; min-width:150px;" onchange="cambiarPlanGrupo(${x.id}, this)">
                         <option value="">Plan base (${esc(planTxt(config.planes[0].id))})</option>
-                        ${config.planes.map(p => `<option value="${p.id}" ${x.id_plan_online == p.id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>`
-                    : esc(planTxt(x.id_plan))}</td>
+                        ${config.planes.map(p => `<option value="${p.id}" ${x.id_plan_online == p.id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></td>` : ''}
             </tr>`).join('')}
             </tbody></table>` : '<div class="aviso">No hay grupos BGNE activos.</div>';
     }
