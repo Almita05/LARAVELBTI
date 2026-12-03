@@ -441,14 +441,17 @@
 <script>
 (function () {
     const CSRF = '{{ csrf_token() }}';
+    // Filtros de la lista: el nivel de alerta (amarillo, naranja, rojo) se ve en cada fila; aquí basta con "debe o no debe"
     const SEMAFOROS = [
-        { clave: 'TODOS', texto: 'Todos' },
-        { clave: 'VERDE', texto: 'Al corriente' },
-        { clave: 'AMARILLO', texto: 'Alerta baja' },
-        { clave: 'NARANJA', texto: 'Preventiva' },
-        { clave: 'ROJO', texto: 'Máxima' },
-        { clave: 'GRIS', texto: 'Sin calendario' },
+        { clave: 'TODOS', texto: 'Todos', colores: null },
+        { clave: 'VERDE', texto: 'Al corriente', colores: ['VERDE'] },
+        { clave: 'ADEUDO', texto: 'Con adeudo', colores: ['AMARILLO', 'NARANJA', 'ROJO'] },
+        { clave: 'GRIS', texto: 'Sin calendario', colores: ['GRIS'] },
     ];
+    const enFiltro = (a, clave) => {
+        const f = SEMAFOROS.find(s => s.clave === clave);
+        return !f || !f.colores || f.colores.includes(colorSem(a.estado));
+    };
     const ESTADOS = {
         HABILITADA: 'Pagada y habilitada', EN_ESPERA: 'Pagada, se habilita en su fecha',
         ADEUDO: 'Vencida sin pago', PENDIENTE: 'Por pagar', NO_APLICA: 'Antes de su ingreso',
@@ -516,7 +519,7 @@
 
     function renderFiltros() {
         $('filtrosSemaforo').innerHTML = SEMAFOROS.map(s => {
-            const n = s.clave === 'TODOS' ? alumnos.length : alumnos.filter(a => colorSem(a.estado) === s.clave).length;
+            const n = alumnos.filter(a => enFiltro(a, s.clave)).length;
             if (s.clave === 'GRIS' && !n) return '';
             return `<button type="button" class="filtro-sem ${filtroSem === s.clave ? 'activo' : ''}" onclick="filtrarSemaforo('${s.clave}')">${s.texto}<b>${n}</b></button>`;
         }).join('');
@@ -526,7 +529,7 @@
     window.renderTabla = function () {
         const q = ($('inputBuscarOnline').value || '').toLowerCase().trim();
         const lista = alumnos.filter(a =>
-            (filtroSem === 'TODOS' || colorSem(a.estado) === filtroSem) &&
+            enFiltro(a, filtroSem) &&
             (!q || (a.nombreCompleto || '').toLowerCase().includes(q) || (a.numeroControl || '').toLowerCase().includes(q)));
         const tbody = $('tbodyAlumnosOnline');
         if (!lista.length) {
