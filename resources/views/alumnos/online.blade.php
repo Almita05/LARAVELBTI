@@ -135,12 +135,7 @@
     .pg-u.pagada b, .pg-u.pagada small { color: #1F5565; }
     .pg-u.nueva { background: #26687B; border-color: #26687B; }
     .pg-u.nueva b, .pg-u.nueva small { color: #FFFFFF; }
-    .pg-u.nueva.espera { background: #FFFFFF; border: 2px dashed #26687B; }
-    .pg-u.nueva.espera b, .pg-u.nueva.espera small { color: #26687B; }
     .pg-u.grupo::before { content: "Su grupo"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #FFFFFF; font-size: 0.6rem; font-weight: 700; padding: 1px 5px; white-space: nowrap; }
-    .pg-leyenda { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.72rem; color: #475569; }
-    .pg-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
-    .pg-leyenda i { width: 12px; height: 12px; border: 1px solid #E2E8F0; display: inline-block; }
     .pg-despues { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 0.8125rem; color: #334155; }
     .btn-pagar-fila { height: 28px; padding: 0 10px; border: 1px solid #26687B; background: #FFFFFF; color: #26687B; font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
     .btn-pagar-fila:hover { background: #26687B; color: #FFFFFF; }
@@ -702,19 +697,14 @@
                 const nueva = b.nuevas[k];
                 const pagada = pa && (orden(b) < orden(pa) || (orden(b) === orden(pa) && k <= pa.semana_bloque));
                 const grupo = ub && ub.trimestre == b.trimestre && ub.bloque == b.bloque && ub.semana_bloque == k ? ' grupo' : '';
-                let cls = '', txt = 'Pendiente';
-                if (nueva) { cls = nueva.inmediata ? 'nueva' : 'nueva espera'; txt = nueva.inmediata ? 'Hoy' : diaCorto(nueva.se_habilita).replace(/\/\d{4}$/, ''); }
+                let cls = '', txt = '';
+                if (nueva) { cls = 'nueva'; txt = nueva.inmediata ? 'Hoy' : diaCorto(nueva.se_habilita).replace(/\/\d{4}$/, ''); }
                 else if (pagada) { cls = 'pagada'; txt = 'Pagada'; }
-                celdas.push(`<div class="pg-u ${cls}${grupo}" title="Unidad ${k}: ${esc(txt)}"><b>Unidad ${k}</b><small>${esc(txt)}</small></div>`);
+                celdas.push(`<div class="pg-u ${cls}${grupo}" title="Unidad ${k}${txt ? ': ' + esc(txt) : ''}"><b>Unidad ${k}</b><small>${esc(txt) || '&nbsp;'}</small></div>`);
             }
             return `<div class="pg-bloque"><div class="pg-bloque-tit">${titulo(b)}</div>
                 <div class="pg-track" style="--n: ${b.unidades};">${celdas.join('')}</div></div>`;
-        }).join('') + `<div class="pg-leyenda">
-                <span><i style="background:#E2EEF0; border-color:#BBDBE1;"></i> Ya pagada</span>
-                <span><i style="background:#26687B; border-color:#26687B;"></i> Se abre hoy</span>
-                <span><i style="border: 2px dashed #26687B;"></i> Se abre en su fecha</span>
-                <span><i></i> Pendiente</span>
-            </div>`;
+        }).join('');
     }
 
     async function vistaPrevia() {
