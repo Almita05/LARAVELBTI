@@ -136,6 +136,19 @@
     .pg-u.nueva { background: #26687B; border-color: #26687B; }
     .pg-u.nueva b, .pg-u.nueva small { color: #FFFFFF; }
     .pg-u.grupo::before { content: "Su grupo"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #FFFFFF; font-size: 0.6rem; font-weight: 700; padding: 1px 5px; white-space: nowrap; }
+    .pg-u.pagada.error { background: #FFFBEB; border-color: #FCD34D; }
+    .pg-u.pagada.error b, .pg-u.pagada.error small { color: #92400E; }
+    .pg-u.debe { background: #FEF2F2; border-color: #FECACA; }
+    .pg-u.debe b, .pg-u.debe small { color: #B91C1C; }
+    .pg-u.na { background: #F8FAFC; border-style: dashed; }
+    .pg-u.na b { color: #CBD5E1; }
+    .det-trim { margin-bottom: 18px; }
+    .det-bloque { max-width: 720px; }
+    .det-bloque + .det-bloque { margin-top: 12px; }
+    .det-compacto { display: flex; justify-content: space-between; gap: 12px; font-size: 0.75rem; color: #475569; padding: 8px 10px; border: 1px solid #F1F5F9; }
+    .det-compacto b { color: #0F172A; }
+    .det-compacto span { color: #64748B; white-space: nowrap; }
+    .det-compacto + .det-compacto { margin-top: 4px; }
     .pg-despues { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 0.8125rem; color: #334155; }
     .btn-pagar-fila { height: 28px; padding: 0 10px; border: 1px solid #26687B; background: #FFFFFF; color: #26687B; font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
     .btn-pagar-fila:hover { background: #26687B; color: #FFFFFF; }
@@ -285,7 +298,7 @@
     </div>
 </div>
 
-{{-- ================= MODAL: DETALLE (SEMANAS Y PAGOS) ================= --}}
+{{-- ================= MODAL: DETALLE (AVANCE Y PAGOS) ================= --}}
 <div class="modal fade" id="modalDetalle" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content" style="border-radius: 0; border: 1px solid #E2E8F0;">
@@ -300,14 +313,12 @@
                 <button type="button" class="btn-modal-close" data-bs-dismiss="modal" aria-label="Cerrar"><i class="ti ti-x"></i></button>
             </div>
             <div class="modal-body-executive">
-                <div class="datos-grid mb-3" id="detEstado"></div>
+                <div class="mb-3" id="detEstado"></div>
                 <div class="tabs-plano" role="tablist">
-                    <button type="button" class="activo" data-tab="detTabSemanas" onclick="cambiarTab(this)">Semanas</button>
-                    <button type="button" data-tab="detTabEntregas" onclick="cambiarTab(this)">Semanas habilitadas</button>
+                    <button type="button" class="activo" data-tab="detTabSemanas" onclick="cambiarTab(this)">Avance</button>
                     <button type="button" data-tab="detTabPagos" onclick="cambiarTab(this)">Pagos</button>
                 </div>
                 <div id="detTabSemanas"></div>
-                <div id="detTabEntregas" hidden></div>
                 <div id="detTabPagos" hidden></div>
             </div>
             <div class="modal-footer-executive">
@@ -793,55 +804,77 @@
         $('detNombre').textContent = 'Cargando…';
         $('detSub').textContent = '';
         $('detEstado').innerHTML = '';
-        $('detTabSemanas').innerHTML = $('detTabEntregas').innerHTML = $('detTabPagos').innerHTML = '';
+        $('detTabSemanas').innerHTML = $('detTabPagos').innerHTML = '';
         cambiarTab(document.querySelector('#modalDetalle .tabs-plano button'));
         modal('modalDetalle').show();
         const r = await api(`/alumnos/${id}/detalle-online`);
         if (!r.ok) { $('detNombre').textContent = 'Error'; $('detTabSemanas').innerHTML = `<div class="aviso aviso-error">${esc(msgError(r, 'No se pudo cargar.'))}</div>`; return; }
         const d = r.data, e = d.estado, al = d.alumno;
         $('detNombre').textContent = al.nombreCompleto;
-        $('detSub').textContent = `${al.numeroControl || 'ID ' + al.idAlumno}, grupo ${d.grupo ? d.grupo.clave : 'sin asignar'}, Moodle: ${al.moodle_username || 'sin cuenta'}`;
-        $('detEstado').innerHTML = `
-            <div><span>Ingresó en</span><b>Semana ${e.semana_inicio} (T${e.trimestre_inicio})</b></div>
-            <div><span>Semana del calendario</span><b>${e.semana_calendario >= 1 ? Math.min(78, e.semana_calendario) : '-'}</b></div>
-            <div><span>Pagado hasta</span><b>${e.ultima_semana_pagada ? 'Semana ' + e.ultima_semana_pagada : 'Sin pagos'}</b></div>
-            <div><span>Próximo cobro</span><b>${e.fecha_proximo_pago ? dmy(e.fecha_proximo_pago) : '-'}</b></div>
-            <div><span>Atraso</span><b>${semaforoHtml(e)}</b></div>`;
+        $('detSub').textContent = `${al.numeroControl || 'ID ' + al.idAlumno} · Grupo ${d.grupo ? d.grupo.clave : 'sin asignar'} · Moodle: ${al.moodle_username || 'sin cuenta'}`;
+
+        // Mismo resumen que el formulario de pago; si algo no se aplicó en Moodle, un solo aviso con la acción
+        const conError = d.semanas.filter(s => s.estado === 'HABILITADA' && !s.moodle_sincronizado);
+        $('detEstado').innerHTML = (e.configurado ? `<div class="pg-resumen mb-0">${resumenPagoHtml({ grupo_inicio: d.grupo && d.grupo.fecha_inicio }, e)}</div>` : '')
+            + (conError.length ? `<div class="aviso aviso-error mt-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <span>${unidadesTxt(conError.length)} pagada${conError.length === 1 ? '' : 's'} sin abrir en Moodle${conError[0].moodle_error ? `: ${esc(conError[0].moodle_error)}` : '.'}</span>
+                <button type="button" class="btn-lite" onclick="sincronizarMoodle(${al.idAlumno})"><i class="ti ti-refresh"></i> Sincronizar con Moodle</button></div>` : '');
 
         if (!d.semanas.length) {
             $('detTabSemanas').innerHTML = `<div class="aviso">${esc(e.aviso || 'Sin calendario')}</div>`;
         } else {
-            const leyenda = Object.entries(ESTADOS).map(([k, t]) => `<span><i class="st-${k}"></i>${t}</span>`).join('');
-            let html = `<div class="leyenda">${leyenda}<span><i style="outline: 2px solid #0F172A; border-color: #CBD5E1;"></i>Semana actual</span></div>`;
-            for (let t = 1; t <= 6; t++) {
-                html += `<div class="mapa-trim"><div class="mapa-trim-tit">${t}° trimestre</div>`;
-                (d.plan_bloques || []).filter(b => b.trimestre == t).forEach(b => {
-                    const celdas = d.semanas.filter(s => s.trimestre == t && s.bloque == b.bloque).map(s => {
-                        const tip = [`Semana ${s.semana} (inicia ${dmy(s.inicio)})`, ESTADOS[s.estado],
-                            s.fecha_limite ? `Entrega hasta ${dmyh(s.fecha_limite)}` : '', s.moodle_error ? `Moodle: ${s.moodle_error}` : ''].filter(Boolean).join('\n');
-                        return `<span class="celda-semana st-${s.estado} ${s.semana === e.semana_calendario ? 'hoy' : ''} ${s.moodle_error ? 'err' : ''}" title="${esc(tip)}">${s.semana}</span>`;
-                    }).join('');
-                    html += `<div class="mapa-bloque"><div class="mapa-bloque-nom"><b>Bloque ${b.bloque} (${b.semanas} sem.)</b>${esc(b.cursos.join(' y '))}</div><div class="mapa-celdas">${celdas}</div></div>`;
-                });
-                html += '</div>';
-            }
-            $('detTabSemanas').innerHTML = html;
+            $('detTabSemanas').innerHTML = avanceHtml(d, e);
         }
 
-        const hab = d.semanas.filter(s => s.estado === 'HABILITADA' || s.estado === 'EN_ESPERA').reverse();
-        $('detTabEntregas').innerHTML = hab.length ? `<table class="tabla-mini"><thead><tr><th class="num">Semana</th><th>Ubicación</th><th>Pagada</th><th>Habilitada</th><th>Entrega hasta</th><th>Moodle</th></tr></thead><tbody>
-            ${hab.map(s => `<tr><td class="num"><b>${s.semana}</b></td><td>T${s.trimestre}, bloque ${s.bloque}, sem. ${s.semana_bloque}</td>
-                <td>${esc(dmy(s.fecha_pago))}</td><td>${s.fecha_habilitada ? esc(dmyh(s.fecha_habilitada)) : `En espera (${esc(dmy(s.inicio))})`}</td>
-                <td>${esc(dmyh(s.fecha_limite))}</td>
-                <td>${s.estado !== 'HABILITADA' ? '-' : s.moodle_sincronizado ? '<span style="color:#15803D;">Aplicada</span>' : `<span class="text-danger" title="${esc(s.moodle_error || '')}">Pendiente</span>`}</td></tr>`).join('')}
-            </tbody></table>` : '<div class="ayuda">Sin semanas pagadas.</div>';
-
-        $('detTabPagos').innerHTML = d.pagos.length ? `<table class="tabla-mini"><thead><tr><th>Folio</th><th>Fecha</th><th>Semanas</th><th class="num">Monto</th><th>Método</th><th>Registró</th></tr></thead><tbody>
-            ${d.pagos.map(p => `<tr><td class="font-monospace">${esc(p.folio_ticket)}</td><td>${esc(dmy(p.fecha_pago))}</td>
-                <td>${p.semana_desde ? `${p.semana_desde}${p.semana_hasta !== p.semana_desde ? ' a ' + p.semana_hasta : ''}` : `<span class="text-muted">Formato anterior</span>`}</td>
-                <td class="num">$${Number(p.monto || 0).toFixed(2)}</td><td>${esc(p.metodo_pago)}</td><td>${esc(p.registrado_por || '')}</td></tr>`).join('')}
+        // "T1 · bloque 1 · Unidad 3" a partir de la semana interna (1-78)
+        const pos = g => { const s = d.semanas.find(x => x.semana == g); return s ? `T${s.trimestre} · bloque ${s.bloque} · Unidad ${s.semana_bloque}` : ''; };
+        $('detTabPagos').innerHTML = d.pagos.length ? `<table class="tabla-mini"><thead><tr><th>Fecha</th><th>Folio del ticket</th><th>Unidades</th><th class="num">Monto</th><th>Método</th><th>Registró</th></tr></thead><tbody>
+            ${d.pagos.map(p => {
+                const n = p.semana_desde ? p.semana_hasta - p.semana_desde + 1 : p.semanas_pagadas;
+                const rango = p.semana_desde ? (n > 1 ? `${pos(p.semana_desde)} a ${pos(p.semana_hasta)}` : pos(p.semana_desde)) : 'Formato anterior';
+                return `<tr><td>${esc(dmy(p.fecha_pago))}</td><td class="font-monospace">${esc(p.folio_ticket)}</td>
+                    <td><b>${unidadesTxt(n || 0)}</b><span class="celda-sub">${esc(rango)}</span>${p.observaciones ? `<span class="celda-sub">${esc(p.observaciones)}</span>` : ''}</td>
+                    <td class="num">${pesos(p.monto)}</td><td>${esc(METODOS[p.metodo_pago] || p.metodo_pago)}</td><td>${esc(p.registrado_por || '')}</td></tr>`;
+            }).join('')}
             </tbody></table>` : '<div class="ayuda">Sin pagos registrados.</div>';
     };
+
+    const METODOS = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', DEPOSITO: 'Depósito', TARJETA: 'Tarjeta' };
+
+    // Avance por trimestre y bloque, en unidades. Cada cuadro dice su estado; no hace falta leyenda.
+    function avanceHtml(d, e) {
+        const ub = e.ubicacion;
+        const desde = e.trimestre_inicio || 1;
+        let html = '';
+        for (let t = desde; t <= 6; t++) {
+            html += `<div class="det-trim"><div class="pg-titulo">${t}° trimestre</div>`;
+            (d.plan_bloques || []).filter(b => b.trimestre == t).forEach(b => {
+                const del = d.semanas.filter(s => s.trimestre == t && s.bloque == b.bloque);
+                const enGrupo = ub && ub.trimestre == t && ub.bloque == b.bloque;
+                // Bloque sin nada que mostrar: una sola línea en lugar de cuadros vacíos
+                if (!enGrupo && del.every(s => s.estado === 'PENDIENTE' || s.estado === 'NO_APLICA')) {
+                    const n = del.filter(s => s.estado === 'PENDIENTE').length;
+                    html += `<div class="det-bloque det-compacto"><div>Bloque ${b.bloque} — <b>${esc(lista(b.cursos))}</b></div><span>${n ? unidadesTxt(n) + ' por pagar' : 'Antes de su ingreso'}</span></div>`;
+                    return;
+                }
+                const celdas = del.map(s => {
+                    let cls = '', txt = '';
+                    if (s.estado === 'HABILITADA') { cls = s.moodle_sincronizado ? 'pagada' : 'pagada error'; txt = s.moodle_sincronizado ? 'Abierta' : 'Falta Moodle'; }
+                    else if (s.estado === 'EN_ESPERA') { cls = 'pagada'; txt = 'Se abre ' + dmy(s.inicio).slice(0, 5); }
+                    else if (s.estado === 'ADEUDO') { cls = 'debe'; txt = 'Debe'; }
+                    else if (s.estado === 'NO_APLICA') { cls = 'na'; }
+                    const grupo = ub && ub.trimestre == t && ub.bloque == b.bloque && ub.semana_bloque == s.semana_bloque ? ' grupo' : '';
+                    const tip = [`Unidad ${s.semana_bloque}`, s.fecha_pago ? `Pagada el ${dmy(s.fecha_pago)}` : '',
+                        s.fecha_limite ? `Entrega hasta ${dmyh(s.fecha_limite)}` : '', s.moodle_error ? `Moodle: ${s.moodle_error}` : ''].filter(Boolean).join('\n');
+                    return `<div class="pg-u ${cls}${grupo}" title="${esc(tip)}"><b>Unidad ${s.semana_bloque}</b><small>${esc(txt) || '&nbsp;'}</small></div>`;
+                }).join('');
+                html += `<div class="det-bloque"><div class="pg-bloque-tit">Bloque ${b.bloque} — <b>${esc(lista(b.cursos))}</b></div>
+                    <div class="pg-track" style="--n: ${b.semanas};">${celdas}</div></div>`;
+            });
+            html += '</div>';
+        }
+        return html;
+    }
 
     // ---------------------------------------------------------------- Moodle manual
     window.sincronizarMoodle = async function (id) {
