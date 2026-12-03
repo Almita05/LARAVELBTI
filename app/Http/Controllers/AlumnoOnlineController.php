@@ -144,7 +144,7 @@ class AlumnoOnlineController extends Controller
 
     public function actualizarCurso(Request $request, $id)
     {
-        return $this->llamar('put', "/online/cursos/{$id}", $request->only(['moodle_course_id', 'nombre']));
+        return $this->llamar('put', "/online/cursos/{$id}", $request->only(['moodle_course_id', 'nombre']), 60);
     }
 
     public function prepararGrupos($id)

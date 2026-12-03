@@ -69,7 +69,11 @@
 
     .bloque-conf { border: 1px solid #E2E8F0; margin-bottom: 10px; }
     .bloque-conf-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
-    .curso-conf { display: grid; grid-template-columns: 1fr 120px auto; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid #F1F5F9; }
+    .curso-conf { display: grid; grid-template-columns: 1fr 120px 200px; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid #F1F5F9; }
+    .curso-estado { font-size: 0.78rem; font-weight: 600; display: inline-flex; align-items: flex-start; gap: 4px; line-height: 1.25; }
+    .curso-estado.ok { color: #15803D; }
+    .curso-estado.falta { color: #B91C1C; }
+    .curso-estado.error { color: #B45309; }
     .curso-conf:first-of-type { border-top: none; }
     .btn-lite { height: 32px; padding: 0 10px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155; font-size: 0.78rem; font-weight: 600; border-radius: 0; white-space: nowrap; }
     .btn-lite:hover { border-color: #26687B; color: #26687B; }
@@ -346,7 +350,7 @@
                     <div class="modal-icon-box"><i class="ti ti-settings"></i></div>
                     <div>
                         <h5 class="modal-title-text">Grupos y bloques</h5>
-                        <p class="modal-subtitle-text">Calendario de los grupos BGNE, duración de los bloques y cursos de Moodle</p>
+                        <p class="modal-subtitle-text">Calendario de los grupos BGNE y cursos de Moodle</p>
                     </div>
                 </div>
                 <button type="button" class="btn-modal-close" data-bs-dismiss="modal" aria-label="Cerrar"><i class="ti ti-x"></i></button>
@@ -354,7 +358,7 @@
             <div class="modal-body-executive">
                 <div class="tabs-plano">
                     <button type="button" class="activo" data-tab="cfgTabGrupos" onclick="cambiarTab(this)">Grupos BGNE</button>
-                    <button type="button" data-tab="cfgTabBloques" onclick="cambiarTab(this)">Bloques y cursos de Moodle</button>
+                    <button type="button" data-tab="cfgTabBloques" onclick="cambiarTab(this)">Cursos de Moodle</button>
                     <button type="button" data-tab="cfgTabProceso" onclick="cambiarTab(this)">Habilitación semanal</button>
                 </div>
 
@@ -367,18 +371,18 @@
                 </div>
 
                 <div id="cfgTabBloques" hidden>
-                    <div class="aviso aviso-info mb-3">
-                        Los 3 bloques de cada trimestre deben sumar 13 semanas. En cada curso de Moodle, cada sección semanal
-                        se restringe al grupo <code>Semana_N</code>; con <b>Crear grupos</b> se crean los grupos que falten.
-                    </div>
-                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-                        <select class="campo" id="cfgPlan" style="width: auto;" onchange="renderBloques()"></select>
-                        <div class="tabs-plano mb-0" id="cfgTrimTabs" style="border-bottom: none;"></div>
+                    <p class="ayuda mb-3">Captura el número de curso de Moodle de cada materia.</p>
+                    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            {{-- Solo se muestra si hay más de un plan --}}
+                            <select class="campo" id="cfgPlan" style="width: auto;" onchange="renderBloques()" hidden></select>
+                            <div class="tabs-plano mb-0" id="cfgTrimTabs" style="border-bottom: none;"></div>
+                        </div>
+                        <span class="ayuda" id="cfgAvance"></span>
                     </div>
                     <div id="cfgBloques"></div>
-                    <div class="d-flex justify-content-between align-items-center mt-2">
-                        <span class="ayuda" id="cfgSumas"></span>
-                        <button type="button" class="btn-prim" onclick="guardarBloques()"><i class="ti ti-device-floppy"></i> Guardar duración de bloques</button>
+                    <div class="d-flex justify-content-end mt-2">
+                        <button type="button" class="btn-prim" id="btnGuardarTrim" onclick="guardarTrimestre()"><i class="ti ti-device-floppy"></i> Guardar trimestre</button>
                     </div>
                 </div>
 
@@ -785,6 +789,7 @@
         $('cfgGruposLista').innerHTML = 'Cargando…';
         try { await cargarConfig(); } catch (e) { $('cfgGruposLista').innerHTML = `<div class="aviso aviso-error">${esc(e.message)}</div>`; return; }
         $('cfgPlan').innerHTML = config.planes.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
+        $('cfgPlan').hidden = config.planes.length < 2;
         renderGrupos();
         renderBloques();
     };
@@ -819,69 +824,94 @@
         Swal.fire({ icon: 'success', title: 'Plan del grupo actualizado', timer: 1300, showConfirmButton: false });
     };
 
+    // Cursos de Moodle por trimestre. Las unidades por bloque (5 + 4 + 4) son fijas y solo se muestran.
+    // borradores: lo escrito y aún no guardado; erroresCurso: error del último guardado (validación o Moodle).
+    const borradores = {};
+    const erroresCurso = {};
+
+    function planCfg() {
+        return config.planes.find(p => p.id == $('cfgPlan').value) || config.planes[0];
+    }
+
+    function valorCurso(c) {
+        return c.id in borradores ? borradores[c.id] : String(c.moodle_course_id || '');
+    }
+
+    function estadoCurso(c) {
+        if (valorCurso(c) !== String(c.moodle_course_id || '')) return { cls: '', icono: 'ti-pencil', txt: 'Sin guardar' };
+        if (erroresCurso[c.id]) return { cls: 'error', icono: 'ti-alert-triangle', txt: erroresCurso[c.id] };
+        if (!c.moodle_course_id) return { cls: 'falta', icono: 'ti-circle-x', txt: 'Sin curso de Moodle' };
+        return { cls: 'ok', icono: 'ti-circle-check', txt: 'Listo' };
+    }
+
     window.renderBloques = function () {
-        const plan = config.planes.find(p => p.id == $('cfgPlan').value) || config.planes[0];
+        const plan = planCfg();
         if (!plan) { $('cfgBloques').innerHTML = '<div class="aviso">No hay planes.</div>'; return; }
         $('cfgTrimTabs').innerHTML = [1, 2, 3, 4, 5, 6].map(t => `<button type="button" class="${t === trimCfg ? 'activo' : ''}" onclick="verTrimestreCfg(${t})">${t}° trim.</button>`).join('');
         const bloques = plan.bloques.filter(b => b.trimestre == trimCfg);
         $('cfgBloques').innerHTML = bloques.map(b => `
             <div class="bloque-conf">
                 <div class="bloque-conf-head">
-                    <b style="font-size: 0.8125rem;">Bloque ${b.bloque}</b>
-                    <label class="d-flex align-items-center gap-2 mb-0" style="font-size: 0.78rem;">Semanas
-                        <input type="number" min="1" max="13" class="campo font-monospace" style="width: 70px; height: 32px;" data-bloque="${b.id}" value="${b.semanas}" oninput="actualizarSumas()">
-                    </label>
+                    <b style="font-size: 0.8125rem;">Bloque ${b.bloque} · ${b.semanas} unidades</b>
                 </div>
                 ${b.cursos.map(c => `
                     <div class="curso-conf">
                         <div style="font-size: 0.8rem;"><b>${esc(c.nombre)}</b>
-                            <span class="celda-sub">${c.materias.length > 1 ? 'Curso fusionado: ' : 'Materia: '}${esc(c.materias.map(m => m.nombre).join(', '))}</span></div>
-                        <input type="number" min="2" class="campo font-monospace" style="height: 32px;" id="curso${c.id}" value="${c.moodle_course_id || ''}" placeholder="ID Moodle" aria-label="ID del curso en Moodle">
-                        <div class="d-flex gap-1">
-                            <button type="button" class="btn-lite" onclick="guardarCurso(${c.id})">Guardar</button>
-                            <button type="button" class="btn-lite" onclick="prepararGrupos(${c.id})" title="Crea Semana_1 a Semana_${b.semanas} en el curso">Crear grupos</button>
-                        </div>
+                            ${c.materias.length > 1 ? `<span class="celda-sub">Un solo curso para: ${esc(c.materias.map(m => m.nombre).join(' y '))}</span>` : ''}</div>
+                        <input type="number" min="2" class="campo font-monospace" style="height: 32px;" id="curso${c.id}" value="${esc(valorCurso(c))}"
+                               placeholder="Nº de curso" aria-label="Número del curso en Moodle" oninput="editarCurso(${c.id}, this.value)">
+                        <span id="estado${c.id}"></span>
                     </div>`).join('') || '<div class="curso-conf"><span class="ayuda">Este bloque no tiene cursos.</span></div>'}
             </div>`).join('');
-        actualizarSumas();
+        pintarEstados();
     };
-    window.verTrimestreCfg = function (t) { guardarValoresLocales(); trimCfg = t; renderBloques(); };
 
-    function guardarValoresLocales() {
-        const plan = config.planes.find(p => p.id == $('cfgPlan').value);
-        if (!plan) return;
-        document.querySelectorAll('#cfgBloques [data-bloque]').forEach(inp => {
-            const b = plan.bloques.find(x => x.id == inp.dataset.bloque);
-            if (b) b.semanas = parseInt(inp.value) || 0;
+    function pintarEstados() {
+        const cursos = planCfg().bloques.filter(b => b.trimestre == trimCfg).flatMap(b => b.cursos);
+        cursos.forEach(c => {
+            const e = estadoCurso(c);
+            $('estado' + c.id).innerHTML = `<span class="curso-estado ${e.cls}"><i class="ti ${e.icono}"></i><span>${esc(e.txt)}</span></span>`;
         });
+        const listos = cursos.filter(c => estadoCurso(c).cls === 'ok').length;
+        $('cfgAvance').textContent = cursos.length ? `${listos} de ${cursos.length} cursos listos` : '';
     }
 
-    window.actualizarSumas = function () {
-        guardarValoresLocales();
-        const plan = config.planes.find(p => p.id == $('cfgPlan').value);
-        const sumas = [1, 2, 3, 4, 5, 6].map(t => plan.bloques.filter(b => b.trimestre == t).reduce((a, b) => a + (parseInt(b.semanas) || 0), 0));
-        $('cfgSumas').innerHTML = sumas.map((s, i) => `<span style="margin-right: 10px; ${s !== 13 ? 'color:#B91C1C; font-weight:700;' : ''}">T${i + 1}: ${s}/13</span>`).join('');
+    window.editarCurso = function (id, valor) {
+        borradores[id] = valor.trim();
+        pintarEstados();
     };
 
-    window.guardarBloques = async function () {
-        guardarValoresLocales();
-        const plan = config.planes.find(p => p.id == $('cfgPlan').value);
-        const r = await api(`/online/planes/${plan.id}/bloques`, { method: 'PUT', body: { bloques: plan.bloques.map(b => ({ id: b.id, semanas: b.semanas })) } });
-        if (!r.ok) return Swal.fire('No se guardó', msgError(r, 'Revisa las semanas.'), 'error');
-        Swal.fire({ icon: 'success', title: 'Bloques guardados', timer: 1400, showConfirmButton: false });
-    };
+    window.verTrimestreCfg = function (t) { trimCfg = t; renderBloques(); };
 
-    window.guardarCurso = async function (id) {
-        const r = await api(`/online/cursos/${id}`, { method: 'PUT', body: { moodle_course_id: $('curso' + id).value.trim() } });
-        if (!r.ok) return Swal.fire('No se guardó', msgError(r, 'Revisa el ID.'), 'error');
-        await cargarConfig();
-        Swal.fire({ icon: 'success', title: 'Curso guardado', timer: 1200, showConfirmButton: false });
-    };
+    // Guarda los cursos del trimestre: los que cambiaron y los que ya tienen número (así se crean
+    // en Moodle los grupos Unidad_1..N que falten). Los vacíos que nunca se capturaron se saltan.
+    window.guardarTrimestre = async function () {
+        const cursos = planCfg().bloques.filter(b => b.trimestre == trimCfg).flatMap(b => b.cursos);
+        const aGuardar = cursos.filter(c => valorCurso(c) !== String(c.moodle_course_id || '') || c.moodle_course_id);
+        if (!aGuardar.length) return Swal.fire('Nada que guardar', 'Captura el número de curso de Moodle de al menos una materia.', 'info');
 
-    window.prepararGrupos = async function (id) {
-        Swal.fire({ title: 'Creando grupos en Moodle…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        const r = await api(`/online/cursos/${id}/preparar-grupos`, { method: 'POST' });
-        Swal.fire(r.ok ? 'Listo' : 'No se completó', r.ok ? r.data.message : msgError(r, 'Error en Moodle.'), r.ok ? 'success' : 'error');
+        const btn = $('btnGuardarTrim');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="ti ti-loader-2"></i> Guardando…';
+        let conError = 0;
+        for (const c of aGuardar) {
+            const valor = valorCurso(c);
+            const r = await api(`/online/cursos/${c.id}`, { method: 'PUT', body: { moodle_course_id: valor } });
+            if (!r.ok) {
+                erroresCurso[c.id] = msgError(r, 'No se guardó.');
+                conError++;
+                continue;
+            }
+            c.moodle_course_id = valor ? parseInt(valor) : null;
+            delete borradores[c.id];
+            erroresCurso[c.id] = r.data.moodle_error || null;
+            if (r.data.moodle_error) conError++;
+        }
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ti ti-device-floppy"></i> Guardar trimestre';
+        renderBloques();
+        if (conError) Swal.fire('Guardado con avisos', `${conError} curso(s) tienen un aviso. Revísalo junto a cada materia.`, 'warning');
+        else Swal.fire({ icon: 'success', title: 'Trimestre guardado', timer: 1300, showConfirmButton: false });
     };
 
     window.habilitarAhora = async function () {
