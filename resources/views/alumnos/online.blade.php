@@ -903,7 +903,7 @@
         $('detSub').textContent = '';
         $('detEstado').innerHTML = '';
         $('detTabSemanas').innerHTML = $('detTabPagos').innerHTML = $('detTabActividades').innerHTML = '';
-        detalleId = id; actividadesDe = null;
+        detalleId = id; actividadesDe = null; actividadesData = null;
         cambiarTab(document.querySelector('#modalDetalle .tabs-plano button'));
         modal('modalDetalle').show();
         const r = await api(`/alumnos/${id}/detalle-online`);
@@ -941,7 +941,7 @@
 
     // ---------------------------------------------------------------- actividades en Moodle
     // Se consulta a Moodle solo al abrir la pestaña (tarda unos segundos); no se guarda en el sistema.
-    let detalleId = null, actividadesDe = null;
+    let detalleId = null, actividadesDe = null, actividadesData = null;
     window.cargarActividades = async function (forzar) {
         if (!detalleId || (actividadesDe === detalleId && !forzar)) return;
         const id = detalleId;
@@ -955,11 +955,68 @@
             cont.innerHTML = `<div class="aviso aviso-error">${esc(msgError(r, 'No se pudo consultar Moodle.'))}</div>`;
             return;
         }
+        actividadesData = r.data;
         cont.innerHTML = actividadesHtml(r.data);
     };
 
+    // Lo que le falta: en unidades abiertas, tareas sin entregar o en borrador y cuestionarios sin calificación
+    function faltantes(d) {
+        return d.cursos.map(c => ({
+            curso: c.curso,
+            items: c.unidades.filter(u => u.abierta).flatMap(u => u.actividades.filter(a => a.calificacion == null
+                && (a.entrega === 'SIN_ENTREGAR' || a.entrega === 'BORRADOR' || (a.entrega == null && a.tipo === 'Cuestionario')))
+                .map(a => ({ unidad: u.unidad, nombre: a.nombre, borrador: a.entrega === 'BORRADOR' }))),
+        })).filter(c => c.items.length);
+    }
+
+    window.mensajeFaltantes = async function () {
+        const d = actividadesData;
+        if (!d) return;
+        const al = alumnos.find(x => x.idAlumno == detalleId) || {};
+        const pend = faltantes(d);
+        if (!pend.length) {
+            Swal.fire({ icon: 'success', title: 'Sin actividades pendientes', text: 'En sus unidades abiertas no le falta ninguna entrega.', confirmButtonColor: '#26687B' });
+            return;
+        }
+        const pila = ((al.nombre || '').trim().split(/\s+/)[0] || '').toLowerCase();
+        const nombre = pila.charAt(0).toUpperCase() + pila.slice(1);
+        const total = pend.reduce((s, c) => s + c.items.length, 0);
+        const borradores = pend.some(c => c.items.some(i => i.borrador));
+        const texto = [
+            `Hola ${nombre}, te escribimos de Control Escolar del Bachillerato Tecnológico Interamericano.`,
+            `Revisamos tu avance en Moodle y te ${total === 1 ? 'falta 1 actividad' : `faltan ${total} actividades`} por entregar:`,
+            '',
+            ...pend.flatMap(c => [`*${c.curso}*`, ...c.items.map(i => `• Unidad ${i.unidad}: ${i.nombre}${i.borrador ? ' (la subiste pero falta darle *Enviar*)' : ''}`), '']),
+            borradores ? 'Las que dicen "falta darle Enviar" ya tienen tu archivo; solo entra a la actividad y presiona el botón Enviar para que tu profesor la pueda calificar.' : '',
+            borradores ? '' : null,
+            'Te recomendamos entregarlas lo antes posible. Si tienes alguna duda o problema para subirlas, con gusto te apoyamos.',
+        ].filter(l => l !== null).filter((l, i, arr) => !(l === '' && arr[i - 1] === '')).join('\n');
+
+        const tel = String(al.celularAlumno || '').replace(/\D/g, '');
+        const r = await Swal.fire({
+            title: 'Resumen de actividades faltantes',
+            width: 640,
+            html: `<div class="text-start" style="font-size: 0.85rem;">
+                <div class="mb-2">${tel.length >= 10 ? `Se enviará a <b>${esc(al.celularAlumno)}</b>. Puedes editar el mensaje antes de abrir WhatsApp.` : '<span class="text-danger">El alumno no tiene celular capturado: copia el mensaje y envíalo tú.</span>'}</div>
+                <textarea id="waTexto" class="campo w-100" rows="14" style="height: auto; font-size: 0.82rem; line-height: 1.4;">${esc(texto)}</textarea></div>`,
+            showCancelButton: true, showDenyButton: true,
+            confirmButtonText: '<i class="ti ti-brand-whatsapp"></i> Abrir WhatsApp', denyButtonText: '<i class="ti ti-copy"></i> Copiar',
+            cancelButtonText: 'Cerrar', confirmButtonColor: '#16A34A', denyButtonColor: '#475569', reverseButtons: true,
+            didOpen: () => { if (tel.length < 10) Swal.getConfirmButton().style.display = 'none'; },
+            preConfirm: () => $('waTexto').value, preDeny: () => $('waTexto').value,
+        });
+        if (r.isConfirmed) {
+            window.open(`https://wa.me/${tel.length === 10 ? '52' + tel : tel}?text=${encodeURIComponent(r.value)}`, '_blank', 'noopener');
+        } else if (r.isDenied) {
+            try { await navigator.clipboard.writeText(r.value); Swal.fire({ icon: 'success', title: 'Mensaje copiado', timer: 1400, showConfirmButton: false }); }
+            catch (e) { Swal.fire('No se pudo copiar', 'Selecciona el texto y cópialo manualmente.', 'warning'); }
+        }
+    };
+
     function actividadesHtml(d) {
-        const recargar = `<button type="button" class="btn-lite" onclick="cargarActividades(true)"><i class="ti ti-refresh"></i> Actualizar</button>`;
+        const pend = faltantes(d).reduce((s, c) => s + c.items.length, 0);
+        const recargar = `<div class="d-flex gap-2">${pend ? `<button type="button" class="btn-lite" style="border-color: #16A34A; color: #15803D;" onclick="mensajeFaltantes()"><i class="ti ti-brand-whatsapp"></i> Enviar faltantes (${pend})</button>` : ''}
+            <button type="button" class="btn-lite" onclick="cargarActividades(true)"><i class="ti ti-refresh"></i> Actualizar</button></div>`;
         if (!d.cursos.length) return `<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div class="ayuda">Todavía no tiene unidades abiertas.</div>${recargar}</div>`;
         const nota = a => a.calificacion == null ? '' : (a.calificacion_txt || a.calificacion) + (a.calificacion_max ? ` <span class="text-muted fw-normal">/ ${Number(a.calificacion_max)}</span>` : '');
         // Estado de una actividad: calificada, entregada sin calificar, borrador o sin entregar
