@@ -273,6 +273,7 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::middleware('sin.docente')->group(function () {
             Route::post('/alumnos/{id}/registrar-pago-online', [AlumnoOnlineController::class, 'registrarPago'])->where('id', '[0-9]+');
             Route::post('/alumnos/{id}/activar-online', [AlumnoOnlineController::class, 'activarModalidadOnline'])->where('id', '[0-9]+');
+            Route::post('/alumnos/{id}/migrar-online', [AlumnoOnlineController::class, 'migrarAlumno'])->where('id', '[0-9]+');
             Route::post('/alumnos/{id}/sincronizar-moodle', [AlumnoOnlineController::class, 'sincronizarMoodleAlumno'])->where('id', '[0-9]+');
             Route::post('/alumnos/{id}/toggle-suspension-moodle', [AlumnoOnlineController::class, 'toggleSuspensionMoodle'])->where('id', '[0-9]+');
             Route::post('/online/habilitar-semanas', [AlumnoOnlineController::class, 'habilitarSemanas']);

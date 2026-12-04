@@ -99,6 +99,20 @@ class AlumnoOnlineController extends Controller
         return $respuesta;
     }
 
+    /** Alumno que ya cursaba online antes del sistema: trimestre, bloque con el que empezó y unidades ya pagadas. */
+    public function migrarAlumno(Request $request, $id)
+    {
+        $historial = app(HistorialAlumnoService::class);
+        $antes = $historial->snapshot($id);
+        $respuesta = $this->llamar('post', "/online/alumnos/{$id}/migrar", $request->only([
+            'trimestre', 'bloque_inicio', 'unidades_pagadas', 'dia_pago', 'moodle_username', 'moodle_password', 'observaciones',
+        ]), 120);
+        if ($respuesta->getStatusCode() < 300) {
+            $historial->registrarDiferencias($id, $antes, $historial->snapshot($id));
+        }
+        return $respuesta;
+    }
+
     public function sincronizarMoodleAlumno($id)
     {
         return $this->llamar('post', "/online/alumnos/{$id}/moodle/sincronizar", [], 120);

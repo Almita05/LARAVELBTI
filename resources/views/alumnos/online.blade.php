@@ -135,6 +135,21 @@
     .pg-u.pagada b, .pg-u.pagada small { color: #1F5565; }
     .pg-u.nueva { background: #26687B; border-color: #26687B; }
     .pg-u.nueva b, .pg-u.nueva small { color: #FFFFFF; }
+    .mig-op { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 8px 12px; border: 1px solid #E2E8F0; border-top: none; font-size: 0.8125rem; color: #0F172A; cursor: pointer; margin: 0; }
+    .mig-op:first-child { border-top: 1px solid #E2E8F0; }
+    .mig-op:has(input:checked) { background: #EFF6F7; border-color: #BBDBE1; }
+    .mig-op small { font-size: 0.72rem; color: #64748B; white-space: nowrap; }
+    .mig-tabla { width: 100%; border-collapse: collapse; font-size: 0.8rem; border: 1px solid #E2E8F0; }
+    .mig-tabla th { background: #F8FAFC; color: #475569; font-size: 0.6875rem; text-transform: uppercase; font-weight: 700; text-align: left; padding: 6px 10px; border-bottom: 1px solid #E2E8F0; }
+    .mig-tabla td { padding: 7px 10px; border-top: 1px solid #F1F5F9; vertical-align: middle; color: #0F172A; }
+    .mig-tabla tr.bloque-ini td { border-top: 1px solid #E2E8F0; }
+    .mig-tabla tr.ahora td { background: #EFF6F7; }
+    .mig-tabla .mig-est { font-weight: 700; white-space: nowrap; }
+    .mig-est.hecha { color: #15803D; }
+    .mig-est.ahora { color: #26687B; }
+    .mig-est.despues { color: #94A3B8; font-weight: 600; }
+    .etiqueta-especial { display: inline-block; font-size: 0.6875rem; font-weight: 700; color: #6D28D9; background: #F5F3FF; border: 1px solid #DDD6FE; padding: 1px 6px; margin-top: 3px; }
+    .especial .pg-u.grupo::before, .especial .det-col.grupo::before { content: "Le toca"; }
     .pg-u.grupo::before { content: "Su grupo"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #FFFFFF; font-size: 0.6rem; font-weight: 700; padding: 1px 5px; white-space: nowrap; }
     .pg-u.pagada.error { background: #FFFBEB; border-color: #FCD34D; }
     .pg-u.pagada.error b, .pg-u.pagada.error small { color: #92400E; }
@@ -344,7 +359,7 @@
                     <div class="modal-icon-box"><i class="ti ti-device-laptop"></i></div>
                     <div>
                         <h5 class="modal-title-text">Integrar alumno a online</h5>
-                        <p class="modal-subtitle-text">Se queda en su mismo grupo BGNE e inicia el siguiente trimestre desde la semana 1</p>
+                        <p class="modal-subtitle-text">Se queda en su mismo grupo BGNE</p>
                     </div>
                 </div>
                 <button type="button" class="btn-modal-close" data-bs-dismiss="modal" aria-label="Cerrar"><i class="ti ti-x"></i></button>
@@ -367,7 +382,46 @@
                     </div>
                     <input type="hidden" id="intIdAlumno">
 
+                    <div id="intTipoBox" class="mb-3" style="display: none;">
+                        <label class="campo-label">¿Cómo entra a online?</label>
+                        <div class="filtros-sem">
+                            <button type="button" class="filtro-sem activo" data-tipo="nuevo" onclick="tipoIntegracion('nuevo')">Nuevo en online</button>
+                            <button type="button" class="filtro-sem" data-tipo="migrar" onclick="tipoIntegracion('migrar')">Ya cursaba online</button>
+                        </div>
+                    </div>
+
                     <div id="intVentana" class="mb-3"></div>
+
+                    <div id="intMigrar" style="display: none;">
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="campo-label" for="migTrim">Trimestre que cursa</label>
+                                <select class="campo" id="migTrim" onchange="renderMigracion()">
+                                    <option value="1">1° trimestre</option><option value="2">2° trimestre</option><option value="3">3° trimestre</option>
+                                    <option value="4">4° trimestre</option><option value="5">5° trimestre</option><option value="6">6° trimestre</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="campo-label" for="migUnidades">¿Cuántos pagos lleva este trimestre?</label>
+                                <div class="stepper">
+                                    <button type="button" onclick="pasoMigracion(-1)" aria-label="Menos">−</button>
+                                    <input type="number" class="campo" id="migUnidades" min="0" max="13" value="0" oninput="renderMigracion()">
+                                    <button type="button" onclick="pasoMigracion(1)" aria-label="Más">+</button>
+                                </div>
+                                <div class="ayuda">Cada pago es una unidad.</div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="campo-label">¿Con qué materias empezó este trimestre?</label>
+                            <div id="migBloques"></div>
+                        </div>
+                        <div id="migResumen" class="mb-3"></div>
+                        <div class="mb-3">
+                            <label class="campo-label" for="migUsuario">Usuario con el que ya entra a Moodle</label>
+                            <input type="text" class="campo font-monospace" id="migUsuario" autocomplete="off">
+                            <div class="ayuda">Si todavía no tiene cuenta, deja su matrícula y se crea.</div>
+                        </div>
+                    </div>
 
                     <div class="row g-2 mb-3" id="intCampos">
                         <div class="col-6">
@@ -377,12 +431,12 @@
                                 <option value="DOMINGO">Domingo</option>
                             </select>
                         </div>
-                        <div class="col-6">
+                        <div class="col-6" id="intPassBox">
                             <label class="campo-label" for="intPassword">Contraseña de Moodle</label>
                             <input type="text" class="campo font-monospace" id="intPassword" placeholder="Bti.matrícula*">
                         </div>
                     </div>
-                    <div class="aviso aviso-info">
+                    <div class="aviso aviso-info" id="intAvisoNuevo">
                         Solo grupos BGNE. El cambio se permite cuando el trimestre en curso del grupo ya concluyó (o en la
                         primera semana del siguiente). El usuario de Moodle es la matrícula en minúsculas
                         (o <code>alu</code> + ID si aún no tiene matrícula).
@@ -574,7 +628,7 @@
                 <td><span class="font-monospace fw-semibold text-muted" style="font-size: 0.75rem;">${esc(a.numeroControl || 'ID-' + a.idAlumno)}</span></td>
                 <td><span style="text-transform: uppercase; font-weight: 600; color: #0F172A; font-size: 0.8125rem;">${esc(a.nombreCompleto)}</span>
                     <span class="celda-sub"><i class="ti ti-brand-moodle"></i> ${esc(a.moodle_username || 'Sin cuenta de Moodle')}</span>${alertaMoodle}</td>
-                <td style="font-size: 0.8125rem;"><b>${esc(a.grupo || 'Sin grupo')}</b><span class="celda-sub">Cobro: ${e.dia_pago === 'DOMINGO' ? 'domingo' : 'sábado'}</span></td>
+                <td style="font-size: 0.8125rem;"><b>${esc(a.grupo || 'Sin grupo')}</b><span class="celda-sub">Cobro: ${e.dia_pago === 'DOMINGO' ? 'domingo' : 'sábado'}</span>${a.orden_especial ? '<span class="etiqueta-especial" title="Cursa los bloques en otro orden o con otro calendario que su grupo">Orden especial</span>' : ''}</td>
                 <td class="text-center" style="font-size: 0.8125rem;">${semCal}</td>
                 <td class="text-center" style="font-size: 0.8125rem;">${pagado}</td>
                 <td class="text-center">${semaforoHtml(e)}</td>
@@ -620,6 +674,7 @@
         restantesPago = 78 - e.siguiente_semana + 1;
         $('pagoNombre').textContent = `${a.nombreCompleto} · ${a.numeroControl || 'ID ' + a.idAlumno} · Grupo ${a.grupo || '-'}`;
         $('pagoEstado').innerHTML = resumenPagoHtml(a, e);
+        $('modalPago').classList.toggle('especial', !!a.orden_especial);
 
         // Atajos solo cuando hay adeudo: si está al corriente, el valor inicial (1) ya es "la siguiente"
         const atajos = [];
@@ -666,7 +721,7 @@
                 ${estado}
             </div>
             <div class="pg-kpis">
-                <div><span>Su grupo va en</span>${grupoVa}</div>
+                <div><span>${a.orden_especial ? 'Le toca' : 'Su grupo va en'}</span>${grupoVa}</div>
                 <div><span>Tiene pagado hasta</span>${pagado}</div>
                 <div><span>Fin del trimestre</span><b>${e.fin_trimestre ? esc(dmy(e.fin_trimestre)) : '-'}</b></div>
             </div>`;
@@ -822,7 +877,8 @@
 
         // Mismo resumen que el formulario de pago; si algo no se aplicó en Moodle, un solo aviso con la acción
         const conError = d.semanas.filter(s => s.estado === 'HABILITADA' && !s.moodle_sincronizado);
-        $('detEstado').innerHTML = (e.configurado ? `<div class="pg-resumen mb-0">${resumenPagoHtml({ grupo_inicio: d.grupo && d.grupo.fecha_inicio }, e)}</div>` : '')
+        $('modalDetalle').classList.toggle('especial', !!d.orden_especial);
+        $('detEstado').innerHTML = (e.configurado ? `<div class="pg-resumen mb-0">${resumenPagoHtml({ grupo_inicio: d.grupo && d.grupo.fecha_inicio, orden_especial: d.orden_especial }, e)}</div>` : '')
             + (conError.length ? `<div class="aviso aviso-error mt-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
                 <span>${unidadesTxt(conError.length)} pagada${conError.length === 1 ? '' : 's'} sin abrir en Moodle${conError[0].moodle_error ? `: ${esc(conError[0].moodle_error)}` : '.'}</span>
                 <button type="button" class="btn-lite" onclick="sincronizarMoodle(${al.idAlumno})"><i class="ti ti-refresh"></i> Sincronizar con Moodle</button></div>` : '');
@@ -846,7 +902,7 @@
             </tbody></table>` : '<div class="ayuda">Sin pagos registrados.</div>';
     };
 
-    const METODOS = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', DEPOSITO: 'Depósito', TARJETA: 'Tarjeta' };
+    const METODOS = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', DEPOSITO: 'Depósito', TARJETA: 'Tarjeta', MIGRACION: 'Antes del sistema' };
 
     // Avance como tabla por bloque: una fila por materia (curso de Moodle) y una columna por unidad.
     // Cada cuadro dice su estado; no hace falta leyenda.
@@ -1099,7 +1155,14 @@
         if (d.grupo) $('intDiaPago').value = d.grupo.dia_clase === 'DOMINGO' ? 'DOMINGO' : 'SABADO';
         $('intInfo').textContent = `${d.alumno.numeroControl || 'Sin matrícula'}, grupo ${d.grupo ? d.grupo.clave : 'sin asignar'}. Usuario de Moodle: ${d.alumno.moodle_username}`;
         integracionPermitida = !!v.permitido;
-        $('btnIntegrar').disabled = !integracionPermitida;
+        // Alumno que ya cursaba online antes del sistema: se migra con lo que ya lleva
+        migData = d.migracion || null;
+        $('intTipoBox').style.display = migData ? '' : 'none';
+        $('migUsuario').value = d.alumno.moodle_username || '';
+        $('migTrim').value = String((migData && migData.trimestre_grupo) || 1);
+        $('migUnidades').value = 0;
+        $('migBloques').innerHTML = '';
+        tipoIntegracion(migData && d.alumno.modalidad_estudio === 'ONLINE' ? 'migrar' : 'nuevo');
         $('intVentana').innerHTML = v.permitido
             ? `<div class="aviso aviso-info"><b>Inicia en online el ${v.trimestre}° trimestre (semana ${v.semana_inicio} de 78) el ${esc(dmy(v.inicio))}.</b><br>${esc(v.mensaje)}</div>`
             : `<div class="aviso aviso-error"><b>Todavía no se puede pasar a online.</b><br>${esc(v.mensaje)}</div>`;
@@ -1139,13 +1202,118 @@
         $('intResultados').style.display = 'none';
         $('intVentana').innerHTML = '';
         integracionPermitida = false;
-        $('btnIntegrar').disabled = true;
+        migData = null;
+        $('intTipoBox').style.display = 'none';
+        tipoIntegracion('nuevo');
     };
+
+    // ---------------------------------------------------------------- migración (ya cursaba online)
+    let tipoInt = 'nuevo', migData = null;
+
+    function actualizarBotonIntegrar() {
+        $('btnIntegrar').disabled = tipoInt === 'migrar' ? !(migData && migData.permitido) : !integracionPermitida;
+    }
+
+    window.tipoIntegracion = function (t) {
+        tipoInt = t;
+        const m = t === 'migrar';
+        document.querySelectorAll('#intTipoBox .filtro-sem').forEach(b => b.classList.toggle('activo', b.dataset.tipo === t));
+        $('intVentana').style.display = m ? 'none' : '';
+        $('intMigrar').style.display = m ? '' : 'none';
+        $('intPassBox').style.display = m ? 'none' : '';
+        $('intAvisoNuevo').style.display = m ? 'none' : '';
+        $('btnIntegrar').innerHTML = m ? '<i class="ti ti-check"></i> Migrar alumno' : '<i class="ti ti-check"></i> Integrar a online';
+        if (m) renderMigracion(); else actualizarBotonIntegrar();
+    };
+
+    window.pasoMigracion = function (d) {
+        const inp = $('migUnidades');
+        inp.value = Math.max(0, Math.min(Number(inp.max) || 13, (parseInt(inp.value, 10) || 0) + d));
+        renderMigracion();
+    };
+
+    // Bloques del trimestre para escoger con cuál empezó, y en palabras qué lleva y qué le abre su siguiente pago
+    window.renderMigracion = function () {
+        if (!migData) return;
+        const t = Number($('migTrim').value);
+        const bloques = migData.bloques.filter(b => b.trimestre == t).sort((x, y) => x.bloque - y.bloque);
+        const marcado = document.querySelector('input[name="migBloque"]:checked');
+        const inicio = marcado && bloques.some(b => b.bloque == marcado.value) ? Number(marcado.value) : 1;
+        $('migBloques').innerHTML = bloques.map(b => `<label class="mig-op"><input type="radio" name="migBloque" value="${b.bloque}" ${b.bloque == inicio ? 'checked' : ''} onchange="renderMigracion()">
+            <span><b>${esc(lista(b.cursos))}</b></span><small>${unidadesTxt(b.semanas)}</small></label>`).join('');
+
+        const total = bloques.reduce((s, b) => s + b.semanas, 0) || 13;
+        const inp = $('migUnidades');
+        inp.max = total;
+        const n = Math.max(0, Math.min(total, parseInt(inp.value, 10) || 0));
+        if (inp.value !== '' && String(n) !== inp.value) inp.value = n;
+
+        // Reparte los pagos en el orden en que cursa los bloques: cuántas unidades de cada materia quedan abiertas
+        const orden = [0, 1, 2].map(i => bloques.find(b => b.bloque == (inicio - 1 + i) % 3 + 1)).filter(Boolean);
+        let resto = n;
+        const reparto = orden.map(b => { const abiertas = Math.min(resto, b.semanas); resto -= abiertas; return { b, abiertas }; });
+        // Donde sube actividades ahora: el bloque de su último pago
+        const actual = n ? reparto.filter(x => x.abiertas > 0).pop() : null;
+        const siguiente = reparto.find(x => x.abiertas < x.b.semanas);
+        const filas = reparto.map(x => {
+            const { b, abiertas } = x;
+            let est, cls;
+            if (x === actual && abiertas < b.semanas) { est = `Sube actividades de la Unidad ${abiertas}`; cls = 'ahora'; }
+            else if (abiertas === b.semanas) { est = x === actual ? `Termina con la Unidad ${abiertas}` : 'Terminada'; cls = x === actual ? 'ahora' : 'hecha'; }
+            else { est = 'Todavía no'; cls = 'despues'; }
+            return b.cursos.map((c, i) => `<tr class="${i === 0 ? 'bloque-ini' : ''} ${cls === 'ahora' ? 'ahora' : ''}">
+                <td>${esc(c)}</td>
+                <td>${abiertas ? 'Sí' : '<span class="text-muted">No</span>'}</td>
+                <td style="white-space: nowrap;">${abiertas ? (abiertas === 1 ? 'Solo la 1' : `1 a ${abiertas}`) : '<span class="text-muted">—</span>'}</td>
+                <td class="mig-est ${cls}">${est}</td></tr>`).join('');
+        }).join('');
+        const sig = siguiente ? `${lista(siguiente.b.cursos)} · Unidad ${siguiente.abiertas + 1}` : (t < 6 ? `el ${t + 1}° trimestre` : 'nada, ya terminó');
+        $('migResumen').innerHTML = !migData.permitido ? `<div class="aviso aviso-error">${esc(migData.mensaje)}</div>`
+            : `<table class="mig-tabla"><thead><tr><th>Materia</th><th>Inscrita</th><th>Unidades abiertas</th><th>Ahora</th></tr></thead><tbody>${filas}</tbody></table>
+               <div class="aviso aviso-info mt-2"><b>Su siguiente pago abre:</b> ${esc(sig)}.<br>Queda al corriente: no se marca atraso ni pagos adelantados.</div>`;
+        actualizarBotonIntegrar();
+    };
+
+    async function guardarMigracion(id) {
+        if (!migData || !migData.permitido) return;
+        const t = Number($('migTrim').value), n = parseInt($('migUnidades').value, 10) || 0;
+        const bloque = Number((document.querySelector('input[name="migBloque"]:checked') || {}).value || 1);
+        const c = await Swal.fire({
+            icon: 'question', title: '¿Migrar al alumno?', showCancelButton: true,
+            confirmButtonText: 'Sí, migrar', cancelButtonText: 'Revisar', confirmButtonColor: '#26687B', reverseButtons: true,
+            html: `<div class="text-start" style="font-size: 0.875rem;">
+                <div><b>${esc($('intNombre').textContent)}</b> · ${t}° trimestre · ${n} pago${n === 1 ? '' : 's'}</div>
+                <div class="mt-2">${$('migResumen').innerHTML}</div></div>`,
+        });
+        if (!c.isConfirmed) return;
+        const btn = $('btnIntegrar'), txt = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Migrando y abriendo sus unidades en Moodle…';
+        const r = await api(`/alumnos/${id}/migrar-online`, { method: 'POST', body: {
+            trimestre: t, bloque_inicio: bloque, unidades_pagadas: n,
+            dia_pago: $('intDiaPago').value, moodle_username: $('migUsuario').value.trim(),
+        } });
+        btn.disabled = false; btn.innerHTML = txt;
+        if (!r.ok) return Swal.fire('No se migró', msgError(r, 'Revisa los datos.'), 'error');
+        modal('modalIntegrar').hide();
+        const d = r.data, m = d.moodle || {}, errores = d.errores_moodle || [];
+        Swal.fire({
+            icon: errores.length ? 'warning' : 'success', title: 'Alumno migrado a online', confirmButtonColor: '#26687B',
+            html: `<div class="text-start" style="font-size:0.875rem;">
+                <div><b>Grupo:</b> ${esc(d.grupo)} · ${d.trimestre}° trimestre</div>
+                <div><b>Situación:</b> ${esc(d.estado && d.estado.semaforo ? d.estado.semaforo.texto : '-')}</div>
+                <div><b>Usuario de Moodle:</b> <code>${esc(m.username || '-')}</code></div>
+                ${m.password ? `<div><b>Contraseña:</b> <code>${esc(m.password)}</code></div>` : ''}
+                ${errores.length ? `<div class="aviso aviso-error mt-2">Moodle no abrió todo: ${esc(errores.join(' '))}<br>Cuando se corrija, usa "Sincronizar con Moodle".</div>` : ''}
+            </div>`,
+        });
+        cargarAlumnos();
+    }
 
     window.guardarIntegracion = async function (ev) {
         ev.preventDefault();
         const id = $('intIdAlumno').value;
         if (!id) return Swal.fire('Falta el alumno', 'Busca y selecciona al alumno.', 'warning');
+        if (tipoInt === 'migrar') return guardarMigracion(id);
         if (!integracionPermitida) return;
         const btn = $('btnIntegrar'), txt = btn.innerHTML;
         btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Integrando y creando cuenta de Moodle…';
