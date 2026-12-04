@@ -178,7 +178,7 @@
     .act-chip.falta { background: #FEE2E2; color: #B91C1C; }
     .act-chip.gris { background: #F1F5F9; color: #64748B; }
     .act-nota { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .det-bloque { max-width: 860px; }
+    .det-bloque { max-width: 900px; }
     .det-tabla { display: grid; grid-template-columns: minmax(170px, 260px) repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: stretch; }
     .det-cab { font-size: 0.75rem; font-weight: 700; color: #334155; align-self: end; padding-bottom: 2px; }
     .det-col { position: relative; font-size: 0.72rem; font-weight: 700; color: #475569; text-align: center; align-self: end; padding: 12px 0 2px; }
@@ -191,6 +191,35 @@
     .det-compacto b { color: #0F172A; }
     .det-compacto span { color: #64748B; white-space: nowrap; }
     .det-compacto + .det-compacto { margin-top: 4px; }
+
+    /* Avance: un bloque por tarjeta, siempre 5 columnas de unidad para que todo quede alineado */
+    .av-bloque { border: 1px solid #E2E8F0; background: #FFFFFF; max-width: 900px; }
+    .av-bloque + .av-bloque { margin-top: 10px; }
+    .av-bloque.actual { border-color: #26687B; box-shadow: inset 3px 0 0 #26687B; }
+    .av-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid #F1F5F9; }
+    .av-num { font-size: 0.6875rem; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+    .av-titulo { font-size: 0.8rem; font-weight: 700; color: #0F172A; flex: 1; min-width: 200px; }
+    .av-prog { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: #475569; white-space: nowrap; }
+    .av-barra { width: 90px; height: 6px; background: #E2E8F0; overflow: hidden; }
+    .av-barra i { display: block; height: 100%; background: #26687B; }
+    .av-chip { font-size: 0.6875rem; font-weight: 700; padding: 2px 8px; white-space: nowrap; }
+    .av-chip.fin { background: #DCFCE7; color: #15803D; }
+    .av-chip.curso { background: #E2EEF0; color: #1F5565; }
+    .av-chip.debe { background: #FEE2E2; color: #B91C1C; }
+    .av-chip.espera { background: #F1F5F9; color: #475569; }
+    .av-grid { display: grid; grid-template-columns: minmax(160px, 1.6fr) repeat(5, minmax(0, 1fr)); gap: 6px; padding: 10px 14px 12px; align-items: stretch; }
+    .av-h { font-size: 0.6875rem; font-weight: 700; color: #64748B; text-align: center; text-transform: uppercase; letter-spacing: .02em; padding: 3px 0; }
+    .av-h.toca { background: #0F172A; color: #FFFFFF; }
+    .av-mat { font-size: 0.75rem; font-weight: 600; color: #0F172A; display: flex; align-items: center; line-height: 1.25; }
+    .av-u { min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 0.72rem; font-weight: 600; border: 1px solid transparent; }
+    .av-u.abierta { background: #E8F3F5; color: #1F5565; }
+    .av-u.abierta.toca { background: #26687B; color: #FFFFFF; }
+    .av-u.error { background: #FFFBEB; border-color: #FCD34D; color: #92400E; }
+    .av-u.espera { background: #FFFFFF; border: 1px solid #26687B; color: #26687B; }
+    .av-u.debe { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
+    .av-u.pagar { background: #FFFFFF; border: 1px dashed #CBD5E1; color: #94A3B8; font-weight: 500; }
+    .av-u.na { background: repeating-linear-gradient(135deg, #F8FAFC 0 6px, #F1F5F9 6px 12px); color: #CBD5E1; }
+    .av-u.vacia { visibility: hidden; }
     .pg-despues { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 0.8125rem; color: #334155; }
     .btn-pagar-fila { height: 28px; padding: 0 10px; border: 1px solid #26687B; background: #FFFFFF; color: #26687B; font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
     .btn-pagar-fila:hover { background: #26687B; color: #FFFFFF; }
@@ -1075,16 +1104,17 @@
         // Estado de una unidad en un curso. El error de Moodle trae el nombre de cada curso que falló.
         const celda = (s, curso, cursos) => {
             if (s.estado === 'HABILITADA') {
-                if (s.moodle_sincronizado) return ['pagada', 'Abierta'];
+                if (s.moodle_sincronizado) return ['abierta', '<i class="ti ti-check"></i> Abierta'];
                 const err = s.moodle_error || '';
                 const nombra = cursos.some(c => err.includes(c));
-                return (!nombra || err.includes(curso)) ? ['pagada error', 'Falta Moodle'] : ['pagada', 'Abierta'];
+                return (!nombra || err.includes(curso)) ? ['error', '<i class="ti ti-alert-triangle"></i> Falta Moodle'] : ['abierta', '<i class="ti ti-check"></i> Abierta'];
             }
-            if (s.estado === 'EN_ESPERA') return ['pagada', 'Se abre ' + dmy(s.inicio).slice(0, 5)];
-            if (s.estado === 'ADEUDO') return ['debe', 'Debe'];
-            if (s.estado === 'NO_APLICA') return ['na', ''];
-            return ['', ''];
+            if (s.estado === 'EN_ESPERA') return ['espera', '<i class="ti ti-clock"></i> Se abre ' + dmy(s.inicio).slice(0, 5)];
+            if (s.estado === 'ADEUDO') return ['debe', '<i class="ti ti-alert-circle"></i> Debe'];
+            if (s.estado === 'NO_APLICA') return ['na', '—'];
+            return ['pagar', 'Por pagar'];
         };
+        const especial = !!d.orden_especial;
         let html = '';
         for (let t = desde; t <= 6; t++) {
             html += `<div class="det-trim"><div class="pg-titulo">${t}° trimestre</div>`;
@@ -1098,17 +1128,36 @@
                     return;
                 }
                 const cursos = b.cursos.length ? b.cursos : ['Sin cursos configurados'];
-                let filas = `<div class="det-cab">Bloque ${b.bloque}</div>` + del.map(s =>
-                    `<div class="det-col${enGrupo && ub.semana_bloque == s.semana_bloque ? ' grupo' : ''}">Unidad ${s.semana_bloque}</div>`).join('');
+                const toca = enGrupo ? Number(ub.semana_bloque) : 0;
+                // Progreso y estado del bloque
+                const abiertas = del.filter(s => s.estado === 'HABILITADA').length;
+                const aplica = del.filter(s => s.estado !== 'NO_APLICA').length;
+                const debe = del.some(s => s.estado === 'ADEUDO');
+                const espera = del.some(s => s.estado === 'EN_ESPERA');
+                const chip = debe ? '<span class="av-chip debe">Con adeudo</span>'
+                    : aplica && abiertas === aplica ? '<span class="av-chip fin"><i class="ti ti-check"></i> Terminado</span>'
+                    : abiertas || espera ? '<span class="av-chip curso">En curso</span>'
+                    : '<span class="av-chip espera">Por pagar</span>';
+                const pct = aplica ? Math.round(abiertas * 100 / aplica) : 0;
+
+                // Siempre 5 columnas: los bloques de 4 unidades dejan la quinta vacía y todo queda alineado
+                const cols = Array.from({ length: 5 }, (_, i) => del.find(s => s.semana_bloque == i + 1) || null);
+                let grid = '<div></div>' + cols.map((s, i) => s
+                    ? `<div class="av-h${toca === i + 1 ? ' toca' : ''}" title="${toca === i + 1 ? (especial ? 'La unidad que le toca' : 'La unidad en la que va su grupo') : ''}">Unidad ${i + 1}${toca === i + 1 ? (especial ? ' · le toca' : ' · su grupo') : ''}</div>`
+                    : '<div></div>').join('');
                 cursos.forEach(curso => {
-                    filas += `<div class="det-materia">${esc(curso)}</div>` + del.map(s => {
+                    grid += `<div class="av-mat">${esc(curso)}</div>` + cols.map((s, i) => {
+                        if (!s) return '<div class="av-u vacia"></div>';
                         const [cls, txt] = celda(s, curso, b.cursos);
                         const tip = [`${curso} · Unidad ${s.semana_bloque}`, s.fecha_pago ? `Pagada el ${dmy(s.fecha_pago)}` : '',
-                            s.fecha_limite ? `Entrega hasta ${dmyh(s.fecha_limite)}` : '', cls.includes('error') && s.moodle_error ? `Moodle: ${s.moodle_error}` : ''].filter(Boolean).join('\n');
-                        return `<div class="pg-u det-u ${cls}" title="${esc(tip)}"><small>${esc(txt) || '&nbsp;'}</small></div>`;
+                            s.fecha_limite ? `Entrega hasta ${dmyh(s.fecha_limite)}` : '', cls === 'error' && s.moodle_error ? `Moodle: ${s.moodle_error}` : ''].filter(Boolean).join('\n');
+                        return `<div class="av-u ${cls}${toca === i + 1 ? ' toca' : ''}" title="${esc(tip)}">${txt}</div>`;
                     }).join('');
                 });
-                html += `<div class="det-bloque"><div class="det-tabla" style="--n: ${del.length};">${filas}</div></div>`;
+                html += `<div class="av-bloque${enGrupo ? ' actual' : ''}">
+                    <div class="av-cab"><span class="av-num">Bloque ${b.bloque}</span><span class="av-titulo">${esc(lista(b.cursos))}</span>
+                        <span class="av-prog">${abiertas} de ${aplica} abiertas<span class="av-barra"><i style="width: ${pct}%;"></i></span></span>${chip}</div>
+                    <div class="av-grid">${grid}</div></div>`;
             });
             html += '</div>';
         }
