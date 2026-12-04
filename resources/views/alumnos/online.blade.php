@@ -988,14 +988,24 @@
         cont.innerHTML = actividadesHtml(r.data);
     };
 
-    // Lo que le falta: en unidades abiertas, tareas sin entregar o en borrador y cuestionarios sin calificación
+    // Calificación baja: menos de 60 sobre 100 (o su equivalente si la actividad se califica sobre otro máximo)
+    const CALIF_MINIMA = 60;
+    const reprobada = a => a.calificacion != null && a.calificacion * 100 / (Number(a.calificacion_max) || 100) < CALIF_MINIMA;
+    const notaCorta = a => `${Number(a.calificacion)}/${Number(a.calificacion_max) || 100}`;
+
+    // Por materia, en unidades abiertas: lo que le falta entregar (tareas sin entregar o en borrador, cuestionarios
+    // sin calificación) y en qué salió con calificación baja
     function faltantes(d) {
-        return d.cursos.map(c => ({
-            curso: c.curso,
-            items: c.unidades.filter(u => u.abierta).flatMap(u => u.actividades.filter(a => a.calificacion == null
-                && (a.entrega === 'SIN_ENTREGAR' || a.entrega === 'BORRADOR' || (a.entrega == null && a.tipo === 'Cuestionario')))
-                .map(a => ({ unidad: u.unidad, nombre: a.nombre, borrador: a.entrega === 'BORRADOR' }))),
-        })).filter(c => c.items.length);
+        return d.cursos.map(c => {
+            const abiertas = c.unidades.filter(u => u.abierta);
+            return {
+                curso: c.curso,
+                items: abiertas.flatMap(u => u.actividades.filter(a => a.calificacion == null
+                    && (a.entrega === 'SIN_ENTREGAR' || a.entrega === 'BORRADOR' || (a.entrega == null && a.tipo === 'Cuestionario')))
+                    .map(a => ({ unidad: u.unidad, nombre: a.nombre, borrador: a.entrega === 'BORRADOR' }))),
+                bajas: abiertas.flatMap(u => u.actividades.filter(reprobada).map(a => ({ unidad: u.unidad, nombre: a.nombre, nota: notaCorta(a) }))),
+            };
+        }).filter(c => c.items.length || c.bajas.length);
     }
 
     window.mensajeFaltantes = async function () {
@@ -1004,26 +1014,36 @@
         const al = alumnos.find(x => x.idAlumno == detalleId) || {};
         const pend = faltantes(d);
         if (!pend.length) {
-            Swal.fire({ icon: 'success', title: 'Sin actividades pendientes', text: 'En sus unidades abiertas no le falta ninguna entrega.', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'success', title: 'Sin pendientes', text: 'En sus unidades abiertas no le falta ninguna entrega ni tiene calificaciones bajas.', confirmButtonColor: '#26687B' });
             return;
         }
         const pila = ((al.nombre || '').trim().split(/\s+/)[0] || '').toLowerCase();
         const nombre = pila.charAt(0).toUpperCase() + pila.slice(1);
         const total = pend.reduce((s, c) => s + c.items.length, 0);
+        const totalBajas = pend.reduce((s, c) => s + c.bajas.length, 0);
         const borradores = pend.some(c => c.items.some(i => i.borrador));
+        const intro = [total ? `te ${total === 1 ? 'falta 1 actividad' : `faltan ${total} actividades`} por entregar` : '',
+            totalBajas ? `${totalBajas === 1 ? 'tienes 1 actividad' : `tienes ${totalBajas} actividades`} con calificación menor a ${CALIF_MINIMA}` : ''].filter(Boolean).join(' y ');
         const texto = [
             `Hola ${nombre}, te escribimos de Control Escolar del Bachillerato Tecnológico Interamericano.`,
-            `Revisamos tu avance en Moodle y te ${total === 1 ? 'falta 1 actividad' : `faltan ${total} actividades`} por entregar:`,
+            `Revisamos tu avance en Moodle y ${intro}:`,
             '',
-            ...pend.flatMap(c => [`*${c.curso}*`, ...c.items.map(i => `• Unidad ${i.unidad}: ${i.nombre}${i.borrador ? ' (la subiste pero falta darle *Enviar*)' : ''}`), '']),
-            borradores ? 'Las que dicen "falta darle Enviar" ya tienen tu archivo; solo entra a la actividad y presiona el botón Enviar para que tu profesor la pueda calificar.' : '',
+            ...pend.flatMap(c => [`*${c.curso}*`,
+                ...(c.items.length && c.bajas.length ? ['Te falta entregar:'] : []),
+                ...c.items.map(i => `• Unidad ${i.unidad}: ${i.nombre}${i.borrador ? ' (la subiste pero falta darle *Enviar*)' : ''}`),
+                ...(c.bajas.length ? [`Calificación menor a ${CALIF_MINIMA}:`] : []),
+                ...c.bajas.map(i => `• Unidad ${i.unidad}: ${i.nombre} — ${i.nota}`), '']),
+            borradores ? 'Las que dicen "falta darle Enviar" ya tienen tu archivo; solo entra a la actividad y presiona el botón Enviar para que tu profesor la pueda calificar.' : null,
             borradores ? '' : null,
-            'Te recomendamos entregarlas lo antes posible. Si tienes alguna duda o problema para subirlas, con gusto te apoyamos.',
+            totalBajas ? 'En las de calificación baja revisa los comentarios de tu profesor en Moodle y pregúntale si puedes mejorarlas.' : null,
+            totalBajas ? '' : null,
+            total ? 'Te recomendamos entregar lo pendiente lo antes posible. Si tienes alguna duda o problema, con gusto te apoyamos.'
+                : 'Si tienes alguna duda o problema, con gusto te apoyamos.',
         ].filter(l => l !== null).filter((l, i, arr) => !(l === '' && arr[i - 1] === '')).join('\n');
 
         const tel = String(al.celularAlumno || '').replace(/\D/g, '');
         const r = await Swal.fire({
-            title: 'Resumen de actividades faltantes',
+            title: 'Resumen de actividades',
             width: 640,
             html: `<div class="text-start" style="font-size: 0.85rem;">
                 <div class="mb-2">${tel.length >= 10 ? `Se enviará a <b>${esc(al.celularAlumno)}</b>. Puedes editar el mensaje antes de abrir WhatsApp.` : '<span class="text-danger">El alumno no tiene celular capturado: copia el mensaje y envíalo tú.</span>'}</div>
@@ -1043,13 +1063,14 @@
     };
 
     function actividadesHtml(d) {
-        const pend = faltantes(d).reduce((s, c) => s + c.items.length, 0);
-        const recargar = `<div class="d-flex gap-2">${pend ? `<button type="button" class="btn-lite" style="border-color: #16A34A; color: #15803D;" onclick="mensajeFaltantes()"><i class="ti ti-brand-whatsapp"></i> Enviar faltantes (${pend})</button>` : ''}
+        const pend = faltantes(d).reduce((s, c) => s + c.items.length + c.bajas.length, 0);
+        const recargar = `<div class="d-flex gap-2">${pend ? `<button type="button" class="btn-lite" style="border-color: #16A34A; color: #15803D;" onclick="mensajeFaltantes()" title="Actividades sin entregar y con calificación menor a ${CALIF_MINIMA}"><i class="ti ti-brand-whatsapp"></i> Enviar pendientes (${pend})</button>` : ''}
             <button type="button" class="btn-lite" onclick="cargarActividades(true)"><i class="ti ti-refresh"></i> Actualizar</button></div>`;
         if (!d.cursos.length) return `<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div class="ayuda">Todavía no tiene unidades abiertas.</div>${recargar}</div>`;
-        const nota = a => a.calificacion == null ? '' : (a.calificacion_txt || a.calificacion) + (a.calificacion_max ? ` <span class="text-muted fw-normal">/ ${Number(a.calificacion_max)}</span>` : '');
-        // Estado de una actividad: calificada, entregada sin calificar, borrador o sin entregar
+        const nota = a => a.calificacion == null ? '' : `<span${reprobada(a) ? ' class="text-danger"' : ''}>${esc(a.calificacion_txt || a.calificacion)}</span>` + (a.calificacion_max ? ` <span class="text-muted fw-normal">/ ${Number(a.calificacion_max)}</span>` : '');
+        // Estado de una actividad: calificada (o con calificación baja), entregada sin calificar, borrador o sin entregar
         const estado = (a, abierta) => {
+            if (reprobada(a)) return ['falta', `Menor a ${CALIF_MINIMA}`];
             if (a.calificacion != null) return ['ok', 'Calificada'];
             if (a.entrega === 'ENTREGADA') return ['entregada', 'Entregada, sin calificar'];
             if (a.entrega === 'BORRADOR') return ['borrador', 'Borrador (no la envió)'];
@@ -1062,8 +1083,9 @@
             if (c.trimestre !== trim) { trim = c.trimestre; html += `<div class="pg-titulo mt-2">${trim}° trimestre</div>`; }
             const acts = c.unidades.filter(u => u.abierta).flatMap(u => u.actividades);
             const entregadas = acts.filter(a => a.calificacion != null || a.entrega === 'ENTREGADA').length;
+            const bajas = acts.filter(reprobada).length;
             html += `<div class="act-curso"><div class="act-cab"><b>${esc(c.curso)}</b>
-                <span>${c.unidades_abiertas} de ${c.total_unidades} unidades abiertas${acts.length ? ` · ${entregadas} de ${acts.length} actividades entregadas` : ''}</span></div>`;
+                <span>${c.unidades_abiertas} de ${c.total_unidades} unidades abiertas${acts.length ? ` · ${entregadas} de ${acts.length} actividades entregadas` : ''}${bajas ? ` · <b class="text-danger">${bajas} menor${bajas === 1 ? '' : 'es'} a ${CALIF_MINIMA}</b>` : ''}</span></div>`;
             if (c.error) { html += `<div class="aviso aviso-error m-2">${esc(c.error)}</div></div>`; return; }
             let filas = '';
             c.unidades.forEach(u => {
