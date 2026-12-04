@@ -460,7 +460,7 @@
                                     <input type="number" class="campo" id="migUnidades" min="0" max="78" value="0" oninput="renderMigracion()">
                                     <button type="button" onclick="pasoMigracion(1)" aria-label="Más">+</button>
                                 </div>
-                                <div class="ayuda">Todas sus colegiaturas online desde que empezó. Cada pago es una unidad.</div>
+                                <div class="ayuda">Todas sus colegiaturas del bachillerato, también las de presencial. Cada pago es una unidad.</div>
                             </div>
                         </div>
                         <div class="mb-3">
@@ -1423,12 +1423,12 @@
     };
 
     // ---------------------------------------------------------------- migración (ya cursaba online)
-    let tipoInt = 'nuevo', migData = null, tieneCuenta = 'si', usuarioVerificado = null, usuarioPropuesto = '';
+    let tipoInt = 'nuevo', migData = null, migOnline = 0, tieneCuenta = 'si', usuarioVerificado = null, usuarioPropuesto = '';
 
     function actualizarBotonIntegrar() {
         // Si ya tiene cuenta, primero hay que verificar que su usuario existe en Moodle
         const cuentaOk = tieneCuenta === 'no' || (usuarioVerificado && usuarioVerificado.existe);
-        $('btnIntegrar').disabled = tipoInt === 'migrar' ? !(migData && migData.permitido && cuentaOk) : !integracionPermitida;
+        $('btnIntegrar').disabled = tipoInt === 'migrar' ? !(migData && migData.permitido && cuentaOk && migOnline !== null) : !integracionPermitida;
     }
 
     window.cuentaMoodle = function (v) {
@@ -1501,11 +1501,15 @@
             const ord = tr === t ? [0, 1, 2].map(i => bs.find(b => b.bloque == (inicio - 1 + i) % 3 + 1)).filter(Boolean) : bs;
             secuencia.push(...ord);
         }
-        const total = secuencia.reduce((s, b) => s + b.semanas, 0) || 13;
+        // El total incluye los trimestres que cursó en presencial antes de pasar a online: esos se descuentan
+        const previos = migData.bloques.filter(b => b.trimestre < t).reduce((s, b) => s + b.semanas, 0);
+        const total = previos + (secuencia.reduce((s, b) => s + b.semanas, 0) || 13);
         const inp = $('migUnidades');
         inp.max = total;
-        const n = Math.max(0, Math.min(total, parseInt(inp.value, 10) || 0));
-        if (inp.value !== '' && String(n) !== inp.value) inp.value = n;
+        const nTotal = Math.max(0, Math.min(total, parseInt(inp.value, 10) || 0));
+        if (inp.value !== '' && String(nTotal) !== inp.value) inp.value = nTotal;
+        const n = Math.max(0, nTotal - previos);
+        migOnline = nTotal >= previos ? n : null;
 
         let resto = n;
         const reparto = secuencia.map(b => { const abiertas = Math.min(resto, b.semanas); resto -= abiertas; return { b, abiertas }; });
@@ -1516,6 +1520,11 @@
 
         // Trimestres anteriores ya terminados: una línea cada uno. El trimestre en que va: una fila por materia.
         let filas = '';
+        for (let tr = 1; tr < t; tr++) {
+            const u = migData.bloques.filter(b => b.trimestre == tr).reduce((s, b) => s + b.semanas, 0);
+            filas += `<tr class="bloque-ini"><td><b>${tr}° trimestre</b><span class="celda-sub">En presencial</span></td>
+                <td class="text-muted">—</td><td style="white-space: nowrap;"><b>${u}</b> pagos</td><td class="mig-est hecha">Terminado en presencial</td></tr>`;
+        }
         for (let tr = t; tr < trimActual; tr++) {
             const del = reparto.filter(x => x.b.trimestre === tr);
             const u = del.reduce((s, x) => s + x.b.semanas, 0);
@@ -1538,7 +1547,8 @@
             ? `${siguiente.b.trimestre !== trimActual ? `el ${siguiente.b.trimestre}° trimestre: ` : ''}${lista(siguiente.b.cursos)} · Unidad ${siguiente.abiertas + 1}`
             : 'nada, ya terminó el bachillerato';
         $('migResumen').innerHTML = !migData.permitido ? `<div class="aviso aviso-error">${esc(migData.mensaje)}</div>`
-            : `<div class="mb-2" style="font-size: 0.85rem;">Con <b>${n} ${n === 1 ? 'pago' : 'pagos'}</b> va en el <b>${trimActual}° trimestre</b>.</div>
+            : migOnline === null ? `<div class="aviso aviso-error">Con ${nTotal} pagos no alcanza a cubrir ${t - 1 === 1 ? 'el 1° trimestre' : `los trimestres 1 a ${t - 1}`} (${previos} pagos) que cursó en presencial. Revisa el total o el trimestre en que empezó en online.</div>`
+            : `<div class="mb-2" style="font-size: 0.85rem;">Con <b>${nTotal} ${nTotal === 1 ? 'pago' : 'pagos'}</b>${previos ? ` (${previos} en presencial y <b>${n} en online</b>)` : ''} va en el <b>${trimActual}° trimestre</b>.</div>
                <table class="mig-tabla"><thead><tr><th>Materia</th><th>Inscrita</th><th>Unidades abiertas</th><th>Ahora</th></tr></thead><tbody>${filas}</tbody></table>
                <div class="aviso aviso-info mt-2"><b>Su siguiente pago abre:</b> ${esc(sig)}.<br>Queda al corriente: no se marca atraso ni pagos adelantados.</div>`;
         actualizarBotonIntegrar();
@@ -1546,13 +1556,14 @@
 
     async function guardarMigracion(id) {
         if (!migData || !migData.permitido) return;
-        const t = Number($('migTrim').value), n = parseInt($('migUnidades').value, 10) || 0;
+        const t = Number($('migTrim').value), nTotal = parseInt($('migUnidades').value, 10) || 0, n = migOnline;
+        if (n === null) return Swal.fire('Revisa los pagos', 'El total no alcanza a cubrir los trimestres que cursó en presencial.', 'warning');
         const bloque = Number((document.querySelector('input[name="migBloque"]:checked') || {}).value || 1);
         const c = await Swal.fire({
             icon: 'question', title: '¿Migrar al alumno?', showCancelButton: true,
             confirmButtonText: 'Sí, migrar', cancelButtonText: 'Revisar', confirmButtonColor: '#26687B', reverseButtons: true,
             html: `<div class="text-start" style="font-size: 0.875rem;">
-                <div><b>${esc($('intNombre').textContent)}</b> · empezó en el ${t}° trimestre · ${n} pago${n === 1 ? '' : 's'} en total</div>
+                <div><b>${esc($('intNombre').textContent)}</b> · empezó en online en el ${t}° trimestre · ${nTotal} pago${nTotal === 1 ? '' : 's'} en total${nTotal !== n ? ` (${n} en online)` : ''}</div>
                 <div class="mt-2">${$('migResumen').innerHTML}</div></div>`,
         });
         if (!c.isConfirmed) return;
