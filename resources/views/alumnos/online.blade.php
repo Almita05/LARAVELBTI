@@ -447,24 +447,24 @@
                     <div id="intMigrar" style="display: none;">
                         <div class="row g-2 mb-3">
                             <div class="col-6">
-                                <label class="campo-label" for="migTrim">Trimestre que cursa</label>
+                                <label class="campo-label" for="migTrim">¿En qué trimestre empezó en online?</label>
                                 <select class="campo" id="migTrim" onchange="renderMigracion()">
                                     <option value="1">1° trimestre</option><option value="2">2° trimestre</option><option value="3">3° trimestre</option>
                                     <option value="4">4° trimestre</option><option value="5">5° trimestre</option><option value="6">6° trimestre</option>
                                 </select>
                             </div>
                             <div class="col-6">
-                                <label class="campo-label" for="migUnidades">¿Cuántos pagos lleva este trimestre?</label>
+                                <label class="campo-label" for="migUnidades">¿Cuántos pagos lleva en total?</label>
                                 <div class="stepper">
                                     <button type="button" onclick="pasoMigracion(-1)" aria-label="Menos">−</button>
-                                    <input type="number" class="campo" id="migUnidades" min="0" max="13" value="0" oninput="renderMigracion()">
+                                    <input type="number" class="campo" id="migUnidades" min="0" max="78" value="0" oninput="renderMigracion()">
                                     <button type="button" onclick="pasoMigracion(1)" aria-label="Más">+</button>
                                 </div>
-                                <div class="ayuda">Cada pago es una unidad.</div>
+                                <div class="ayuda">Todas sus colegiaturas online desde que empezó. Cada pago es una unidad.</div>
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="campo-label">¿Con qué materias empezó este trimestre?</label>
+                            <label class="campo-label">¿Con qué materias empezó ese trimestre?</label>
                             <div id="migBloques"></div>
                         </div>
                         <div id="migResumen" class="mb-3"></div>
@@ -1375,7 +1375,7 @@
         $('migUsuarioRes').innerHTML = '';
         usuarioVerificado = null;
         cuentaMoodle('si');
-        $('migTrim').value = String((migData && migData.trimestre_grupo) || 1);
+        $('migTrim').value = '1';
         $('migUnidades').value = 0;
         $('migBloques').innerHTML = '';
         tipoIntegracion(d.alumno.modalidad_estudio === 'ONLINE' ? 'migrar' : tipoInt);
@@ -1482,30 +1482,47 @@
         renderMigracion();
     };
 
-    // Bloques del trimestre para escoger con cuál empezó, y en palabras qué lleva y qué le abre su siguiente pago
+    // El alumno dice en qué trimestre empezó en online, con qué materias empezó ese trimestre y cuántos pagos lleva
+    // en total. Los pagos se reparten en el orden en que cursa: su trimestre de inicio con su orden, los siguientes normal.
     window.renderMigracion = function () {
         if (!migData) return;
         const t = Number($('migTrim').value);
-        const bloques = migData.bloques.filter(b => b.trimestre == t).sort((x, y) => x.bloque - y.bloque);
+        const delTrim = tr => migData.bloques.filter(b => b.trimestre == tr).sort((x, y) => x.bloque - y.bloque);
+        const bloques = delTrim(t);
         const marcado = document.querySelector('input[name="migBloque"]:checked');
         const inicio = marcado && bloques.some(b => b.bloque == marcado.value) ? Number(marcado.value) : 1;
         $('migBloques').innerHTML = bloques.map(b => `<label class="mig-op"><input type="radio" name="migBloque" value="${b.bloque}" ${b.bloque == inicio ? 'checked' : ''} onchange="renderMigracion()">
             <span><b>${esc(lista(b.cursos))}</b></span><small>${unidadesTxt(b.semanas)}</small></label>`).join('');
 
-        const total = bloques.reduce((s, b) => s + b.semanas, 0) || 13;
+        // Orden en que cursa todo desde su trimestre de inicio
+        const secuencia = [];
+        for (let tr = t; tr <= 6; tr++) {
+            const bs = delTrim(tr);
+            const ord = tr === t ? [0, 1, 2].map(i => bs.find(b => b.bloque == (inicio - 1 + i) % 3 + 1)).filter(Boolean) : bs;
+            secuencia.push(...ord);
+        }
+        const total = secuencia.reduce((s, b) => s + b.semanas, 0) || 13;
         const inp = $('migUnidades');
         inp.max = total;
         const n = Math.max(0, Math.min(total, parseInt(inp.value, 10) || 0));
         if (inp.value !== '' && String(n) !== inp.value) inp.value = n;
 
-        // Reparte los pagos en el orden en que cursa los bloques: cuántas unidades de cada materia quedan abiertas
-        const orden = [0, 1, 2].map(i => bloques.find(b => b.bloque == (inicio - 1 + i) % 3 + 1)).filter(Boolean);
         let resto = n;
-        const reparto = orden.map(b => { const abiertas = Math.min(resto, b.semanas); resto -= abiertas; return { b, abiertas }; });
-        // Donde sube actividades ahora: el bloque de su último pago
+        const reparto = secuencia.map(b => { const abiertas = Math.min(resto, b.semanas); resto -= abiertas; return { b, abiertas }; });
+        // Donde sube actividades ahora: el bloque de su último pago (sin pagos, el primero que cursa)
         const actual = n ? reparto.filter(x => x.abiertas > 0).pop() : null;
+        const trimActual = actual ? actual.b.trimestre : t;
         const siguiente = reparto.find(x => x.abiertas < x.b.semanas);
-        const filas = reparto.map(x => {
+
+        // Trimestres anteriores ya terminados: una línea cada uno. El trimestre en que va: una fila por materia.
+        let filas = '';
+        for (let tr = t; tr < trimActual; tr++) {
+            const del = reparto.filter(x => x.b.trimestre === tr);
+            const u = del.reduce((s, x) => s + x.b.semanas, 0);
+            filas += `<tr class="bloque-ini"><td><b>${tr}° trimestre</b><span class="celda-sub">${del.reduce((s, x) => s + x.b.cursos.length, 0)} materias</span></td>
+                <td>Sí</td><td style="white-space: nowrap;"><b>${u}</b> de ${u}</td><td class="mig-est hecha">Terminado</td></tr>`;
+        }
+        filas += reparto.filter(x => x.b.trimestre === trimActual).map(x => {
             const { b, abiertas } = x;
             let est, cls;
             if (x === actual && abiertas < b.semanas) { est = `Va en la Unidad ${abiertas} (le falta${b.semanas - abiertas > 1 ? 'n' : ''} ${b.semanas - abiertas})`; cls = 'ahora'; }
@@ -1517,10 +1534,13 @@
                 <td style="white-space: nowrap;">${abiertas ? `<b>${abiertas}</b> de ${b.semanas}` : `<span class="text-muted">0 de ${b.semanas}</span>`}</td>
                 <td class="mig-est ${cls}">${est}</td></tr>`).join('');
         }).join('');
-        const sig = siguiente ? `${lista(siguiente.b.cursos)} · Unidad ${siguiente.abiertas + 1}` : (t < 6 ? `el ${t + 1}° trimestre` : 'nada, ya terminó');
+        const sig = siguiente
+            ? `${siguiente.b.trimestre !== trimActual ? `el ${siguiente.b.trimestre}° trimestre: ` : ''}${lista(siguiente.b.cursos)} · Unidad ${siguiente.abiertas + 1}`
+            : 'nada, ya terminó el bachillerato';
         $('migResumen').innerHTML = !migData.permitido ? `<div class="aviso aviso-error">${esc(migData.mensaje)}</div>`
-            : `<table class="mig-tabla"><thead><tr><th>Materia</th><th>Inscrita</th><th>Unidades abiertas</th><th>Ahora</th></tr></thead><tbody>${filas}</tbody></table>
-               <div class="aviso aviso-info mt-2"><b>Con ${n} ${n === 1 ? 'pago registrado' : 'pagos registrados'}.</b> <b>Su siguiente pago abre:</b> ${esc(sig)}.<br>Queda al corriente: no se marca atraso ni pagos adelantados.</div>`;
+            : `<div class="mb-2" style="font-size: 0.85rem;">Con <b>${n} ${n === 1 ? 'pago' : 'pagos'}</b> va en el <b>${trimActual}° trimestre</b>.</div>
+               <table class="mig-tabla"><thead><tr><th>Materia</th><th>Inscrita</th><th>Unidades abiertas</th><th>Ahora</th></tr></thead><tbody>${filas}</tbody></table>
+               <div class="aviso aviso-info mt-2"><b>Su siguiente pago abre:</b> ${esc(sig)}.<br>Queda al corriente: no se marca atraso ni pagos adelantados.</div>`;
         actualizarBotonIntegrar();
     };
 
@@ -1532,7 +1552,7 @@
             icon: 'question', title: '¿Migrar al alumno?', showCancelButton: true,
             confirmButtonText: 'Sí, migrar', cancelButtonText: 'Revisar', confirmButtonColor: '#26687B', reverseButtons: true,
             html: `<div class="text-start" style="font-size: 0.875rem;">
-                <div><b>${esc($('intNombre').textContent)}</b> · ${t}° trimestre · ${n} pago${n === 1 ? '' : 's'}</div>
+                <div><b>${esc($('intNombre').textContent)}</b> · empezó en el ${t}° trimestre · ${n} pago${n === 1 ? '' : 's'} en total</div>
                 <div class="mt-2">${$('migResumen').innerHTML}</div></div>`,
         });
         if (!c.isConfirmed) return;
