@@ -144,7 +144,7 @@
     .mig-tabla td { padding: 7px 10px; border-top: 1px solid #F1F5F9; vertical-align: middle; color: #0F172A; }
     .mig-tabla tr.bloque-ini td { border-top: 1px solid #E2E8F0; }
     .mig-tabla tr.ahora td { background: #EFF6F7; }
-    .mig-tabla .mig-est { font-weight: 700; white-space: nowrap; }
+    .mig-tabla .mig-est { font-weight: 700; }
     .mig-est.hecha { color: #15803D; }
     .mig-est.ahora { color: #26687B; }
     .mig-est.despues { color: #94A3B8; font-weight: 600; }
@@ -1310,13 +1310,13 @@
         const filas = reparto.map(x => {
             const { b, abiertas } = x;
             let est, cls;
-            if (x === actual && abiertas < b.semanas) { est = `Sube actividades de la Unidad ${abiertas}`; cls = 'ahora'; }
+            if (x === actual && abiertas < b.semanas) { est = `Va en la Unidad ${abiertas} (le falta${b.semanas - abiertas > 1 ? 'n' : ''} ${b.semanas - abiertas})`; cls = 'ahora'; }
             else if (abiertas === b.semanas) { est = x === actual ? `Termina con la Unidad ${abiertas}` : 'Terminada'; cls = x === actual ? 'ahora' : 'hecha'; }
             else { est = 'Todavía no'; cls = 'despues'; }
             return b.cursos.map((c, i) => `<tr class="${i === 0 ? 'bloque-ini' : ''} ${cls === 'ahora' ? 'ahora' : ''}">
                 <td>${esc(c)}</td>
                 <td>${abiertas ? 'Sí' : '<span class="text-muted">No</span>'}</td>
-                <td style="white-space: nowrap;">${abiertas ? (abiertas === 1 ? 'Solo la 1' : `1 a ${abiertas}`) : '<span class="text-muted">—</span>'}</td>
+                <td style="white-space: nowrap;">${abiertas ? `<b>${abiertas}</b> de ${b.semanas}` : `<span class="text-muted">0 de ${b.semanas}</span>`}</td>
                 <td class="mig-est ${cls}">${est}</td></tr>`).join('');
         }).join('');
         const sig = siguiente ? `${lista(siguiente.b.cursos)} · Unidad ${siguiente.abiertas + 1}` : (t < 6 ? `el ${t + 1}° trimestre` : 'nada, ya terminó');
