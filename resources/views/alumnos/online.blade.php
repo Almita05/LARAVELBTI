@@ -158,6 +158,26 @@
     .pg-u.na { background: #F8FAFC; border-style: dashed; }
     .pg-u.na b { color: #CBD5E1; }
     .det-trim { margin-bottom: 18px; }
+    .act-curso { border: 1px solid #E2E8F0; margin-bottom: 14px; }
+    .act-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: #F8FAFC; padding: 8px 12px; border-bottom: 1px solid #E2E8F0; }
+    .act-cab b { font-size: 0.85rem; color: #0F172A; }
+    .act-cab span { font-size: 0.75rem; color: #475569; }
+    .act-tabla { width: 100%; border-collapse: collapse; font-size: 0.8rem; table-layout: fixed; }
+    .act-tabla th:nth-child(1) { width: 92px; }
+    .act-tabla th:nth-child(3) { width: 190px; }
+    .act-tabla th:nth-child(4) { width: 120px; }
+    .act-tabla th { color: #475569; font-size: 0.6875rem; text-transform: uppercase; font-weight: 700; text-align: left; padding: 6px 12px; border-bottom: 1px solid #E2E8F0; }
+    .act-tabla td { padding: 6px 12px; border-top: 1px solid #F1F5F9; vertical-align: middle; }
+    .act-tabla td.u { font-weight: 700; color: #475569; white-space: nowrap; }
+    .act-tabla tr.cerrada td { color: #94A3B8; }
+    .act-tabla a { color: inherit; }
+    .act-chip { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; white-space: nowrap; }
+    .act-chip.ok { background: #DCFCE7; color: #15803D; }
+    .act-chip.entregada { background: #E0F2FE; color: #0369A1; }
+    .act-chip.borrador { background: #FEF3C7; color: #92400E; }
+    .act-chip.falta { background: #FEE2E2; color: #B91C1C; }
+    .act-chip.gris { background: #F1F5F9; color: #64748B; }
+    .act-nota { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .det-bloque { max-width: 860px; }
     .det-tabla { display: grid; grid-template-columns: minmax(170px, 260px) repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: stretch; }
     .det-cab { font-size: 0.75rem; font-weight: 700; color: #334155; align-self: end; padding-bottom: 2px; }
@@ -339,9 +359,11 @@
                 <div class="tabs-plano" role="tablist">
                     <button type="button" class="activo" data-tab="detTabSemanas" onclick="cambiarTab(this)">Avance</button>
                     <button type="button" data-tab="detTabPagos" onclick="cambiarTab(this)">Pagos</button>
+                    <button type="button" data-tab="detTabActividades" onclick="cambiarTab(this); cargarActividades()">Actividades</button>
                 </div>
                 <div id="detTabSemanas"></div>
                 <div id="detTabPagos" hidden></div>
+                <div id="detTabActividades" hidden></div>
             </div>
             <div class="modal-footer-executive">
                 <button type="button" class="btn-sec" data-bs-dismiss="modal">Cerrar</button>
@@ -880,7 +902,8 @@
         $('detNombre').textContent = 'Cargando…';
         $('detSub').textContent = '';
         $('detEstado').innerHTML = '';
-        $('detTabSemanas').innerHTML = $('detTabPagos').innerHTML = '';
+        $('detTabSemanas').innerHTML = $('detTabPagos').innerHTML = $('detTabActividades').innerHTML = '';
+        detalleId = id; actividadesDe = null;
         cambiarTab(document.querySelector('#modalDetalle .tabs-plano button'));
         modal('modalDetalle').show();
         const r = await api(`/alumnos/${id}/detalle-online`);
@@ -915,6 +938,75 @@
             }).join('')}
             </tbody></table>` : '<div class="ayuda">Sin pagos registrados.</div>';
     };
+
+    // ---------------------------------------------------------------- actividades en Moodle
+    // Se consulta a Moodle solo al abrir la pestaña (tarda unos segundos); no se guarda en el sistema.
+    let detalleId = null, actividadesDe = null;
+    window.cargarActividades = async function (forzar) {
+        if (!detalleId || (actividadesDe === detalleId && !forzar)) return;
+        const id = detalleId;
+        actividadesDe = id;
+        const cont = $('detTabActividades');
+        cont.innerHTML = '<div class="ayuda py-3"><span class="spinner-border spinner-border-sm me-2"></span>Consultando entregas y calificaciones en Moodle…</div>';
+        const r = await api(`/alumnos/${id}/actividades-online`);
+        if (detalleId !== id) return;
+        if (!r.ok) {
+            actividadesDe = null;
+            cont.innerHTML = `<div class="aviso aviso-error">${esc(msgError(r, 'No se pudo consultar Moodle.'))}</div>`;
+            return;
+        }
+        cont.innerHTML = actividadesHtml(r.data);
+    };
+
+    function actividadesHtml(d) {
+        const recargar = `<button type="button" class="btn-lite" onclick="cargarActividades(true)"><i class="ti ti-refresh"></i> Actualizar</button>`;
+        if (!d.cursos.length) return `<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div class="ayuda">Todavía no tiene unidades abiertas.</div>${recargar}</div>`;
+        const nota = a => a.calificacion == null ? '' : (a.calificacion_txt || a.calificacion) + (a.calificacion_max ? ` <span class="text-muted fw-normal">/ ${Number(a.calificacion_max)}</span>` : '');
+        // Estado de una actividad: calificada, entregada sin calificar, borrador o sin entregar
+        const estado = (a, abierta) => {
+            if (a.calificacion != null) return ['ok', 'Calificada'];
+            if (a.entrega === 'ENTREGADA') return ['entregada', 'Entregada, sin calificar'];
+            if (a.entrega === 'BORRADOR') return ['borrador', 'Borrador (no la envió)'];
+            if (a.entrega === 'SIN_ENTREGAR') return abierta ? ['falta', 'Sin entregar'] : ['gris', 'Sin abrir'];
+            return abierta ? ['gris', 'Sin calificar'] : ['gris', 'Sin abrir'];
+        };
+        let html = `<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div class="ayuda">Consultado en Moodle ahora (cuenta ${esc(d.moodle_username || '')}). Solo materias con unidades abiertas.</div>${recargar}</div>`;
+        let trim = null;
+        d.cursos.forEach(c => {
+            if (c.trimestre !== trim) { trim = c.trimestre; html += `<div class="pg-titulo mt-2">${trim}° trimestre</div>`; }
+            const acts = c.unidades.filter(u => u.abierta).flatMap(u => u.actividades);
+            const entregadas = acts.filter(a => a.calificacion != null || a.entrega === 'ENTREGADA').length;
+            html += `<div class="act-curso"><div class="act-cab"><b>${esc(c.curso)}</b>
+                <span>${c.unidades_abiertas} de ${c.total_unidades} unidades abiertas${acts.length ? ` · ${entregadas} de ${acts.length} actividades entregadas` : ''}</span></div>`;
+            if (c.error) { html += `<div class="aviso aviso-error m-2">${esc(c.error)}</div></div>`; return; }
+            let filas = '';
+            c.unidades.forEach(u => {
+                if (!u.abierta) {
+                    filas += `<tr class="cerrada"><td class="u">Unidad ${u.unidad}</td><td colspan="3">Sin abrir${u.actividades.length ? ` · ${u.actividades.length} actividad${u.actividades.length === 1 ? '' : 'es'}` : ''}</td></tr>`;
+                    return;
+                }
+                if (!u.actividades.length) {
+                    filas += `<tr><td class="u">Unidad ${u.unidad}</td><td colspan="3" class="text-muted">No se encontraron actividades de esta unidad en Moodle.</td></tr>`;
+                    return;
+                }
+                u.actividades.forEach((a, i) => {
+                    const [cls, txt] = estado(a, true);
+                    const tip = [a.fecha_entrega ? `Enviada el ${dmyh(a.fecha_entrega)}` : '', a.fecha_calificacion ? `Calificada el ${dmyh(a.fecha_calificacion)}` : ''].filter(Boolean).join('\n');
+                    filas += `<tr>${i === 0 ? `<td class="u" rowspan="${u.actividades.length}">Unidad ${u.unidad}</td>` : ''}
+                        <td>${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.nombre)}</a>` : esc(a.nombre)} <span class="celda-sub d-inline">${esc(a.tipo || '')}</span></td>
+                        <td><span class="act-chip ${cls}" title="${esc(tip)}">${txt}</span></td>
+                        <td class="act-nota">${nota(a) || '<span class="text-muted fw-normal">—</span>'}</td></tr>`;
+                });
+            });
+            html += `<table class="act-tabla"><thead><tr><th>Unidad</th><th>Actividad</th><th>Entrega</th><th>Calificación</th></tr></thead><tbody>${filas}</tbody></table>`;
+            if (c.sin_unidad && c.sin_unidad.length) {
+                html += `<div class="ayuda px-3 py-2">Fuera de las unidades: ${c.sin_unidad.map(a => esc(a.nombre) + (a.calificacion != null ? ` (${esc(String(a.calificacion_txt || a.calificacion))})` : '')).join(', ')}</div>`;
+            }
+            if (c.avisos && c.avisos.length) html += `<div class="aviso m-2">${c.avisos.map(esc).join('<br>')}</div>`;
+            html += '</div>';
+        });
+        return html;
+    }
 
     const METODOS = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', DEPOSITO: 'Depósito', TARJETA: 'Tarjeta', MIGRACION: 'Antes del sistema' };
 
@@ -1322,7 +1414,7 @@
         const sig = siguiente ? `${lista(siguiente.b.cursos)} · Unidad ${siguiente.abiertas + 1}` : (t < 6 ? `el ${t + 1}° trimestre` : 'nada, ya terminó');
         $('migResumen').innerHTML = !migData.permitido ? `<div class="aviso aviso-error">${esc(migData.mensaje)}</div>`
             : `<table class="mig-tabla"><thead><tr><th>Materia</th><th>Inscrita</th><th>Unidades abiertas</th><th>Ahora</th></tr></thead><tbody>${filas}</tbody></table>
-               <div class="aviso aviso-info mt-2"><b>Su siguiente pago abre:</b> ${esc(sig)}.<br>Queda al corriente: no se marca atraso ni pagos adelantados.</div>`;
+               <div class="aviso aviso-info mt-2"><b>Con ${n} ${n === 1 ? 'pago registrado' : 'pagos registrados'}.</b> <b>Su siguiente pago abre:</b> ${esc(sig)}.<br>Queda al corriente: no se marca atraso ni pagos adelantados.</div>`;
         actualizarBotonIntegrar();
     };
 

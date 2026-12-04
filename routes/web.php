@@ -266,6 +266,7 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::get('/alumnos/online', [AlumnoOnlineController::class, 'index'])->name('alumnos.online');
         Route::get('/alumnos/online/data', [AlumnoOnlineController::class, 'getAlumnos']);
         Route::get('/alumnos/{id}/detalle-online', [AlumnoOnlineController::class, 'getDetalleAlumno'])->where('id', '[0-9]+');
+        Route::get('/alumnos/{id}/actividades-online', [AlumnoOnlineController::class, 'actividadesAlumno'])->where('id', '[0-9]+');
         Route::get('/alumnos/{id}/pago-online/vista-previa', [AlumnoOnlineController::class, 'vistaPreviaPago'])->where('id', '[0-9]+');
         Route::get('/online/buscar-presenciales', [AlumnoOnlineController::class, 'buscarPresenciales']);
         Route::get('/online/configuracion', [AlumnoOnlineController::class, 'configuracion']);

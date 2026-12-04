@@ -63,6 +63,12 @@ class AlumnoOnlineController extends Controller
         return $this->llamar('get', "/online/alumnos/{$id}");
     }
 
+    /** Por materia y unidad: actividades de Moodle, si las entregó y su calificación (se consulta a Moodle en el momento). */
+    public function actividadesAlumno($id)
+    {
+        return $this->llamar('get', "/online/alumnos/{$id}/actividades", [], 90);
+    }
+
     public function vistaPreviaPago(Request $request, $id)
     {
         return $this->llamar('get', "/online/alumnos/{$id}/pagos/vista-previa", [
