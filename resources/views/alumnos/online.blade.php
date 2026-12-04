@@ -418,9 +418,22 @@
                         </div>
                         <div id="migResumen" class="mb-3"></div>
                         <div class="mb-3">
-                            <label class="campo-label" for="migUsuario">Usuario con el que ya entra a Moodle</label>
-                            <input type="text" class="campo font-monospace" id="migUsuario" autocomplete="off">
-                            <div class="ayuda">Si todavía no tiene cuenta, deja su matrícula y se crea.</div>
+                            <label class="campo-label">¿Ya tiene cuenta de Moodle?</label>
+                            <div class="filtros-sem mb-2">
+                                <button type="button" class="filtro-sem activo" data-cuenta="si" onclick="cuentaMoodle('si')">Sí, ya tiene</button>
+                                <button type="button" class="filtro-sem" data-cuenta="no" onclick="cuentaMoodle('no')">No, hay que crearla</button>
+                            </div>
+                            <div id="migCuentaSi">
+                                <label class="campo-label" for="migUsuario">Usuario con el que entra a Moodle</label>
+                                <div class="d-flex gap-2">
+                                    <input type="text" class="campo font-monospace" id="migUsuario" autocomplete="off" oninput="cambioUsuarioMoodle()">
+                                    <button type="button" class="btn-lite" style="height: 38px;" onclick="verificarUsuarioMoodle()">Verificar</button>
+                                </div>
+                                <div id="migUsuarioRes" class="ayuda"></div>
+                            </div>
+                            <div id="migCuentaNo" style="display: none;">
+                                <div class="ayuda mt-0" id="migCrear"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -1159,7 +1172,11 @@
         integracionPermitida = !!v.permitido;
         // Alumno que ya cursaba online antes del sistema: se migra con lo que ya lleva
         migData = d.migracion || null;
-        $('migUsuario').value = d.alumno.moodle_username || '';
+        usuarioPropuesto = d.alumno.moodle_username || '';
+        $('migUsuario').value = '';
+        $('migUsuarioRes').innerHTML = '';
+        usuarioVerificado = null;
+        cuentaMoodle('si');
         $('migTrim').value = String((migData && migData.trimestre_grupo) || 1);
         $('migUnidades').value = 0;
         $('migBloques').innerHTML = '';
@@ -1208,11 +1225,41 @@
     };
 
     // ---------------------------------------------------------------- migración (ya cursaba online)
-    let tipoInt = 'nuevo', migData = null;
+    let tipoInt = 'nuevo', migData = null, tieneCuenta = 'si', usuarioVerificado = null, usuarioPropuesto = '';
 
     function actualizarBotonIntegrar() {
-        $('btnIntegrar').disabled = tipoInt === 'migrar' ? !(migData && migData.permitido) : !integracionPermitida;
+        // Si ya tiene cuenta, primero hay que verificar que su usuario existe en Moodle
+        const cuentaOk = tieneCuenta === 'no' || (usuarioVerificado && usuarioVerificado.existe);
+        $('btnIntegrar').disabled = tipoInt === 'migrar' ? !(migData && migData.permitido && cuentaOk) : !integracionPermitida;
     }
+
+    window.cuentaMoodle = function (v) {
+        tieneCuenta = v;
+        document.querySelectorAll('[data-cuenta]').forEach(b => b.classList.toggle('activo', b.dataset.cuenta === v));
+        $('migCuentaSi').style.display = v === 'si' ? '' : 'none';
+        $('migCuentaNo').style.display = v === 'no' ? '' : 'none';
+        $('migCrear').innerHTML = `Se crea su cuenta con el usuario <code>${esc(usuarioPropuesto || '-')}</code> y contraseña <code>Bti.${esc(usuarioPropuesto || '')}*</code>.`;
+        actualizarBotonIntegrar();
+    };
+
+    window.cambioUsuarioMoodle = function () {
+        usuarioVerificado = null;
+        $('migUsuarioRes').innerHTML = '';
+        actualizarBotonIntegrar();
+    };
+
+    window.verificarUsuarioMoodle = async function () {
+        const u = $('migUsuario').value.trim();
+        if (!u) { $('migUsuarioRes').innerHTML = '<span class="text-danger">Escribe su usuario.</span>'; return; }
+        $('migUsuarioRes').textContent = 'Buscando en Moodle…';
+        const r = await api(`/online/moodle/usuario?username=${encodeURIComponent(u)}`);
+        if (!r.ok) { usuarioVerificado = null; $('migUsuarioRes').innerHTML = `<span class="text-danger">${esc(msgError(r, 'No se pudo consultar Moodle.'))}</span>`; actualizarBotonIntegrar(); return; }
+        usuarioVerificado = r.data;
+        $('migUsuarioRes').innerHTML = r.data.existe
+            ? `<span class="text-success fw-semibold"><i class="ti ti-circle-check"></i> Existe: ${esc(r.data.nombre || u)}${r.data.correo ? ` · ${esc(r.data.correo)}` : ''}</span>${r.data.suspendido ? ' <span class="text-danger">(cuenta suspendida; se usará igual)</span>' : ''}`
+            : '<span class="text-danger"><i class="ti ti-alert-circle"></i> No existe ese usuario en Moodle. Revisa cómo entra el alumno.</span>';
+        actualizarBotonIntegrar();
+    };
 
     window.tipoIntegracion = function (t) {
         tipoInt = t;
@@ -1295,7 +1342,8 @@
         btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Migrando y abriendo sus unidades en Moodle…';
         const r = await api(`/alumnos/${id}/migrar-online`, { method: 'POST', body: {
             trimestre: t, bloque_inicio: bloque, unidades_pagadas: n,
-            dia_pago: $('intDiaPago').value, moodle_username: $('migUsuario').value.trim(),
+            dia_pago: $('intDiaPago').value, tiene_cuenta_moodle: tieneCuenta === 'si' ? 1 : 0,
+            moodle_username: tieneCuenta === 'si' ? $('migUsuario').value.trim() : '',
         } });
         btn.disabled = false; btn.innerHTML = txt;
         if (!r.ok) return Swal.fire('No se migró', msgError(r, 'Revisa los datos.'), 'error');

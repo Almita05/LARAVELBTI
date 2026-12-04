@@ -270,6 +270,7 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::get('/online/buscar-presenciales', [AlumnoOnlineController::class, 'buscarPresenciales']);
         Route::get('/online/configuracion', [AlumnoOnlineController::class, 'configuracion']);
         Route::get('/alumnos/{id}/integracion-online', [AlumnoOnlineController::class, 'vistaIntegracion'])->where('id', '[0-9]+');
+        Route::get('/online/moodle/usuario', [AlumnoOnlineController::class, 'verificarUsuarioMoodle']);
         Route::middleware('sin.docente')->group(function () {
             Route::post('/alumnos/{id}/registrar-pago-online', [AlumnoOnlineController::class, 'registrarPago'])->where('id', '[0-9]+');
             Route::post('/alumnos/{id}/activar-online', [AlumnoOnlineController::class, 'activarModalidadOnline'])->where('id', '[0-9]+');
