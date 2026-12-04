@@ -359,13 +359,22 @@
                     <div class="modal-icon-box"><i class="ti ti-device-laptop"></i></div>
                     <div>
                         <h5 class="modal-title-text">Integrar alumno a online</h5>
-                        <p class="modal-subtitle-text">Se queda en su mismo grupo BGNE</p>
+                        <p class="modal-subtitle-text" id="intSubtitulo">Se queda en su mismo grupo BGNE</p>
                     </div>
                 </div>
                 <button type="button" class="btn-modal-close" data-bs-dismiss="modal" aria-label="Cerrar"><i class="ti ti-x"></i></button>
             </div>
             <form id="formIntegrar" onsubmit="guardarIntegracion(event)" novalidate>
                 <div class="modal-body-executive">
+                    <div id="intTipoBox" class="mb-3">
+                        <label class="campo-label">¿El alumno ya estaba cursando en online?</label>
+                        <div class="filtros-sem">
+                            <button type="button" class="filtro-sem activo" data-tipo="nuevo" onclick="tipoIntegracion('nuevo')">No, es nuevo en online</button>
+                            <button type="button" class="filtro-sem" data-tipo="migrar" onclick="tipoIntegracion('migrar')">Sí, ya cursaba</button>
+                        </div>
+                        <div class="ayuda" id="intTipoAyuda"></div>
+                    </div>
+
                     <div class="mb-3" id="intBuscarBox">
                         <label class="campo-label" for="intBuscar">Alumno <span class="text-danger">*</span></label>
                         <input type="text" class="campo" id="intBuscar" placeholder="Escribe nombre o matrícula..." oninput="buscarAlumnos(this.value)" autocomplete="off">
@@ -381,14 +390,6 @@
                         </div>
                     </div>
                     <input type="hidden" id="intIdAlumno">
-
-                    <div id="intTipoBox" class="mb-3" style="display: none;">
-                        <label class="campo-label">¿Cómo entra a online?</label>
-                        <div class="filtros-sem">
-                            <button type="button" class="filtro-sem activo" data-tipo="nuevo" onclick="tipoIntegracion('nuevo')">Nuevo en online</button>
-                            <button type="button" class="filtro-sem" data-tipo="migrar" onclick="tipoIntegracion('migrar')">Ya cursaba online</button>
-                        </div>
-                    </div>
 
                     <div id="intVentana" class="mb-3"></div>
 
@@ -1140,6 +1141,7 @@
 
     window.abrirModalIntegrarAlumno = async function () {
         $('formIntegrar').reset();
+        tipoInt = 'nuevo';
         cambiarAlumno();
         modal('modalIntegrar').show();
     };
@@ -1157,12 +1159,11 @@
         integracionPermitida = !!v.permitido;
         // Alumno que ya cursaba online antes del sistema: se migra con lo que ya lleva
         migData = d.migracion || null;
-        $('intTipoBox').style.display = migData ? '' : 'none';
         $('migUsuario').value = d.alumno.moodle_username || '';
         $('migTrim').value = String((migData && migData.trimestre_grupo) || 1);
         $('migUnidades').value = 0;
         $('migBloques').innerHTML = '';
-        tipoIntegracion(migData && d.alumno.modalidad_estudio === 'ONLINE' ? 'migrar' : 'nuevo');
+        tipoIntegracion(d.alumno.modalidad_estudio === 'ONLINE' ? 'migrar' : tipoInt);
         $('intVentana').innerHTML = v.permitido
             ? `<div class="aviso aviso-info"><b>Inicia en online el ${v.trimestre}° trimestre (semana ${v.semana_inicio} de 78) el ${esc(dmy(v.inicio))}.</b><br>${esc(v.mensaje)}</div>`
             : `<div class="aviso aviso-error"><b>Todavía no se puede pasar a online.</b><br>${esc(v.mensaje)}</div>`;
@@ -1203,8 +1204,7 @@
         $('intVentana').innerHTML = '';
         integracionPermitida = false;
         migData = null;
-        $('intTipoBox').style.display = 'none';
-        tipoIntegracion('nuevo');
+        tipoIntegracion(tipoInt);
     };
 
     // ---------------------------------------------------------------- migración (ya cursaba online)
@@ -1218,8 +1218,13 @@
         tipoInt = t;
         const m = t === 'migrar';
         document.querySelectorAll('#intTipoBox .filtro-sem').forEach(b => b.classList.toggle('activo', b.dataset.tipo === t));
-        $('intVentana').style.display = m ? 'none' : '';
-        $('intMigrar').style.display = m ? '' : 'none';
+        const conAlumno = !!$('intIdAlumno').value;
+        // Si su grupo no tiene calendario, en ambos casos se ve el motivo (intVentana)
+        $('intVentana').style.display = !m || (conAlumno && !migData) ? '' : 'none';
+        $('intMigrar').style.display = m && migData ? '' : 'none';
+        $('intSubtitulo').textContent = m ? 'Se queda en su mismo grupo BGNE y se homologa lo que ya lleva cursado y pagado'
+            : 'Se queda en su mismo grupo BGNE e inicia el siguiente trimestre desde la unidad 1';
+        $('intTipoAyuda').textContent = m ? 'Para alumnos a los que se les abrían las unidades a mano antes del sistema.' : '';
         $('intPassBox').style.display = m ? 'none' : '';
         $('intAvisoNuevo').style.display = m ? 'none' : '';
         $('btnIntegrar').innerHTML = m ? '<i class="ti ti-check"></i> Migrar alumno' : '<i class="ti ti-check"></i> Integrar a online';
