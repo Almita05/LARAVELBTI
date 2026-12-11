@@ -3229,6 +3229,25 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 let idAlumnoKardexActual = null;
+let datosKardexAlumno = null;
+
+// Contexto para el kárdex compartido (partials/kardex_acciones_script): imprimir y guardar
+window.kardexContexto = {
+    get idAlumno() { return idAlumnoKardexActual; },
+    get datos() { return datosKardexAlumno; },
+    cct: null,
+    alGuardar(idAlumno) {
+        fetch(`/alumnos/${idAlumno}/kardex`, { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+            .then(r => r.json())
+            .then(resp => {
+                if (resp && resp.success && resp.data) {
+                    datosKardexAlumno = resp.data;
+                    mostrarKardexConDatos(resp.data, false);
+                }
+            })
+            .catch(err => console.error('Error al recargar kárdex:', err));
+    },
+};
 
 window.abrirKardexAlumno = function(idAlumno) {
     idAlumnoKardexActual = idAlumno;
@@ -3256,6 +3275,7 @@ window.abrirKardexAlumno = function(idAlumno) {
             }
 
             const data = resp.data;
+            datosKardexAlumno = data;
             const al = data.alumno;
             const isBti = (al.id_centroTrabajo === 2 || al.claveCentroTrabajo === '21PCT0073R' || (al.nombreCentroTrabajo && al.nombreCentroTrabajo.toUpperCase().includes('BTI')));
 
@@ -3368,128 +3388,6 @@ window.abrirKardexAlumno = function(idAlumno) {
         });
 };
 
-function mostrarKardexConDatos(data) {
-    const modalEl = document.getElementById('modalKardexAlumno');
-    if (modalEl && modalEl.parentElement !== document.body) {
-        document.body.appendChild(modalEl);
-    }
-    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    modal.show();
-
-    // Solo semestres terminados: el semestre en curso sale sin calificaciones y no se guarda
-    data = kardexSoloTerminados(data);
-    const contenedor = document.getElementById('contenedorPeriodosKardex');
-    const al = data.alumno;
-    const periodos = data.periodos || [];
-
-    const isBti = (al.id_centroTrabajo === 2 || al.claveCentroTrabajo === '21PCT0073R' || (al.nombreCentroTrabajo && al.nombreCentroTrabajo.toUpperCase().includes('BTI')));
-
-    // Datos de encabezado
-    document.getElementById('kardexNombreAlumno').textContent = `${al.apPaterno || ''} ${al.apMaterno || ''} ${al.nombre || ''}`.trim().toUpperCase();
-    if (al.claveCentroTrabajo) {
-        document.getElementById('kardexCCTClave').textContent = `CLAVE CT: ${al.claveCentroTrabajo}`;
-    }
-    if (al.nombreCentroTrabajo) {
-        document.getElementById('kardexCCTNombre').textContent = al.nombreCentroTrabajo.toUpperCase();
-    }
-
-    // Renderizar las 6 cajas de periodos (3 por columna: 1,3,5 a la izq y 2,4,6 a la der)
-    let htmlPeriodos = '';
-    periodos.forEach((p, idx) => {
-        let htmlMaterias = '';
-        
-        (p.materias || []).forEach(m => {
-            const isEquiv = m.es_equivalencia === true;
-            if (isEquiv) {
-                htmlMaterias += `
-                    <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}" data-is-equivalencia="true">
-                        <td class="px-2 py-1 align-middle text-uppercase fw-semibold" style="font-size: 0.78rem; border-color: #cbd5e1;">
-                            ${m.nombreMateria}
-                        </td>
-                        <td class="px-1 py-1 text-center align-middle" style="width: 85px; border-color: #cbd5e1;">
-                            <span class="badge bg-warning text-dark px-2 py-1">EQUIV.</span>
-                        </td>
-                    </tr>
-                `;
-            } else {
-                const califVal = m.calificacion !== null ? m.calificacion : '';
-                const bloqueada = p.terminado === false;
-                htmlMaterias += `
-                    <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}" data-no-terminado="${bloqueada ? '1' : '0'}">
-                        <td class="px-2 py-1 align-middle text-uppercase fw-semibold" style="font-size: 0.78rem; border-color: #cbd5e1;">
-                            ${m.nombreMateria}
-                        </td>
-                        <td class="px-1 py-1 text-center align-middle" style="width: 85px; border-color: #cbd5e1;">
-                            <input type="text" maxlength="4"
-                                class="form-control form-control-sm text-center fw-bold input-calif-kardex"
-                                data-materia="${m.idMateria}"
-                                data-nivel="${p.idNivel}"
-                                data-periodo-idx="${idx}"
-                                data-field="calificacion"
-                                value="${califVal}"
-                                ${bloqueada ? 'disabled title="Semestre no terminado: la calificación aparece en el kárdex al terminar el semestre"' : ''}
-                                style="height: 28px; font-size: 0.85rem; padding: 2px; background: transparent; border: 1px solid #cbd5e1;"
-                                oninput="this.value = this.value.toUpperCase(); calcularPromediosKardex()">
-                        </td>
-                    </tr>
-                `;
-            }
-        });
-
-        const promInicial = p.promedio !== null ? p.promedio : '—';
-
-        let footerHtml = `
-            <tfoot>
-                <tr class="bg-light fw-bold" style="border-color: #333; font-size: 0.78rem;">
-                    <td class="text-end px-2 py-1 text-uppercase">PROMEDIO</td>
-                    <td class="text-center px-1 py-1 text-primary fw-bold prom-periodo-val" id="promPeriodo_${idx}">${promInicial}</td>
-                </tr>
-        `;
-
-        if (idx === 4) { // 5to periodo
-            footerHtml += `
-                <tr class="fw-bold" style="border-color: #333; font-size: 0.8rem; background: #e2e8f0;">
-                    <td class="text-end px-2 py-1 text-uppercase">PROMEDIO FINAL</td>
-                    <td class="text-center px-1 py-1 fw-bold text-primary" id="kardexPromedioFinal">0.0</td>
-                </tr>
-            `;
-        } else if (idx === 5) { // 6to periodo (balance visual)
-            footerHtml += `
-                <tr style="border-color: transparent; height: 26px;">
-                    <td colspan="2" style="border: none !important; background: transparent;"></td>
-                </tr>
-            `;
-        }
-        footerHtml += `</tfoot>`;
-
-        htmlPeriodos += `
-            <div class="col-6" style="width: 50%;">
-                <div class="border rounded-1 shadow-none overflow-hidden bg-white h-100" style="border-color: #000 !important;">
-                    <div class="py-1 px-2 fw-bold text-dark text-uppercase bg-light border-bottom" style="font-size: 0.78rem; letter-spacing: 0.5px; border-color: #000 !important;">
-                        ${p.nombrePeriodo}${p.enCurso === true ? ' <span class="fw-semibold text-secondary" style="font-size: 0.7rem;">· EN CURSO</span>' : ''}
-                    </div>
-                    <div class="table-responsive mb-0">
-                        <table class="table table-bordered table-sm mb-0" style="border-color: #000 !important;">
-                            <thead class="table-light">
-                                <tr style="font-size: 0.70rem; border-color: #000;">
-                                    <th class="px-2 py-1 text-uppercase text-dark" style="border-color: #000 !important;">MATERIA</th>
-                                    <th class="px-1 py-1 text-center text-uppercase text-dark" style="width: 85px; border-color: #000 !important;">${isBti ? 'FINAL' : 'EVALUACIÓN OBTENIDA'}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${htmlMaterias}
-                            </tbody>
-                            ${footerHtml}
-                        </table>
-                    </div>
-                </div>
-            </div>
-        `;
-    });
-
-    contenedor.innerHTML = htmlPeriodos;
-    calcularPromediosKardex();
-}
 
 
 window.imprimirFichaInscripcion = function() {
@@ -3691,6 +3589,8 @@ window.imprimirFichaInscripcion = function() {
 {{-- Boleta de calificaciones BTI (formato institucional, compartida con reportes/imprimir) --}}
 @include('partials.boleta_bti_script')
 @include('partials.kardex_solo_terminados_script')
+@include('partials.rp_impresion_script')
+@include('partials.kardex_acciones_script')
 
 <!-- ======================================================== -->
 <!-- MODAL: CONFIGURAR MODALIDAD ONLINE (REGLA DE GRUPO + MOODLE) -->
