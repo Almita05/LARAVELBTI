@@ -215,6 +215,17 @@ class AlumnoOnlineController extends Controller
     /** Puente público (CORS Moodle) para la tarjeta "Mi situación actual" del alumno. */
     public function miSituacionMoodle(Request $request)
     {
+        return $this->puenteMoodle($request, '/online/moodle/mi-situacion', 15, 'moodle_mi_situacion');
+    }
+
+    /** Puente público (CORS Moodle) para que el alumno vea sus actividades y calificaciones por unidad. */
+    public function misCalificacionesMoodle(Request $request)
+    {
+        return $this->puenteMoodle($request, '/online/moodle/mis-calificaciones', 90, 'moodle_mis_calificaciones');
+    }
+
+    private function puenteMoodle(Request $request, string $ruta, int $timeout, string $contexto)
+    {
         $headers = [
             'Access-Control-Allow-Origin'  => 'https://moodle.btinteramericano.com',
             'Access-Control-Allow-Methods' => 'GET, OPTIONS',
@@ -223,10 +234,12 @@ class AlumnoOnlineController extends Controller
         if ($request->isMethod('options')) {
             return response('', 204)->withHeaders($headers);
         }
-        $resp = $this->llamar('get', '/online/moodle/mi-situacion', [
+        // La API verifica la firma que Moodle (local_icefirma) genera para el alumno con sesión iniciada
+        $resp = $this->llamar('get', $ruta, [
             'moodle_user_id' => $request->query('moodle_user_id'),
-            'username'       => $request->query('username'),
-        ], 15, 'moodle_mi_situacion');
+            'exp'            => $request->query('exp'),
+            'firma'          => $request->query('firma'),
+        ], $timeout, $contexto);
         return $resp->withHeaders($headers);
     }
 }

@@ -396,3 +396,4 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
 
 // Puente público (CORS Moodle) para la tarjeta "Mi situación actual" del alumno online
 Route::match(['get', 'options'], '/moodle/mi-situacion', [AlumnoOnlineController::class, 'miSituacionMoodle']);
+Route::match(['get', 'options'], '/moodle/mis-calificaciones', [AlumnoOnlineController::class, 'misCalificacionesMoodle']);
