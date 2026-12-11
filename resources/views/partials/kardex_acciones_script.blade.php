@@ -3,7 +3,7 @@
      * Kárdex oficial: pintar el modal, recalcular promedios, guardar e imprimir.
      * Lo usan Reportes (reportes/imprimir) y Alumnos (alumnos/index). Cada pantalla define
      * window.kardexContexto = { idAlumno, datos, cct, alGuardar(idAlumno) } (con getters si sus
-     * variables cambian). El kárdex impreso tiene su propio estilo, en tinta negra y sin rellenos.
+     * variables cambian). El kárdex impreso tiene su propio estilo: logo a color, texto en negro y sin rellenos.
      */
     function kardexCtx() {
         return window.kardexContexto || {};
@@ -480,7 +480,7 @@ window.imprimirKardex = function() {
     body { font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 8pt; line-height: 1.3; font-variant-numeric: tabular-nums; }
 
     .enc { display: grid; grid-template-columns: 18mm 1fr auto; align-items: center; gap: 4mm; padding-bottom: 2.5mm; border-bottom: 1.2pt solid #000; }
-    .enc img { width: 18mm; height: 18mm; object-fit: contain; filter: grayscale(1); }
+    .enc img { width: 18mm; height: 18mm; object-fit: contain; }
     .enc .inst { font-size: 12pt; font-weight: bold; letter-spacing: .3px; text-transform: uppercase; margin: 0; }
     .enc .doc { font-size: 9pt; font-weight: bold; letter-spacing: 2.5px; text-transform: uppercase; margin-top: 1mm; }
     .enc .dir { font-size: 7pt; color: #333; margin-top: .8mm; }
