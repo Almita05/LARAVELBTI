@@ -1727,6 +1727,7 @@
 
 {{-- Boleta de calificaciones BTI (formato institucional, compartida con alumnos/index) --}}
 @include('partials.boleta_bti_script')
+@include('partials.kardex_solo_terminados_script')
 
 <!-- LÓGICA DE NEGOCIO PARA SELECCIÓN DE CCT Y FORMATOS CONDICIONALES -->
 <script>
@@ -2378,7 +2379,8 @@
                     genGrupo.innerText = `Gen: ${al.nombreGeneracion || 'N/A'} | Grupo: ${al.claveGrupo || 'N/A'}`;
                 }
 
-                const prom = (data.promedioGeneral !== null && data.promedioGeneral !== undefined) ? data.promedioGeneral : '—';
+                const promGeneral = kardexSoloTerminados(data).promedioGeneral;
+                const prom = (promGeneral !== null && promGeneral !== undefined) ? promGeneral : '—';
                 document.getElementById('lbl-kardex-promedio').innerText = prom;
 
                 // Renderizar vista previa integrada para que se pueda ver en pantalla antes de imprimir
@@ -2395,6 +2397,7 @@
     function renderizarKardexPreview(data) {
         const previewEl = document.getElementById('kardex-live-preview');
         if (!previewEl || !data || !data.alumno) return;
+        data = kardexSoloTerminados(data);
 
         const al = data.alumno;
         const isBti = (cctSeleccionado === 'BTI') || (al.id_centroTrabajo === 2 || al.claveCentroTrabajo === '21PCT0073R' || (al.nombreCentroTrabajo && al.nombreCentroTrabajo.toUpperCase().includes('BTI')));
@@ -3291,6 +3294,8 @@
     // Modal, impresión y guardado de Kárdex y Boleta oficial
     function mostrarKardexConDatos(data, openModal = true) {
         if (!data || !data.alumno) return;
+        // Solo semestres terminados: el semestre en curso sale sin calificaciones y no se guarda
+        data = kardexSoloTerminados(data);
         const al = data.alumno;
         const periodos = data.periodos || [];
 
@@ -3330,8 +3335,10 @@
                 } else {
                     const califVal = (m.calificacion !== null && m.calificacion !== undefined) ? m.calificacion : '';
                     const tieneExt = m.extraordinario !== null && m.extraordinario !== undefined;
+                    const bloqueada = p.terminado === false;
                     htmlMaterias += `
                         <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}"
+                            data-no-terminado="${bloqueada ? '1' : '0'}"
                             data-materia-calif-id="${m.idMateriaCalificacion || ''}"
                             data-tipo="${m.tipoAcreditacion || ''}"
                             data-tiene-ext="${tieneExt ? '1' : '0'}"
@@ -3345,8 +3352,9 @@
                                     data-materia="${m.idMateria}" 
                                     data-nivel="${p.idNivel}" 
                                     data-periodo-idx="${idx}" 
-                                    data-field="calificacion" 
-                                    value="${califVal}" 
+                                    data-field="calificacion"
+                                    value="${califVal}"
+                                    ${bloqueada ? 'disabled title="Semestre no terminado: la calificación aparece en el kárdex al terminar el semestre"' : ''}
                                     style="height: 28px; font-size: 0.85rem; padding: 2px; background: transparent; border: 1px solid #cbd5e1;"
                                     oninput="this.value = this.value.toUpperCase(); calcularPromediosKardex()">
                             </td>
@@ -3386,7 +3394,7 @@
                 <div class="col-6" style="width: 50%;">
                     <div class="border rounded-1 shadow-none overflow-hidden bg-white h-100" style="border-color: #000 !important;">
                         <div class="py-1 px-2 fw-bold text-dark text-uppercase bg-light border-bottom" style="font-size: 0.78rem; letter-spacing: 0.5px; border-color: #000 !important;">
-                            ${p.nombrePeriodo}
+                            ${p.nombrePeriodo}${p.enCurso === true ? ' <span class="fw-semibold text-secondary" style="font-size: 0.7rem;">· EN CURSO</span>' : ''}
                         </div>
                         <div class="table-responsive mb-0">
                             <table class="table table-bordered table-sm mb-0" style="border-color: #000 !important;">
@@ -3504,6 +3512,8 @@ window.guardarCalificacionesKardex = function() {
     rows.forEach(tr => {
         const isEquiv = tr.getAttribute('data-is-equivalencia') === 'true';
         if (isEquiv) return;
+        // Semestre no terminado: sus casillas van vacías a propósito; mandarlas borraría las calificaciones reales
+        if (tr.dataset.noTerminado === '1') return;
 
         const idMateria = tr.getAttribute('data-materia-id');
         const idNivel = tr.getAttribute('data-nivel');
@@ -3615,7 +3625,9 @@ window.imprimirKardex = function() {
         return;
     }
 
-    const al = datosKardexActual.alumno;
+    // Solo semestres terminados (copia: datosKardexActual sigue completo para la boleta)
+    const kardexVisible = kardexSoloTerminados(datosKardexActual);
+    const al = kardexVisible.alumno;
     const isBti = (cctSeleccionado === 'BTI') || (al.id_centroTrabajo === 2 || al.claveCentroTrabajo === '21PCT0073R' || (al.nombreCentroTrabajo && al.nombreCentroTrabajo.toUpperCase().includes('BTI')));
 
     const alumnoNombre = `${al.apPaterno || ''} ${al.apMaterno || ''} ${al.nombre || ''}`.trim().toUpperCase() || '—';
@@ -3636,7 +3648,7 @@ window.imprimirKardex = function() {
         }
     });
 
-    const periodos = datosKardexActual.periodos || [];
+    const periodos = kardexVisible.periodos || [];
     const periodosData = [];
     let sumGlobal = 0, countGlobal = 0;
 
@@ -3683,7 +3695,7 @@ window.imprimirKardex = function() {
 
     const promFinal = countGlobal > 0 
         ? (sumGlobal / countGlobal).toFixed(1) 
-        : (datosKardexActual.promedioGeneral !== null && datosKardexActual.promedioGeneral !== undefined ? String(datosKardexActual.promedioGeneral) : '—');
+        : (kardexVisible.promedioGeneral !== null && kardexVisible.promedioGeneral !== undefined ? String(kardexVisible.promedioGeneral) : '—');
 
     function renderTablaPeriodo(p, is5to, is6to) {
         if (!p) return '';

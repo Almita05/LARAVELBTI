@@ -3376,6 +3376,8 @@ function mostrarKardexConDatos(data) {
     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
     modal.show();
 
+    // Solo semestres terminados: el semestre en curso sale sin calificaciones y no se guarda
+    data = kardexSoloTerminados(data);
     const contenedor = document.getElementById('contenedorPeriodosKardex');
     const al = data.alumno;
     const periodos = data.periodos || [];
@@ -3411,19 +3413,21 @@ function mostrarKardexConDatos(data) {
                 `;
             } else {
                 const califVal = m.calificacion !== null ? m.calificacion : '';
+                const bloqueada = p.terminado === false;
                 htmlMaterias += `
-                    <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}">
+                    <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}" data-no-terminado="${bloqueada ? '1' : '0'}">
                         <td class="px-2 py-1 align-middle text-uppercase fw-semibold" style="font-size: 0.78rem; border-color: #cbd5e1;">
                             ${m.nombreMateria}
                         </td>
                         <td class="px-1 py-1 text-center align-middle" style="width: 85px; border-color: #cbd5e1;">
-                            <input type="text" maxlength="4" 
-                                class="form-control form-control-sm text-center fw-bold input-calif-kardex" 
-                                data-materia="${m.idMateria}" 
-                                data-nivel="${p.idNivel}" 
-                                data-periodo-idx="${idx}" 
-                                data-field="calificacion" 
-                                value="${califVal}" 
+                            <input type="text" maxlength="4"
+                                class="form-control form-control-sm text-center fw-bold input-calif-kardex"
+                                data-materia="${m.idMateria}"
+                                data-nivel="${p.idNivel}"
+                                data-periodo-idx="${idx}"
+                                data-field="calificacion"
+                                value="${califVal}"
+                                ${bloqueada ? 'disabled title="Semestre no terminado: la calificación aparece en el kárdex al terminar el semestre"' : ''}
                                 style="height: 28px; font-size: 0.85rem; padding: 2px; background: transparent; border: 1px solid #cbd5e1;"
                                 oninput="this.value = this.value.toUpperCase(); calcularPromediosKardex()">
                         </td>
@@ -3462,7 +3466,7 @@ function mostrarKardexConDatos(data) {
             <div class="col-6" style="width: 50%;">
                 <div class="border rounded-1 shadow-none overflow-hidden bg-white h-100" style="border-color: #000 !important;">
                     <div class="py-1 px-2 fw-bold text-dark text-uppercase bg-light border-bottom" style="font-size: 0.78rem; letter-spacing: 0.5px; border-color: #000 !important;">
-                        ${p.nombrePeriodo}
+                        ${p.nombrePeriodo}${p.enCurso === true ? ' <span class="fw-semibold text-secondary" style="font-size: 0.7rem;">· EN CURSO</span>' : ''}
                     </div>
                     <div class="table-responsive mb-0">
                         <table class="table table-bordered table-sm mb-0" style="border-color: #000 !important;">
@@ -3686,6 +3690,7 @@ window.imprimirFichaInscripcion = function() {
 
 {{-- Boleta de calificaciones BTI (formato institucional, compartida con reportes/imprimir) --}}
 @include('partials.boleta_bti_script')
+@include('partials.kardex_solo_terminados_script')
 
 <!-- ======================================================== -->
 <!-- MODAL: CONFIGURAR MODALIDAD ONLINE (REGLA DE GRUPO + MOODLE) -->
