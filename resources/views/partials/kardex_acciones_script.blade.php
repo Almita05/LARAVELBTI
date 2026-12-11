@@ -3,7 +3,7 @@
      * Kárdex oficial: pintar el modal, recalcular promedios, guardar e imprimir.
      * Lo usan Reportes (reportes/imprimir) y Alumnos (alumnos/index). Cada pantalla define
      * window.kardexContexto = { idAlumno, datos, cct, alGuardar(idAlumno) } (con getters si sus
-     * variables cambian); la impresión usa window.RP (partials/rp_impresion_script).
+     * variables cambian). El kárdex impreso tiene su propio estilo, en tinta negra y sin rellenos.
      */
     function kardexCtx() {
         return window.kardexContexto || {};
@@ -404,6 +404,7 @@ window.imprimirKardex = function() {
 
         periodosData.push({
             titulo: p.nombrePeriodo || `PERIODO ${idx + 1}`,
+            enCurso: p.enCurso === true,
             promedio: promPeriodo,
             promReprobatorio: promPeriodo !== '—' && !isNaN(promPeriodo) && parseFloat(promPeriodo) < 6.0,
             materias: rows
@@ -414,90 +415,47 @@ window.imprimirKardex = function() {
         ? (sumGlobal / countGlobal).toFixed(1) 
         : (kardexVisible.promedioGeneral !== null && kardexVisible.promedioGeneral !== undefined ? String(kardexVisible.promedioGeneral) : '—');
 
-    function renderTablaPeriodo(p, is5to, is6to) {
-        if (!p) return '';
-        let filasHtml = '';
+    // ---------- Documento impreso: tinta negra, líneas finas, sin rellenos ----------
+    const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-        p.materias.forEach(m => {
-            if (m.isEquiv) {
-                filasHtml += `
-                    <tr>
-                        <td class="mat">${m.materia}</td>
-                        <td class="c rp-equiv">EQUIV.</td>
-                    </tr>`;
-            } else {
-                filasHtml += `
-                    <tr>
-                        <td class="mat">${m.materia}</td>
-                        <td class="n ${m.esReprobatoria ? 'rp-fail' : ''}">${m.calificacion}</td>
-                    </tr>`;
-            }
-        });
-
-        let footerExtra = '';
-        if (is5to) {
-            const finalFail = promFinal !== '—' && !isNaN(promFinal) && parseFloat(promFinal) < 6.0;
-            footerExtra = `
-                <tr class="gran rp-gran">
-                    <td class="lbl">Promedio final</td>
-                    <td class="n ${finalFail ? 'rp-fail' : ''}" style="font-size: 9pt;">${promFinal}</td>
-                </tr>`;
-        } else if (is6to) {
-            // Fila vacía para equilibrar visualmente con la columna izquierda (promedio final)
-            footerExtra = `
-                <tr class="kx-spacer">
-                    <td colspan="2"></td>
-                </tr>`;
-        }
-
+    function tablaSemestre(p) {
+        if (!p) return '<div></div>';
+        const filas = p.materias.map(m => `
+            <tr>
+                <td class="mat">${esc(m.materia)}</td>
+                <td class="cal${m.esReprobatoria ? ' rep' : ''}">${m.isEquiv ? 'EQUIV.' : esc(m.calificacion)}</td>
+            </tr>`).join('');
         return `
-            <div class="kx-periodo">
-                <div class="rp-section">${p.titulo}</div>
-                <table class="rp-table kx-table">
-                    <thead>
-                        <tr>
-                            <th class="l">Materia</th>
-                            <th style="width: 19mm;">${isBti ? 'Calificación final' : 'Evaluación obtenida'}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filasHtml}
-                        <tr class="tot">
-                            <td class="lbl">Promedio</td>
-                            <td class="n ${p.promReprobatorio ? 'rp-fail' : ''}">${p.promedio}</td>
-                        </tr>
-                        ${footerExtra}
-                    </tbody>
+            <section class="sem">
+                <h2>${esc(p.titulo)}${p.enCurso ? '<span class="nota-sem">En curso</span>' : ''}</h2>
+                <table>
+                    <thead><tr><th class="mat">Asignatura</th><th class="cal">${isBti ? 'Final' : 'Evaluación'}</th></tr></thead>
+                    <tbody>${filas}</tbody>
+                    <tfoot><tr><td class="mat">Promedio</td><td class="cal${p.promReprobatorio ? ' rep' : ''}">${esc(p.promedio)}</td></tr></tfoot>
                 </table>
-            </div>`;
+            </section>`;
     }
 
-    const colIzqHtml = `
-        <div class="kx-col">
-            ${renderTablaPeriodo(periodosData[0], false, false)}
-            ${renderTablaPeriodo(periodosData[2], false, false)}
-            ${renderTablaPeriodo(periodosData[4], true, false)}
-        </div>`;
-
-    const colDerHtml = `
-        <div class="kx-col">
-            ${renderTablaPeriodo(periodosData[1], false, false)}
-            ${renderTablaPeriodo(periodosData[3], false, false)}
-            ${renderTablaPeriodo(periodosData[5], false, true)}
-        </div>`;
+    // Semestres en filas de dos (1|2, 3|4, 5|6) para que las tablas de cada fila queden alineadas
+    let gridSemestres = '';
+    for (let i = 0; i < Math.max(periodosData.length, 6); i += 2) {
+        gridSemestres += tablaSemestre(periodosData[i]) + tablaSemestre(periodosData[i + 1]);
+    }
 
     const fechaHoy = new Date();
-    const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-    const fechaTexto = `TEZIUTLÁN PUEBLA A ${fechaHoy.getDate()} DE ${meses[fechaHoy.getMonth()]} DE ${fechaHoy.getFullYear()}`;
+    const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const fechaTexto = `Teziutlán, Puebla, a ${fechaHoy.getDate()} de ${meses[fechaHoy.getMonth()]} de ${fechaHoy.getFullYear()}`;
 
-    let signaturesHtml = '';
-    if (isBti) {
-        signaturesHtml = `
-            <div class="kx-firmas">
-                ${RP.firmas([{ nombre: 'Ing. Fausto Leyva Flores', rol: 'Director' }], '9mm')}
-                <div class="kx-fecha">${fechaTexto}</div>
-            </div>`;
-    }
+    const datosAlumno = [
+        ['Alumno(a)', alumnoNombre],
+        ['No. de control', al.numeroControl],
+        ['CURP', al.curp],
+        ['Grupo', al.claveGrupo],
+        ['Generación', al.nombreGeneracion],
+    ].filter(([, v]) => v);
+
+    const finalRep = promFinal !== '—' && !isNaN(promFinal) && parseFloat(promFinal) < 6.0;
+    const hayEnCurso = periodosData.some(p => p.enCurso);
 
     const win = window.open('', '', 'height=850,width=850');
     if (!win) {
@@ -510,46 +468,98 @@ window.imprimirKardex = function() {
         return;
     }
 
-    const cuerpoKardex = `
-        <style>
-            .kx-intro { font-size: 7.8pt; color: #4c5d60; margin-bottom: 2mm; }
-            .kx-intro strong { color: #12393f; }
-            .kx-cols { display: flex; gap: 5mm; align-items: flex-start; }
-            .kx-col { flex: 1; min-width: 0; }
-            .kx-periodo { margin-bottom: 2.4mm; }
-            .kx-table th, .kx-table td { padding: .55mm 1.8mm; }
-            .kx-table thead th { padding: .9mm 1.8mm; }
-            .kx-table td.mat { font-size: 6.9pt; }
-            .kx-spacer td { border: none !important; background: transparent !important; height: 5mm; }
-            .kx-firmas { display: flex; align-items: flex-end; justify-content: space-between; gap: 10mm; margin-top: 1mm; }
-            .kx-firmas .rp-firmas { width: 75mm; }
-            .kx-fecha { font-size: 7.4pt; font-weight: bold; letter-spacing: .6px; color: #12393f; border: .6pt solid #b9c9cc; border-left: 1.4mm solid #c9a24b; background: #fbf8ef; padding: 1.6mm 3mm; }
-        </style>
+    win.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Kárdex de calificaciones - ${esc(alumnoNombre)}</title>
+<style>
+    @page { size: letter portrait; margin: 9mm 12mm 9mm 12mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 8pt; line-height: 1.3; font-variant-numeric: tabular-nums; }
 
-        ${RP.head({
-            institucion: 'Bachillerato Interamericano',
-            titulo: 'Kárdex de calificaciones',
-            lineas: ['Avenida Benito Juárez 901, Colonia Centro, Teziutlán, Puebla · Tel. 231-312-3979'],
-            tag: cctClave.replace('CLAVE CT: ', 'CCT '),
-            tagSub: isBti ? 'Bachillerato Tecnológico' : 'Bachillerato General'
-        })}
+    .enc { display: grid; grid-template-columns: 18mm 1fr auto; align-items: center; gap: 4mm; padding-bottom: 2.5mm; border-bottom: 1.2pt solid #000; }
+    .enc img { width: 18mm; height: 18mm; object-fit: contain; filter: grayscale(1); }
+    .enc .inst { font-size: 12pt; font-weight: bold; letter-spacing: .3px; text-transform: uppercase; margin: 0; }
+    .enc .doc { font-size: 9pt; font-weight: bold; letter-spacing: 2.5px; text-transform: uppercase; margin-top: 1mm; }
+    .enc .dir { font-size: 7pt; color: #333; margin-top: .8mm; }
+    .enc .cct { text-align: right; font-size: 7.5pt; line-height: 1.5; }
+    .enc .cct b { font-size: 8.5pt; letter-spacing: .5px; }
+    .enc-linea { border-bottom: .4pt solid #000; margin-top: .6mm; }
 
-        <div class="kx-intro">
-            La Dirección de la escuela <strong>${cctNombre}</strong> reporta las siguientes calificaciones obtenidas hasta el momento por el alumno(a):
+    .intro { margin: 3mm 0 2.2mm; font-size: 8pt; }
+    .datos { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; row-gap: 1.6mm; margin-bottom: 4.5mm; }
+    .datos .campo { display: flex; align-items: baseline; gap: 2mm; }
+    .datos .campo.ancho { grid-column: 1 / -1; }
+    .datos .et { flex: none; width: 24mm; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .5px; color: #333; }
+    .datos .va { flex: 1; font-weight: bold; text-transform: uppercase; border-bottom: .4pt solid #000; padding-bottom: .3mm; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; row-gap: 2.8mm; align-items: start; }
+    .sem h2 { font-size: 7.5pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; margin: 0 0 1mm; display: flex; justify-content: space-between; align-items: baseline; }
+    .nota-sem { font-size: 6.5pt; font-weight: normal; font-style: italic; letter-spacing: 0; text-transform: none; }
+    .sem table { width: 100%; border-collapse: collapse; border-top: .9pt solid #000; border-bottom: .9pt solid #000; }
+    .sem th, .sem td { padding: .5mm 1.5mm; line-height: 1.2; }
+    .sem thead th { font-size: 6.3pt; font-weight: bold; letter-spacing: .6px; text-transform: uppercase; text-align: left; border-bottom: .6pt solid #000; }
+    .sem tbody td { border-bottom: .3pt solid #9a9a9a; }
+    .sem tbody tr:last-child td { border-bottom: 0; }
+    .sem td.mat { font-size: 7pt; text-transform: uppercase; }
+    .sem .cal { width: 17mm; text-align: center; }
+    .sem tbody td.cal { font-size: 8pt; font-weight: bold; }
+    .sem tfoot td { border-top: .6pt solid #000; font-weight: bold; }
+    .sem tfoot td.mat { text-align: right; font-size: 6.5pt; letter-spacing: .8px; }
+    .rep { text-decoration: underline; }
+
+    .resumen { margin-top: 4mm; display: flex; justify-content: space-between; align-items: baseline; border-top: .9pt solid #000; border-bottom: .9pt solid #000; padding: 1.6mm 1.5mm; }
+    .resumen .et { font-size: 7.5pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+    .resumen .va { font-size: 11pt; font-weight: bold; }
+    .aclara { margin-top: 1.5mm; font-size: 6.5pt; color: #333; }
+
+    .firma { margin-top: 12mm; display: flex; justify-content: space-between; align-items: flex-end; }
+    .firma .bloque { width: 70mm; text-align: center; }
+    .firma .ln { border-top: .6pt solid #000; padding-top: 1mm; font-size: 7.5pt; font-weight: bold; text-transform: uppercase; }
+    .firma .rol { font-size: 7pt; text-transform: uppercase; letter-spacing: .6px; margin-top: .4mm; }
+    .firma .lugar { font-size: 7.5pt; text-align: right; }
+    .pie { margin-top: 4mm; text-align: center; font-size: 6.5pt; font-style: italic; color: #333; }
+</style>
+</head>
+<body>
+    <header class="enc">
+        <img src="/img/logo.png" alt="Logo">
+        <div>
+            <p class="inst">Bachillerato Interamericano</p>
+            <div class="doc">Kárdex de calificaciones</div>
+            <div class="dir">Avenida Benito Juárez 901, Colonia Centro, Teziutlán, Puebla · Tel. 231-312-3979</div>
         </div>
-        ${RP.meta([{ label: 'Alumno(a)', value: alumnoNombre, lg: true }])}
+        <div class="cct">${esc(cctClave.replace('CLAVE CT: ', 'C.C.T. '))}<br>${isBti ? 'Bachillerato Tecnológico' : 'Bachillerato General'}</div>
+    </header>
+    <div class="enc-linea"></div>
 
-        <div class="kx-cols">
-            ${colIzqHtml}
-            ${colDerHtml}
+    <p class="intro">La Dirección de la escuela <b>${esc(cctNombre)}</b> hace constar que el alumno(a) obtuvo las siguientes calificaciones:</p>
+
+    <div class="datos">
+        ${datosAlumno.map(([e, v], i) => `<div class="campo${i === 0 ? ' ancho' : ''}"><span class="et">${esc(e)}</span><span class="va">${esc(v)}</span></div>`).join('')}
+    </div>
+
+    <main class="grid">${gridSemestres}</main>
+
+    <div class="resumen">
+        <span class="et">Promedio general</span>
+        <span class="va${finalRep ? ' rep' : ''}">${esc(promFinal)}</span>
+    </div>
+    <div class="aclara">Escala de calificación de 0 a 10; mínima aprobatoria 6. Las calificaciones subrayadas no son aprobatorias.${hayEnCurso ? ' El promedio general considera solo semestres terminados.' : ''}</div>
+
+    ${isBti ? `<div class="firma">
+        <div class="bloque">
+            <div class="ln">Ing. Fausto Leyva Flores</div>
+            <div class="rol">Director</div>
         </div>
+        <div class="lugar">${esc(fechaTexto)}</div>
+    </div>` : ''}
 
-        ${signaturesHtml}
-
-        ${RP.foot('¡ Excelencia educativa a su servicio !')}
-    `;
-
-    win.document.write(RP.documento(`Kárdex de Calificaciones - ${alumnoNombre}`, cuerpoKardex, { margin: '8mm 10mm 7mm 10mm' }));
+    <div class="pie">¡ Excelencia educativa a su servicio !</div>
+</body>
+</html>`);
     win.document.close();
     win.focus();
     setTimeout(() => {

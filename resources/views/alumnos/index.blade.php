@@ -3589,7 +3589,6 @@ window.imprimirFichaInscripcion = function() {
 {{-- Boleta de calificaciones BTI (formato institucional, compartida con reportes/imprimir) --}}
 @include('partials.boleta_bti_script')
 @include('partials.kardex_solo_terminados_script')
-@include('partials.rp_impresion_script')
 @include('partials.kardex_acciones_script')
 
 <!-- ======================================================== -->
