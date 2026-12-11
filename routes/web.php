@@ -393,3 +393,6 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
     Route::get('/reportes/lista-asistencia-test', [ListasAsistenciasController::class, 'generarPdfAttendance'])
         ->middleware('solo.admin')->name('reporte.asistencia.test');
 });
+
+// Puente público (CORS Moodle) para la tarjeta "Mi situación actual" del alumno online
+Route::match(['get', 'options'], '/moodle/mi-situacion', [AlumnoOnlineController::class, 'miSituacionMoodle']);

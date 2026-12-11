@@ -211,4 +211,22 @@ class AlumnoOnlineController extends Controller
             return response()->json(['success' => false, 'alumnos' => [], 'message' => 'No hubo conexión con la API.']);
         }
     }
+
+    /** Puente público (CORS Moodle) para la tarjeta "Mi situación actual" del alumno. */
+    public function miSituacionMoodle(Request $request)
+    {
+        $headers = [
+            'Access-Control-Allow-Origin'  => 'https://moodle.btinteramericano.com',
+            'Access-Control-Allow-Methods' => 'GET, OPTIONS',
+            'Access-Control-Allow-Headers' => 'Content-Type',
+        ];
+        if ($request->isMethod('options')) {
+            return response('', 204)->withHeaders($headers);
+        }
+        $resp = $this->llamar('get', '/online/moodle/mi-situacion', [
+            'moodle_user_id' => $request->query('moodle_user_id'),
+            'username'       => $request->query('username'),
+        ], 15, 'moodle_mi_situacion');
+        return $resp->withHeaders($headers);
+    }
 }
