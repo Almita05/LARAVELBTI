@@ -73,7 +73,7 @@
                            role="combobox" aria-expanded="false" aria-controls="listaAlumnos" aria-autocomplete="list"
                            class="{{ \App\View\Ui::INPUT }} tw:h-10">
                 </x-ui.field>
-                <input type="hidden" name="numero_control" id="numeroControl" value="{{ old('numero_control', $elegido['numero_control'] ?? '') }}">
+                <input type="hidden" name="id_alumno" id="idAlumno" value="{{ old('id_alumno', $elegido['id_alumno'] ?? '') }}">
                 <ul id="listaAlumnos" role="listbox" hidden
                     class="tw:absolute tw:inset-x-0 tw:top-full tw:z-20 tw:m-0 tw:mt-1 tw:max-h-72 tw:list-none tw:overflow-auto tw:border tw:border-slate-300 tw:bg-white tw:p-0 tw:shadow-lg"></ul>
             </div>
@@ -130,7 +130,7 @@
                     <h2 class="tw:m-0 tw:text-[1.25rem] tw:font-semibold tw:text-slate-900">Estado de cuenta</h2>
                     <p class="tw:m-0 tw:mt-1 tw:text-[0.9375rem] tw:text-slate-700">
                         <span class="tw:font-semibold tw:text-slate-900">{{ $al['nombre'] }}</span>
-                        · Matrícula {{ $al['numeroControl'] }}
+                        · {{ $al['numeroControl'] !== '' ? 'Matrícula ' . $al['numeroControl'] : 'Sin matrícula capturada' }}
                         @if (!empty($al['grupo'])) · Grupo {{ $al['grupo'] }}@endif
                         @if (!empty($al['dia_clase'])) · {{ ['SABADO' => 'Sábado', 'MIERCOLES' => 'Miércoles'][Str::upper($al['dia_clase'])] ?? Str::ucfirst(Str::lower($al['dia_clase'])) }}@endif
                     </p>
@@ -406,7 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const boton = document.getElementById('btnAnalizar');
     form?.addEventListener('submit', e => {
         const textoAlumno = document.getElementById('buscarAlumno');
-        if (textoAlumno?.value.trim() && !document.getElementById('numeroControl').value) {
+        if (textoAlumno?.value.trim() && !document.getElementById('idAlumno').value) {
             e.preventDefault();
             textoAlumno.setCustomValidity('Elige al alumno de la lista, o borra el campo.');
             textoAlumno.reportValidity();
@@ -418,10 +418,10 @@ document.addEventListener('DOMContentLoaded', () => {
         boton.innerHTML = '<span class="tw:inline-block tw:size-4 tw:animate-spin tw:rounded-full tw:border-2 tw:border-white/40 tw:border-t-white" aria-hidden="true"></span> Analizando…';
     });
 
-    // Buscador del alumno: guarda su matrícula en el campo oculto numero_control
+    // Buscador del alumno: guarda su id en el campo oculto id_alumno
     (() => {
         const input = document.getElementById('buscarAlumno');
-        const oculto = document.getElementById('numeroControl');
+        const oculto = document.getElementById('idAlumno');
         const lista = document.getElementById('listaAlumnos');
         if (!input) return;
         const url = @json(route('estado_cuenta.buscar_alumno'));
@@ -445,7 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
             lista.children[i]?.scrollIntoView({ block: 'nearest' });
         };
         const elegir = a => {
-            oculto.value = a.numeroControl;
+            oculto.value = a.idAlumno;
             input.value = [a.nombre, a.numeroControl, a.grupo].filter(Boolean).join(' · ');
             cerrar();
         };
@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 nombre.textContent = a.nombre;
                 const datos = document.createElement('span');
                 datos.className = 'tw:block tw:text-[0.8125rem] tw:text-slate-600';
-                datos.textContent = 'Matrícula ' + a.numeroControl + (a.grupo ? ' · Grupo ' + a.grupo : '');
+                datos.textContent = [a.numeroControl ? 'Matrícula ' + a.numeroControl : 'Sin matrícula', a.grupo ? 'Grupo ' + a.grupo : ''].filter(Boolean).join(' · ');
                 li.append(nombre, datos);
                 li.addEventListener('mousedown', e => { e.preventDefault(); elegir(a); });
                 lista.append(li);
