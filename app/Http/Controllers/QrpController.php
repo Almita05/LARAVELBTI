@@ -4,378 +4,154 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
+/**
+ * Analizador del reporte de caja (.QRP): cuánto se cobró por concepto (colegiaturas, exámenes, otros).
+ *
+ * El reporte trae nombres, recibos e importes, así que:
+ *   - el archivo temporal se borra siempre, también cuando el análisis falla;
+ *   - en el log solo quedan totales y errores recortados, nunca los movimientos.
+ */
 class QrpController extends Controller
 {
-    /**
-     * Muestra la pantalla principal del analizador QRP.
-     */
+    private const CARPETA_TEMPORAL = 'qrp_temp';
+
+    /** Temporales que quedaron de ejecuciones interrumpidas se borran después de este tiempo. */
+    private const VIDA_TEMPORAL_SEGUNDOS = 3600;
+
     public function index()
     {
         return view('qrp.analizar');
     }
 
-    /**
-     * Recibe el archivo QRP y lo procesa mediante Python.
-     */
     public function analizar(Request $request)
     {
-        // ============================================
-        // 1. VALIDAR ARCHIVO
-        // ============================================
-
         $request->validate([
-            'archivo_qrp' => [
-                'required',
-                'file',
-                'max:51200',
-            ],
+            'archivo_qrp' => ['required', 'file', 'max:51200'],
         ], [
-            'archivo_qrp.required' =>
-                'Debes seleccionar un archivo QRP.',
-
-            'archivo_qrp.file' =>
-                'El archivo seleccionado no es válido.',
-
-            'archivo_qrp.max' =>
-                'El archivo no puede superar los 50 MB.',
+            'archivo_qrp.required' => 'Debes seleccionar un archivo QRP.',
+            'archivo_qrp.file'     => 'El archivo seleccionado no es válido.',
+            'archivo_qrp.max'      => 'El archivo no puede superar los 50 MB.',
         ]);
 
-
-        // ============================================
-        // 2. OBTENER ARCHIVO
-        // ============================================
-
         $archivo = $request->file('archivo_qrp');
+        $nombreOriginal = $archivo->getClientOriginalName();
 
-
-        // ============================================
-        // 3. VALIDAR EXTENSIÓN
-        // ============================================
-
-        $extension = strtolower(
-            $archivo->getClientOriginalExtension()
-        );
-
-        if ($extension !== 'qrp') {
-
-            return back()
-                ->withErrors([
-                    'archivo_qrp' =>
-                        'El archivo debe tener extensión .QRP.'
-                ])
-                ->withInput();
+        if (strtolower($archivo->getClientOriginalExtension()) !== 'qrp') {
+            return $this->error('El archivo debe tener extensión .QRP.');
         }
 
-
-        // ============================================
-        // 4. GUARDAR TEMPORALMENTE EL QRP
-        // ============================================
-
-        $nombreArchivo = uniqid('qrp_') . '.qrp';
-
-        $rutaArchivo = $archivo->storeAs(
-            'qrp_temp',
-            $nombreArchivo,
-            'local'
-        );
-
-        $rutaCompleta = storage_path(
-            'app/private/' . $rutaArchivo
-        );
-
-
-        // ============================================
-        // 5. SCRIPT PYTHON
-        // ============================================
-
-        $scriptPython = base_path(
-            'python/qrp_parser.py'
-        );
-
-
-        // ============================================
-        // 6. VERIFICAR PYTHON
-        // ============================================
-
-        if (!file_exists($scriptPython)) {
-
-            return back()
-                ->withErrors([
-                    'archivo_qrp' =>
-                        'No se encontró el archivo Python: '
-                        . $scriptPython
-                ]);
+        $scriptPython = base_path('python/qrp_parser.py');
+        if (!is_file($scriptPython)) {
+            Log::error('Analizador QRP: no existe el script', ['script' => $scriptPython]);
+            return $this->error('El analizador no está instalado en el servidor. Avisa a sistemas.');
         }
 
+        $this->limpiarTemporalesViejos();
 
-        // ============================================
-        // 7. VERIFICAR QRP
-        // ============================================
-
-        if (!file_exists($rutaCompleta)) {
-
-            return back()
-                ->withErrors([
-                    'archivo_qrp' =>
-                        'No se pudo encontrar el archivo QRP temporal.'
-                ]);
+        $disco = Storage::disk('local');
+        $rutaRelativa = $archivo->storeAs(self::CARPETA_TEMPORAL, uniqid('qrp_', true) . '.qrp', 'local');
+        if ($rutaRelativa === false) {
+            return $this->error('No se pudo guardar el archivo para analizarlo. Intenta de nuevo.');
         }
-
-
-        // ============================================
-        // 8. EJECUTAR PYTHON
-        // ============================================
+        $rutaCompleta = $disco->path($rutaRelativa);
 
         try {
-
             // Intérprete configurable (QRP_PYTHON en .env). En Windows, "python3"/"python" suelen
             // resolver al alias de la Microsoft Store, que no ejecuta nada; por eso el valor por
             // defecto ahí es el lanzador "py -3".
             $python = config('services.qrp.python')
                 ?: (PHP_OS_FAMILY === 'Windows' ? 'py -3' : 'python3');
 
-            $comando =
-                (is_file($python) ? escapeshellarg($python) : $python)
-                . ' '
-                . escapeshellarg($scriptPython)
-                . ' '
-                . escapeshellarg($rutaCompleta);
-
+            $comando = (is_file($python) ? escapeshellarg($python) : $python)
+                . ' ' . escapeshellarg($scriptPython)
+                . ' ' . escapeshellarg($rutaCompleta);
 
             $salida = [];
-
             $codigoSalida = 0;
+            $inicio = microtime(true);
+            exec($comando . ' 2>&1', $salida, $codigoSalida);
+            $duracionMs = (int) round((microtime(true) - $inicio) * 1000);
 
-            exec(
-                $comando . ' 2>&1',
-                $salida,
-                $codigoSalida
-            );
+            $textoSalida = preg_replace('/^\xEF\xBB\xBF/', '', trim(implode(PHP_EOL, $salida)));
 
+            // El parser siempre imprime JSON, también cuando no encuentra movimientos (sale con
+            // código 1). Primero se intenta leer ese JSON para mostrar su mensaje.
+            $resultado = json_decode($textoSalida, true);
 
-            // ========================================
-            // 9. OBTENER RESPUESTA DE PYTHON
-            // ========================================
+            if (!is_array($resultado)) {
+                Log::error('Analizador QRP: Python no devolvió JSON', [
+                    'codigo'      => $codigoSalida,
+                    'duracion_ms' => $duracionMs,
+                    'salida'      => mb_substr($textoSalida, 0, 500),
+                ]);
 
-            $resultadoPython = implode(
-                PHP_EOL,
-                $salida
-            );
-
-
-            Log::info(
-                'Respuesta del parser QRP',
-                [
-                    'codigo' => $codigoSalida,
-                    'respuesta' => $resultadoPython
-                ]
-            );
-
-
-            // ========================================
-            // 10. ERROR DE PYTHON
-            // ========================================
-
-            if ($codigoSalida !== 0) {
-
-                // Intérprete inexistente (alias de la Microsoft Store, comando no reconocido, etc.)
-                if (preg_match('/Python was not found|no se reconoce|is not recognized|not found|No such file/i', $resultadoPython)) {
-                    return back()
-                        ->withErrors([
-                            'archivo_qrp' =>
-                                'El servidor no encontró Python para analizar el archivo. '
-                                . 'Configura QRP_PYTHON en el archivo .env con la ruta completa de python.exe '
-                                . '(intérprete usado ahora: ' . $python . ').'
-                        ]);
+                if (preg_match('/Python was not found|no se reconoce|is not recognized|command not found|No such file/i', $textoSalida)) {
+                    return $this->error(
+                        'El servidor no encontró Python para analizar el archivo. Configura QRP_PYTHON en el .env '
+                        . 'con la ruta completa del intérprete (ahora se usa: ' . $python . ').'
+                    );
                 }
 
-                return back()
-                    ->withErrors([
-                        'archivo_qrp' =>
-                            'Python devolvió un error: '
-                            . $resultadoPython
-                    ]);
+                return $this->error('No se pudo analizar el archivo. Revisa que sea el reporte .QRP exportado de caja.');
             }
 
-
-            // ========================================
-            // 11. LIMPIAR RESPUESTA
-            // ========================================
-            //
-            // Python debe devolver solamente JSON.
-            // Eliminamos espacios/BOM que puedan venir
-            // al principio o final de la respuesta.
-            //
-
-            $resultadoPython = trim(
-                $resultadoPython
-            );
-
-            $resultadoPython = preg_replace(
-                '/^\xEF\xBB\xBF/',
-                '',
-                $resultadoPython
-            );
-
-
-            // ========================================
-            // 12. CONVERTIR JSON
-            // ========================================
-
-            $resultado = json_decode(
-                $resultadoPython,
-                true
-            );
-
-
-            // ========================================
-            // 13. VALIDAR JSON
-            // ========================================
-
-            if (
-                json_last_error() !== JSON_ERROR_NONE
-            ) {
-
-                Log::error(
-                    'JSON inválido recibido desde Python',
-                    [
-                        'error' =>
-                            json_last_error_msg(),
-
-                        'respuesta' =>
-                            $resultadoPython
-                    ]
-                );
-
-                return back()
-                    ->withErrors([
-                        'archivo_qrp' =>
-                            'Python no devolvió un JSON válido. '
-                            . 'Error JSON: '
-                            . json_last_error_msg()
-                    ]);
-            }
-
-
-            // ========================================
-            // 14. VALIDAR SUCCESS
-            // ========================================
-
-            if (
-                !isset($resultado['success'])
-                || $resultado['success'] !== true
-            ) {
-
-                $mensaje =
-                    $resultado['message']
-                    ?? 'No se pudo procesar el archivo QRP.';
-
-                return back()
-                    ->withErrors([
-                        'archivo_qrp' => $mensaje
-                    ]);
-            }
-
-
-            // ========================================
-            // 15. OBTENER DATOS
-            // ========================================
-
-            $movimientos =
-                $resultado['movimientos']
-                ?? [];
-
-            $resumen =
-                $resultado['resumen']
-                ?? [];
-
-
-            // ========================================
-            // 16. TOTAL DE MOVIMIENTOS
-            // ========================================
-
-            $totalMovimientos =
-                $resultado['total_movimientos']
-                ?? count($movimientos);
-
-
-            // ========================================
-            // 17. ELIMINAR ARCHIVO TEMPORAL
-            // ========================================
-
-            if (file_exists($rutaCompleta)) {
-
-                unlink($rutaCompleta);
-            }
-
-
-            // ========================================
-            // 18. REGRESAR A LA VISTA
-            // ========================================
-
-            return view(
-                'qrp.analizar',
-                [
-                    'movimientos' =>
-                        $movimientos,
-
-                    'resumen' =>
-                        $resumen,
-
-                    'totalMovimientos' =>
-                        $totalMovimientos,
-
-                    'archivoProcesado' =>
-                        $archivo->getClientOriginalName(),
-
-                    'procesado' =>
-                        true,
-                ]
-            );
-
-
-        } catch (\Throwable $e) {
-
-            // ========================================
-            // ELIMINAR TEMPORAL
-            // ========================================
-
-            if (
-                isset($rutaCompleta)
-                && file_exists($rutaCompleta)
-            ) {
-
-                unlink($rutaCompleta);
-            }
-
-
-            // ========================================
-            // REGISTRAR ERROR
-            // ========================================
-
-            Log::error(
-                'Error procesando archivo QRP',
-                [
-                    'error' =>
-                        $e->getMessage(),
-
-                    'archivo' =>
-                        $archivo->getClientOriginalName()
-                ]
-            );
-
-
-            // ========================================
-            // MOSTRAR ERROR
-            // ========================================
-
-            return back()
-                ->withErrors([
-                    'archivo_qrp' =>
-                        'Ocurrió un error al procesar el QRP: '
-                        . $e->getMessage()
+            if (($resultado['success'] ?? false) !== true) {
+                Log::warning('Analizador QRP: archivo sin resultados', [
+                    'codigo'      => $codigoSalida,
+                    'duracion_ms' => $duracionMs,
+                    'mensaje'     => mb_substr((string) ($resultado['message'] ?? ''), 0, 300),
                 ]);
+
+                return $this->error($resultado['message'] ?? 'No se pudo procesar el archivo QRP.');
+            }
+
+            $movimientos = $resultado['movimientos'] ?? [];
+            $totalMovimientos = $resultado['total_movimientos'] ?? count($movimientos);
+
+            Log::info('Analizador QRP: archivo analizado', [
+                'movimientos' => $totalMovimientos,
+                'duracion_ms' => $duracionMs,
+            ]);
+
+            return view('qrp.analizar', [
+                'movimientos'      => $movimientos,
+                'resumen'          => $resultado['resumen'] ?? [],
+                'totalMovimientos' => $totalMovimientos,
+                'archivoProcesado' => $nombreOriginal,
+                'procesado'        => true,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Analizador QRP: error inesperado', ['error' => mb_substr($e->getMessage(), 0, 500)]);
+
+            return $this->error('Ocurrió un error al analizar el archivo. Intenta de nuevo.');
+        } finally {
+            if (is_file($rutaCompleta)) {
+                @unlink($rutaCompleta);
+            }
+        }
+    }
+
+    private function error(string $mensaje)
+    {
+        return back()->withErrors(['archivo_qrp' => $mensaje]);
+    }
+
+    /** Borra temporales que quedaron de ejecuciones interrumpidas (corte de luz, timeout del servidor…). */
+    private function limpiarTemporalesViejos(): void
+    {
+        $disco = Storage::disk('local');
+        $limite = time() - self::VIDA_TEMPORAL_SEGUNDOS;
+
+        foreach ($disco->files(self::CARPETA_TEMPORAL) as $ruta) {
+            try {
+                if ($disco->lastModified($ruta) < $limite) {
+                    $disco->delete($ruta);
+                }
+            } catch (\Throwable $e) {
+                // Si otro proceso lo borró al mismo tiempo, no pasa nada
+            }
         }
     }
 }

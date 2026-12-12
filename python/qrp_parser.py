@@ -298,10 +298,12 @@ def contar_colegiaturas(concepto):
     if not texto:
         return 0
 
-    for palabra in PALABRAS_COLEGIATURA:
-
-        if palabra in texto:
-            return 1
+    # "COLEGIATURA 47 48" son 2 semanas, no 1: si trae números de semana se cuentan;
+    # si solo dice "COLEGIATURA" (sin semanas) cuenta como 1.
+    tiene_palabra = any(
+        palabra in texto
+        for palabra in PALABRAS_COLEGIATURA
+    )
 
     texto = texto.replace(
         "SEMANA",
@@ -329,7 +331,7 @@ def contar_colegiaturas(concepto):
     )
 
     if not numeros:
-        return 0
+        return 1 if tiene_palabra else 0
 
     cantidad = 0
 
@@ -348,6 +350,9 @@ def contar_colegiaturas(concepto):
         if 1 <= numero <= 52:
 
             cantidad += 1
+
+    if cantidad == 0 and tiene_palabra:
+        return 1
 
     return cantidad
 

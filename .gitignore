@@ -21,3 +21,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Reportes de caja (.QRP): traen nombres, recibos e importes; no se versionan
+*.qrp
+*.QRP
