@@ -81,6 +81,147 @@
 
     @if ($procesado)
 
+    {{-- ===================== ESTADO DE CUENTA: debería tener vs. tiene ===================== --}}
+    @php
+        $ec = $estadoCuenta ?? null;
+        $fechaMx = fn ($iso) => $iso ? \Carbon\Carbon::parse($iso)->format('d/m/Y') : '';
+        $estados = [
+            'TERMINADO'   => ['Terminado', 'tw:text-slate-700'],
+            'EN_CURSO'    => ['En curso', 'tw:font-semibold tw:text-brand-800'],
+            'POR_INICIAR' => ['Por iniciar', 'tw:text-slate-500'],
+        ];
+    @endphp
+    @if ($ec && isset($ec['error']))
+        <section class="{{ \App\View\Ui::PANEL }} tw:px-5 tw:py-4">
+            <h2 class="tw:m-0 tw:text-[1.125rem] tw:font-semibold tw:text-slate-900">Estado de cuenta del alumno</h2>
+            <p class="tw:m-0 tw:mt-1 tw:text-[0.9375rem] tw:text-slate-700">
+                {{ $ec['error'] }}@if (!empty($ec['matricula'])) (matrícula {{ $ec['matricula'] }})@endif
+            </p>
+            <p class="tw:m-0 tw:mt-1 tw:text-[0.875rem] tw:text-slate-500">El resumen de lo cobrado sí se muestra abajo.</p>
+        </section>
+    @elseif ($ec)
+        @php
+            $al = $ec['alumno'];
+            $cal = $ec['calendario'];
+            $deb = $cal['deberia_tener'];
+            $tot = $cal['total'];
+            $costo = (float) $cal['costo_examen'];
+            $alCorriente = $ec['falta']['clases'] === 0 && $ec['falta']['importe_examenes'] <= 0;
+        @endphp
+        <section class="{{ \App\View\Ui::PANEL }}">
+            <div class="tw:flex tw:flex-col tw:gap-2 tw:border-b tw:border-slate-200 tw:p-5 tw:md:flex-row tw:md:items-end tw:md:justify-between">
+                <div>
+                    <h2 class="tw:m-0 tw:text-[1.25rem] tw:font-semibold tw:text-slate-900">Estado de cuenta</h2>
+                    <p class="tw:m-0 tw:mt-1 tw:text-[0.9375rem] tw:text-slate-700">
+                        <span class="tw:font-semibold tw:text-slate-900">{{ $al['nombre'] }}</span>
+                        · Matrícula {{ $al['numeroControl'] }}
+                        @if (!empty($al['grupo'])) · Grupo {{ $al['grupo'] }}@endif
+                        @if (!empty($al['dia_clase'])) · {{ ['SABADO' => 'Sábado', 'MIERCOLES' => 'Miércoles'][Str::upper($al['dia_clase'])] ?? Str::ucfirst(Str::lower($al['dia_clase'])) }}@endif
+                    </p>
+                </div>
+                <p class="tw:m-0 tw:text-[0.875rem] tw:text-slate-600">
+                    Al día {{ $fechaMx($cal['fecha_corte']) }}
+                    @if ($cal['trimestre_inicio'] > 1)
+                        · Inició en el {{ $cal['trimestre_inicio'] }}.º trimestre
+                    @endif
+                </p>
+            </div>
+
+            <div class="tw:grid tw:grid-cols-1 tw:xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                {{-- Calendario por trimestre --}}
+                <div class="tw:min-w-0 tw:overflow-x-auto tw:border-b tw:border-slate-200 tw:xl:border-b-0 tw:xl:border-r">
+                    <table class="tw:w-full tw:border-collapse tw:text-[0.9375rem]">
+                        <caption class="tw:sr-only">Trimestres del alumno con sus fechas, clases y examen</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="{{ $th }}">Trimestre</th>
+                                <th scope="col" class="{{ $th }}">Inicio</th>
+                                <th scope="col" class="{{ $th }}">Fin</th>
+                                <th scope="col" class="{{ $th }} tw:text-right">Clases</th>
+                                <th scope="col" class="{{ $th }} tw:text-right">Examen</th>
+                                <th scope="col" class="{{ $th }}">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($cal['trimestres'] as $t)
+                                @php [$txtEstado, $tonoEstado] = $estados[$t['estado']] ?? [$t['estado'], '']; @endphp
+                                <tr class="{{ $t['aplica'] ? '' : 'tw:text-slate-400' }} {{ $t['estado'] === 'EN_CURSO' && $t['aplica'] ? 'tw:bg-brand-50' : '' }}">
+                                    <th scope="row" class="{{ $td }} tw:text-left tw:font-semibold">{{ $t['trimestre'] }}.º</th>
+                                    <td class="{{ $td }} tw:whitespace-nowrap tw:tabular-nums">{{ $fechaMx($t['inicio']) }}</td>
+                                    <td class="{{ $td }} tw:whitespace-nowrap tw:tabular-nums">{{ $fechaMx($t['fin']) }}</td>
+                                    <td class="{{ $td }} {{ $num }}">{{ $t['aplica'] ? $t['clases'] : '—' }}</td>
+                                    <td class="{{ $td }} {{ $num }}">{{ $t['aplica'] ? $dinero($t['examen']) : '—' }}</td>
+                                    <td class="{{ $td }} tw:whitespace-nowrap {{ $t['aplica'] ? $tonoEstado : '' }}">{{ $t['aplica'] ? $txtEstado : 'No cursa' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr class="tw:bg-slate-100 tw:font-semibold tw:text-slate-900">
+                                <td colspan="3" class="tw:border-t-2 tw:border-slate-300 tw:px-3 tw:py-2.5">Total del plan</td>
+                                <td class="tw:border-t-2 tw:border-slate-300 tw:px-3 tw:py-2.5 {{ $num }}">{{ $tot['clases'] }}</td>
+                                <td class="tw:border-t-2 tw:border-slate-300 tw:px-3 tw:py-2.5 {{ $num }}">{{ $dinero($tot['importe_examenes']) }}</td>
+                                <td class="tw:border-t-2 tw:border-slate-300 tw:px-3 tw:py-2.5 tw:font-normal tw:text-slate-600">{{ $tot['examenes'] }} {{ $tot['examenes'] === 1 ? 'examen' : 'exámenes' }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                {{-- Debería tener / Tiene / Falta --}}
+                <div class="tw:min-w-0 tw:overflow-x-auto">
+                    <table class="tw:w-full tw:border-collapse tw:text-[0.9375rem]">
+                        <caption class="tw:sr-only">Comparación entre lo que debería tener pagado al día de hoy y lo que tiene</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="{{ $th }}"><span class="tw:sr-only">Concepto</span></th>
+                                <th scope="col" class="{{ $th }} tw:text-right">Clases</th>
+                                <th scope="col" class="{{ $th }} tw:text-right">Exámenes</th>
+                                <th scope="col" class="{{ $th }} tw:text-right">Importe exámenes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row" class="{{ $td }} tw:text-left tw:font-semibold tw:text-slate-900">Debería tener</th>
+                                <td class="{{ $td }} {{ $num }}">{{ $deb['clases'] }}</td>
+                                <td class="{{ $td }} {{ $num }}">{{ $deb['examenes'] }}</td>
+                                <td class="{{ $td }} {{ $num }}">{{ $dinero($deb['importe_examenes']) }}</td>
+                            </tr>
+                            <tr>
+                                <th scope="row" class="{{ $td }} tw:text-left tw:font-semibold tw:text-slate-900">Tiene</th>
+                                <td class="{{ $td }} {{ $num }}">{{ $ec['tiene']['clases'] }}</td>
+                                <td class="{{ $td }} {{ $num }}">{{ $ec['tiene']['examenes'] }}</td>
+                                <td class="{{ $td }} {{ $num }}">{{ $dinero($ec['tiene']['importe_examenes']) }}</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="tw:font-semibold {{ $alCorriente ? 'tw:bg-slate-100 tw:text-slate-900' : 'tw:bg-danger-50 tw:text-danger-800' }}">
+                                <th scope="row" class="tw:border-t-2 tw:border-slate-300 tw:px-3 tw:py-2.5 tw:text-left">Falta</th>
+                                <td class="tw:border-t-2 tw:border-slate-300 tw:px-3 tw:py-2.5 {{ $num }}">{{ $ec['falta']['clases'] }}</td>
+                                <td class="tw:border-t-2 tw:border-slate-300 tw:px-3 tw:py-2.5 {{ $num }}">{{ $ec['falta']['examenes'] }}</td>
+                                <td class="tw:border-t-2 tw:border-slate-300 tw:px-3 tw:py-2.5 {{ $num }}">{{ $dinero($ec['falta']['importe_examenes']) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="tw:space-y-1 tw:p-4 tw:text-[0.875rem] tw:text-slate-600">
+                        @if ($alCorriente)
+                            <p class="tw:m-0 tw:font-semibold tw:text-slate-900">Al corriente al día de hoy.</p>
+                        @endif
+                        @if ($ec['adelanto']['clases'] > 0)
+                            <p class="tw:m-0">Lleva {{ $ec['adelanto']['clases'] }} {{ $ec['adelanto']['clases'] === 1 ? 'clase pagada' : 'clases pagadas' }} por adelantado.</p>
+                        @endif
+                        @if ($ec['adelanto']['importe_examenes'] > 0)
+                            <p class="tw:m-0">Tiene {{ $dinero($ec['adelanto']['importe_examenes']) }} de exámenes pagados por adelantado.</p>
+                        @endif
+                        @if ($ec['tiene']['resto_examenes'] > 0)
+                            <p class="tw:m-0">De exámenes hay {{ $dinero($ec['tiene']['resto_examenes']) }} que no completan un examen de {{ $dinero($costo) }}.</p>
+                        @endif
+                        <p class="tw:m-0">Las clases se cuentan desde el día de clase de cada semana; el examen se debe al terminar cada trimestre.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- ===================== RESUMEN: total cobrado + desglose por concepto ===================== --}}
     <section class="{{ \App\View\Ui::PANEL }} tw:grid tw:grid-cols-1 tw:lg:grid-cols-[280px_minmax(0,1fr)]">
         <div class="tw:border-b tw:border-slate-200 tw:bg-brand-700 tw:p-6 tw:text-white tw:lg:border-b-0">

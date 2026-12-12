@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -121,6 +122,7 @@ class QrpController extends Controller
                 'totalMovimientos' => $totalMovimientos,
                 'archivoProcesado' => $nombreOriginal,
                 'procesado'        => true,
+                'estadoCuenta'     => $this->estadoCuenta($resultado['encabezado'] ?? [], $movimientos),
             ]);
         } catch (\Throwable $e) {
             Log::error('Analizador QRP: error inesperado', ['error' => mb_substr($e->getMessage(), 0, 500)]);
@@ -131,6 +133,72 @@ class QrpController extends Controller
                 @unlink($rutaCompleta);
             }
         }
+    }
+
+    /**
+     * Compara lo que el alumno debería llevar pagado al día de hoy (según el calendario de su grupo)
+     * con lo que trae el reporte. Devuelve ['error' => mensaje] si no se puede comparar; el resto del
+     * análisis se muestra igual.
+     */
+    private function estadoCuenta(array $encabezado, array $movimientos): array
+    {
+        $matricula = trim((string) ($encabezado['matricula'] ?? ''));
+        if ($matricula === '') {
+            return ['error' => 'El reporte no trae la matrícula del alumno, así que no se puede comparar con su calendario.'];
+        }
+
+        try {
+            $respuesta = Http::timeout(15)->acceptJson()->get(
+                rtrim((string) config('services.api.base_url'), '/') . '/estado-cuenta/calendario',
+                ['numero_control' => $matricula]
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Analizador QRP: no se pudo consultar el calendario', ['error' => mb_substr($e->getMessage(), 0, 300)]);
+            return ['error' => 'No se pudo consultar el calendario del alumno. Intenta de nuevo en un momento.'];
+        }
+
+        $datos = $respuesta->json();
+        if (!$respuesta->successful() || !is_array($datos) || ($datos['success'] ?? false) !== true) {
+            $mensaje = is_array($datos) ? ($datos['message'] ?? null) : null;
+            if ($respuesta->serverError() || !$mensaje) {
+                Log::warning('Analizador QRP: el calendario respondió con error', ['status' => $respuesta->status()]);
+                $mensaje = 'No se pudo consultar el calendario del alumno. Intenta de nuevo en un momento.';
+            }
+            return ['error' => $mensaje, 'matricula' => $matricula];
+        }
+
+        $calendario = $datos['calendario'];
+        $costoExamen = (float) ($calendario['costo_examen'] ?? 240) ?: 240.0;
+        $deberia = $calendario['deberia_tener'];
+
+        // Lo pagado: clases según las semanas de cada recibo de colegiatura; exámenes por monto
+        // (sin recargos), porque un recibo puede cubrir más de un examen.
+        $mov = collect($movimientos);
+        $clasesPagadas = (int) $mov->where('categoria', 'Colegiatura')->sum('cantidad_colegiaturas');
+        $importeExamenes = round((float) $mov->where('categoria', 'Examen')->sum('importe'), 2);
+        $examenesPagados = (int) floor(($importeExamenes + 0.005) / $costoExamen);
+
+        $faltaImporteExamenes = max(0, round((float) $deberia['importe_examenes'] - $importeExamenes, 2));
+
+        return [
+            'alumno'     => $datos['alumno'],
+            'calendario' => $calendario,
+            'tiene'      => [
+                'clases'           => $clasesPagadas,
+                'examenes'         => $examenesPagados,
+                'importe_examenes' => $importeExamenes,
+                'resto_examenes'   => round($importeExamenes - $examenesPagados * $costoExamen, 2),
+            ],
+            'falta'      => [
+                'clases'           => max(0, (int) $deberia['clases'] - $clasesPagadas),
+                'examenes'         => (int) ceil($faltaImporteExamenes / $costoExamen - 0.00001),
+                'importe_examenes' => $faltaImporteExamenes,
+            ],
+            'adelanto'   => [
+                'clases'           => max(0, $clasesPagadas - (int) $deberia['clases']),
+                'importe_examenes' => max(0, round($importeExamenes - (float) $deberia['importe_examenes'], 2)),
+            ],
+        ];
     }
 
     private function error(string $mensaje)

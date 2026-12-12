@@ -925,6 +925,108 @@ def extraer_movimientos(strings):
 
 
 # ============================================================
+# ENCABEZADO DEL ESTADO DE CUENTA
+# ============================================================
+
+ETIQUETAS_ENCABEZADO = {
+    "GRUPO",
+    "FECHA DE TERMINO",
+    "FECHA DE INICIO",
+    "ESTADO DE CUENTA",
+    "MATRICULA",
+    "NOMBRE",
+    "SEMANA / MES / CONCEPTO",
+    "FECHA PAGO",
+    "USUARIO",
+    "TOTAL",
+    "HORA PAGO",
+}
+
+
+def _sin_acentos(texto):
+
+    return (
+        str(texto)
+        .upper()
+        .replace("Á", "A").replace("É", "E").replace("Í", "I")
+        .replace("Ó", "O").replace("Ú", "U")
+    )
+
+
+def extraer_encabezado(strings):
+    """
+    Datos del alumno que vienen antes del primer recibo:
+
+        ... Grupo ... Fecha de Término  Fecha de Inicio  dd/mm/aaaa  dd/mm/aaaa
+        ... Estado de Cuenta  PLAN ...  Matricula  123456789  Nombre  NOMBRE DEL ALUMNO ...
+
+    Regresa {"matricula", "nombre", "plan", "fecha_inicio", "fecha_termino"}
+    (None en lo que no se encuentre).
+    """
+
+    fin = next(
+        (i for i, valor in enumerate(strings) if es_recibo(valor)),
+        min(len(strings), 60)
+    )
+
+    encabezado = strings[:fin]
+
+    def valor_despues(etiqueta, condicion):
+        """Primer valor que cumple `condicion` en las 3 posiciones siguientes a la etiqueta,
+        sin pasar a otra etiqueta (si el campo viene vacío regresa None)."""
+
+        for i, valor in enumerate(encabezado):
+
+            if _sin_acentos(valor).strip() != etiqueta:
+                continue
+
+            for siguiente in encabezado[i + 1:i + 4]:
+
+                if _sin_acentos(siguiente).strip() in ETIQUETAS_ENCABEZADO:
+                    break
+
+                if condicion(siguiente):
+                    return siguiente.strip()
+
+        return None
+
+    matricula = valor_despues(
+        "MATRICULA",
+        lambda v: v.strip().isdigit()
+    )
+
+    nombre = valor_despues(
+        "NOMBRE",
+        lambda v: bool(re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]{2,}", v))
+    )
+
+    plan = next(
+        (v.strip() for v in encabezado if _sin_acentos(v).startswith("PLAN ")),
+        None
+    )
+
+    # Las dos fechas del encabezado: la menor es el inicio y la mayor el término
+    fechas = []
+
+    for valor in encabezado:
+
+        if es_fecha(valor):
+
+            d, m, a = valor.strip().split("/")
+            fechas.append((a, m, d, valor.strip()))
+
+    fechas.sort()
+
+    return {
+        "matricula": matricula,
+        "nombre": limpiar_texto_qrp(nombre) if nombre else None,
+        "plan": plan,
+        "fecha_inicio": fechas[0][3] if fechas else None,
+        "fecha_termino": fechas[-1][3] if len(fechas) > 1 else None,
+    }
+
+
+# ============================================================
 # ANALIZAR
 # ============================================================
 
@@ -1104,6 +1206,9 @@ def procesar_archivo(ruta):
 
             "resumen":
                 resumen,
+
+            "encabezado":
+                extraer_encabezado(strings),
 
             "total_movimientos":
                 len(movimientos)
