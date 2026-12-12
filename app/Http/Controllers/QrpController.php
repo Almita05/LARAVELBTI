@@ -26,14 +26,48 @@ class QrpController extends Controller
         return view('qrp.analizar');
     }
 
+    /** Buscador del alumno (nombre o matrícula) para el estado de cuenta. */
+    public function buscarAlumno(Request $request)
+    {
+        $texto = trim((string) $request->query('q'));
+        if (mb_strlen($texto) < 2) {
+            return response()->json(['success' => true, 'alumnos' => []]);
+        }
+
+        try {
+            $respuesta = Http::timeout(15)->acceptJson()->get(
+                rtrim((string) config('services.api.base_url'), '/') . '/alumnos',
+                ['search' => mb_substr($texto, 0, 80), 'limit' => 15]
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Analizador QRP: falló la búsqueda de alumnos', ['error' => mb_substr($e->getMessage(), 0, 300)]);
+            return response()->json(['success' => false, 'alumnos' => [], 'message' => 'No hubo conexión con el sistema.']);
+        }
+
+        $alumnos = collect($respuesta->successful() ? ($respuesta->json('data') ?? []) : [])
+            ->filter(fn ($a) => !empty($a['numeroControl']))
+            ->map(fn ($a) => [
+                'numeroControl' => (string) $a['numeroControl'],
+                'nombre'        => trim(($a['nombre'] ?? '') . ' ' . ($a['apPaterno'] ?? '') . ' ' . ($a['apMaterno'] ?? '')),
+                'grupo'         => $a['nombreGrupoTexto'] ?? ($a['clave_grupo'] ?? ''),
+            ])
+            ->values();
+
+        return response()->json(['success' => $respuesta->successful(), 'alumnos' => $alumnos]);
+    }
+
     public function analizar(Request $request)
     {
         $request->validate([
-            'archivo_qrp' => ['required', 'file', 'max:51200'],
+            'archivo_qrp'    => ['required', 'file', 'max:51200'],
+            'numero_control' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9-]+$/'],
+            'alumno_texto'   => ['nullable', 'string', 'max:200'],
         ], [
-            'archivo_qrp.required' => 'Debes seleccionar un archivo QRP.',
-            'archivo_qrp.file'     => 'El archivo seleccionado no es válido.',
-            'archivo_qrp.max'      => 'El archivo no puede superar los 50 MB.',
+            'archivo_qrp.required'  => 'Debes seleccionar un archivo QRP.',
+            'archivo_qrp.file'      => 'El archivo seleccionado no es válido.',
+            'archivo_qrp.max'       => 'El archivo no puede superar los 50 MB.',
+            'numero_control.regex'  => 'La matrícula elegida no es válida. Vuelve a buscar al alumno.',
+            'numero_control.max'    => 'La matrícula elegida no es válida. Vuelve a buscar al alumno.',
         ]);
 
         $archivo = $request->file('archivo_qrp');
@@ -122,7 +156,15 @@ class QrpController extends Controller
                 'totalMovimientos' => $totalMovimientos,
                 'archivoProcesado' => $nombreOriginal,
                 'procesado'        => true,
-                'estadoCuenta'     => $this->estadoCuenta($resultado['encabezado'] ?? [], $movimientos),
+                'estadoCuenta'     => $this->estadoCuenta(
+                    (string) $request->input('numero_control', ''),
+                    $resultado['encabezado'] ?? [],
+                    $movimientos
+                ),
+                'alumnoElegido'    => $request->filled('numero_control') ? [
+                    'numero_control' => (string) $request->input('numero_control'),
+                    'texto'          => (string) $request->input('alumno_texto', ''),
+                ] : null,
             ]);
         } catch (\Throwable $e) {
             Log::error('Analizador QRP: error inesperado', ['error' => mb_substr($e->getMessage(), 0, 500)]);
@@ -140,12 +182,17 @@ class QrpController extends Controller
      * con lo que trae el reporte. Devuelve ['error' => mensaje] si no se puede comparar; el resto del
      * análisis se muestra igual.
      */
-    private function estadoCuenta(array $encabezado, array $movimientos): array
+    private function estadoCuenta(string $elegida, array $encabezado, array $movimientos): array
     {
-        $matricula = trim((string) ($encabezado['matricula'] ?? ''));
+        // Manda el alumno que eligió el usuario; si no eligió, la matrícula del encabezado del reporte
+        $delReporte = trim((string) ($encabezado['matricula'] ?? ''));
+        $matricula = trim($elegida) !== '' ? trim($elegida) : $delReporte;
         if ($matricula === '') {
-            return ['error' => 'El reporte no trae la matrícula del alumno, así que no se puede comparar con su calendario.'];
+            return ['error' => 'El reporte no trae la matrícula del alumno. Búscalo en «Alumno» y vuelve a analizar el archivo.'];
         }
+        $aviso = ($delReporte !== '' && $delReporte !== $matricula)
+            ? 'La matrícula del reporte (' . $delReporte . ') no es la del alumno elegido. Revisa que el archivo sea de este alumno.'
+            : null;
 
         try {
             $respuesta = Http::timeout(15)->acceptJson()->get(
@@ -181,6 +228,7 @@ class QrpController extends Controller
         $faltaImporteExamenes = max(0, round((float) $deberia['importe_examenes'] - $importeExamenes, 2));
 
         return [
+            'aviso'      => $aviso,
             'alumno'     => $datos['alumno'],
             'calendario' => $calendario,
             'tiene'      => [

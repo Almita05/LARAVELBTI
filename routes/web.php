@@ -98,6 +98,7 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
     Route::middleware(['sin.docente', 'permiso:planes_bti,ver'])->group(function () {
         Route::get('/analizar-estado-cuenta', [QrpController::class, 'index'])->name('analizar-estado-cuenta');
         Route::post('/analizar-estado-cuenta', [QrpController::class, 'analizar'])->name('estado_cuenta.analizar');
+        Route::get('/analizar-estado-cuenta/buscar-alumno', [QrpController::class, 'buscarAlumno'])->name('estado_cuenta.buscar_alumno');
     });
 });
 

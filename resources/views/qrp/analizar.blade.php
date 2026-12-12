@@ -62,8 +62,21 @@
     {{-- ===================== CARGA DEL ARCHIVO ===================== --}}
     <section class="{{ \App\View\Ui::PANEL }} tw:p-5">
         <form action="{{ route('estado_cuenta.analizar') }}" method="POST" enctype="multipart/form-data" id="formQrp"
-              class="tw:grid tw:grid-cols-1 tw:items-end tw:gap-4 tw:md:grid-cols-[minmax(0,1fr)_auto]">
+              class="tw:grid tw:grid-cols-1 tw:items-end tw:gap-4 tw:lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
             @csrf
+            @php $elegido = $alumnoElegido ?? null; @endphp
+            <div class="tw:relative">
+                <x-ui.field label="Alumno (nombre o matrícula)" for="buscarAlumno">
+                    <input type="search" id="buscarAlumno" name="alumno_texto" autocomplete="off" maxlength="200"
+                           value="{{ old('alumno_texto', $elegido['texto'] ?? '') }}"
+                           placeholder="Opcional si el reporte trae la matrícula"
+                           role="combobox" aria-expanded="false" aria-controls="listaAlumnos" aria-autocomplete="list"
+                           class="{{ \App\View\Ui::INPUT }} tw:h-10">
+                </x-ui.field>
+                <input type="hidden" name="numero_control" id="numeroControl" value="{{ old('numero_control', $elegido['numero_control'] ?? '') }}">
+                <ul id="listaAlumnos" role="listbox" hidden
+                    class="tw:absolute tw:inset-x-0 tw:top-full tw:z-20 tw:m-0 tw:mt-1 tw:max-h-72 tw:list-none tw:overflow-auto tw:border tw:border-slate-300 tw:bg-white tw:p-0 tw:shadow-lg"></ul>
+            </div>
             <x-ui.field label="Reporte de caja (.QRP)" for="archivo_qrp">
                 <input type="file" name="archivo_qrp" id="archivo_qrp" accept=".qrp" required
                        class="tw:block tw:h-10 tw:w-full tw:cursor-pointer tw:border tw:border-slate-300 tw:bg-white tw:text-[0.9375rem] tw:text-slate-700 tw:file:mr-4 tw:file:h-full tw:file:cursor-pointer tw:file:border-0 tw:file:border-r tw:file:border-slate-300 tw:file:bg-slate-100 tw:file:px-4 tw:file:font-semibold tw:file:text-slate-800 tw:hover:file:bg-slate-200 tw:focus:outline-none tw:focus-visible:ring-2 tw:focus-visible:ring-brand-700/30">
@@ -75,7 +88,7 @@
                 Archivo analizado: <span class="tw:font-semibold tw:text-slate-900">{{ $archivoProcesado }}</span>, con {{ $totalMovimientos }} {{ Str::plural('movimiento', $totalMovimientos) }}.
             </p>
         @else
-            <p class="tw:m-0 tw:mt-3 tw:text-[0.875rem] tw:text-slate-600">Solo se aceptan archivos .QRP exportados del sistema de caja.</p>
+            <p class="tw:m-0 tw:mt-3 tw:text-[0.875rem] tw:text-slate-600">Elige al alumno para comparar lo pagado con las fechas de sus trimestres. Solo se aceptan archivos .QRP exportados del sistema de caja.</p>
         @endif
     </section>
 
@@ -108,6 +121,9 @@
             $costo = (float) $cal['costo_examen'];
             $alCorriente = $ec['falta']['clases'] === 0 && $ec['falta']['importe_examenes'] <= 0;
         @endphp
+        @if (!empty($ec['aviso']))
+            <div role="alert" class="tw:border tw:border-amber-300 tw:bg-amber-50 tw:px-5 tw:py-3 tw:text-[0.9375rem] tw:text-amber-900">{{ $ec['aviso'] }}</div>
+        @endif
         <section class="{{ \App\View\Ui::PANEL }}">
             <div class="tw:flex tw:flex-col tw:gap-2 tw:border-b tw:border-slate-200 tw:p-5 tw:md:flex-row tw:md:items-end tw:md:justify-between">
                 <div>
@@ -388,11 +404,101 @@ document.addEventListener('DOMContentLoaded', () => {
     // Al enviar: evitar doble envío y avisar que se está procesando
     const form = document.getElementById('formQrp');
     const boton = document.getElementById('btnAnalizar');
-    form?.addEventListener('submit', () => {
+    form?.addEventListener('submit', e => {
+        const textoAlumno = document.getElementById('buscarAlumno');
+        if (textoAlumno?.value.trim() && !document.getElementById('numeroControl').value) {
+            e.preventDefault();
+            textoAlumno.setCustomValidity('Elige al alumno de la lista, o borra el campo.');
+            textoAlumno.reportValidity();
+            textoAlumno.addEventListener('input', () => textoAlumno.setCustomValidity(''), { once: true });
+            return;
+        }
         if (!document.getElementById('archivo_qrp')?.files.length) return;
         boton.disabled = true;
         boton.innerHTML = '<span class="tw:inline-block tw:size-4 tw:animate-spin tw:rounded-full tw:border-2 tw:border-white/40 tw:border-t-white" aria-hidden="true"></span> Analizando…';
     });
+
+    // Buscador del alumno: guarda su matrícula en el campo oculto numero_control
+    (() => {
+        const input = document.getElementById('buscarAlumno');
+        const oculto = document.getElementById('numeroControl');
+        const lista = document.getElementById('listaAlumnos');
+        if (!input) return;
+        const url = @json(route('estado_cuenta.buscar_alumno'));
+        let opciones = [], activa = -1, espera = null, consulta = 0;
+
+        const cerrar = () => { lista.hidden = true; input.setAttribute('aria-expanded', 'false'); activa = -1; };
+        const mensaje = texto => {
+            lista.innerHTML = '';
+            const li = document.createElement('li');
+            li.className = 'tw:px-3 tw:py-2 tw:text-[0.875rem] tw:text-slate-600';
+            li.textContent = texto;
+            lista.append(li);
+            lista.hidden = false;
+        };
+        const marcar = i => {
+            activa = i;
+            [...lista.children].forEach((li, j) => {
+                li.setAttribute('aria-selected', j === i);
+                li.classList.toggle('tw:bg-brand-50', j === i);
+            });
+            lista.children[i]?.scrollIntoView({ block: 'nearest' });
+        };
+        const elegir = a => {
+            oculto.value = a.numeroControl;
+            input.value = [a.nombre, a.numeroControl, a.grupo].filter(Boolean).join(' · ');
+            cerrar();
+        };
+        const pintar = alumnos => {
+            opciones = alumnos;
+            if (!alumnos.length) return mensaje('No se encontró ningún alumno.');
+            lista.innerHTML = '';
+            alumnos.forEach((a, i) => {
+                const li = document.createElement('li');
+                li.setAttribute('role', 'option');
+                li.className = 'tw:cursor-pointer tw:border-b tw:border-slate-100 tw:px-3 tw:py-2 tw:hover:bg-slate-50';
+                const nombre = document.createElement('span');
+                nombre.className = 'tw:block tw:font-semibold tw:text-slate-900';
+                nombre.textContent = a.nombre;
+                const datos = document.createElement('span');
+                datos.className = 'tw:block tw:text-[0.8125rem] tw:text-slate-600';
+                datos.textContent = 'Matrícula ' + a.numeroControl + (a.grupo ? ' · Grupo ' + a.grupo : '');
+                li.append(nombre, datos);
+                li.addEventListener('mousedown', e => { e.preventDefault(); elegir(a); });
+                lista.append(li);
+            });
+            lista.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            marcar(-1);
+        };
+
+        input.addEventListener('input', () => {
+            oculto.value = '';   // si cambia el texto, la elección anterior ya no vale
+            clearTimeout(espera);
+            const q = input.value.trim();
+            if (q.length < 2) { opciones = []; return cerrar(); }
+            espera = setTimeout(async () => {
+                const n = ++consulta;
+                mensaje('Buscando…');
+                try {
+                    const r = await fetch(url + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } });
+                    const d = await r.json();
+                    if (n !== consulta) return;
+                    d.success === false && !d.alumnos?.length ? mensaje(d.message || 'No se pudo buscar.') : pintar(d.alumnos || []);
+                } catch {
+                    if (n === consulta) mensaje('No se pudo buscar. Intenta de nuevo.');
+                }
+            }, 300);
+        });
+        input.addEventListener('keydown', e => {
+            if (lista.hidden || !opciones.length) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); marcar(Math.min(activa + 1, opciones.length - 1)); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); marcar(Math.max(activa - 1, 0)); }
+            else if (e.key === 'Enter' && activa >= 0) { e.preventDefault(); elegir(opciones[activa]); }
+            else if (e.key === 'Escape') cerrar();
+        });
+        input.addEventListener('blur', () => setTimeout(cerrar, 100));
+    })();
 
     const filas = [...document.querySelectorAll('.fila-mov')];
     if (!filas.length) return;
