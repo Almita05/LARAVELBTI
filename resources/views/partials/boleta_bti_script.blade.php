@@ -3,7 +3,7 @@
 
     La boleta se entrega POR PARCIAL con el mismo formato; solo cambian los datos que se llenan:
       - Calificaciones: la tabla completa (1er, 2do, 3er parcial, semestral, extraordinario y final).
-        En la boleta del parcial N se llenan los parciales 1..N; semestral, extraordinario y final solo en la FINAL.
+        En la boleta del parcial N se llenan los parciales 1..N; semestral, extraordinario y final desde el 3er parcial y en la FINAL.
       - Asistencia por parcial, calculada del pase de lista diario dentro de las fechas de cada parcial
         (Horarios > Fechas de Periodos de Evaluación): clases impartidas (días con pase), asistencias (A + R),
         retardos, faltas (F + J) y faltas justificadas, de cada parcial hasta el N.
@@ -46,6 +46,16 @@
     const pctTxt = (a, t) => (t > 0 && a !== null && a !== undefined) ? `${Math.round(a / t * 1000) / 10}%` : '';
     // "31/08/2026" → Date
     const deDMY = s => { if (!s) return null; const [d, m, y] = String(s).split('/'); return (d && m && y) ? new Date(`${y}-${m}-${d}T00:00:00`) : null; };
+
+    // Misma regla que captura_calificaciones. En la boleta del 3er parcial solo se calcula con los
+    // tres parciales completos, para no presentar como final un promedio a medias.
+    function finalCalculada(p1, p2, p3, sem, ext, esFinal) {
+        const parciales = [p1, p2, p3].filter(x => x !== null);
+        if (ext !== null) return Math.min(Math.round(ext), 7);
+        if (!esFinal && parciales.length < 3) return null;
+        if (sem !== null) return Math.round((parciales.reduce((a, b) => a + b, 0) + sem) / (parciales.length + 1));
+        return parciales.length ? Math.round(parciales.reduce((a, b) => a + b, 0) / parciales.length) : null;
+    }
 
     function celdaNota(v, extra = '') {
         if (v === null) return `<td class="n${extra}"></td>`;
@@ -300,14 +310,21 @@
                           <td colspan="6" class="equiv">Acreditada por equivalencia</td></tr>`;
                 return;
             }
+            // Desde el 3er parcial ya hay calificación final: la guardada o, si falta, la misma
+            // regla de la captura (extraordinario con tope 7 > parciales + semestral > parciales).
+            const conFinal = esFinal || n === 3;
             const v = {
                 p1: n >= 1 ? num(m.parcial1) : null,
                 p2: n >= 2 ? num(m.parcial2) : null,
                 p3: n >= 3 ? num(m.parcial3) : null,
-                sem: esFinal ? num(m.semestral) : null,
-                ext: esFinal ? num(m.extraordinario) : null,
-                fin: esFinal ? num(m.calificacion) : null,
+                sem: conFinal ? num(m.semestral) : null,
+                ext: conFinal ? num(m.extraordinario) : null,
+                fin: null,
             };
+            if (conFinal) {
+                v.fin = num(m.calificacion);
+                if (v.fin === null) v.fin = finalCalculada(v.p1, v.p2, v.p3, v.sem, v.ext, esFinal);
+            }
             ['p1', 'p2', 'p3', 'sem', 'fin'].forEach(k => { if (v[k] !== null) cols[k].push(v[k]); });
             filas += `<tr>
                 <td class="no">${i + 1}</td>
