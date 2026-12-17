@@ -862,6 +862,7 @@
                             ['INE_TUTOR', 'INE del tutor', null],
                             ['EQUIVALENCIA', 'Equivalencia', 'Si viene de otra institución'],
                             ['CERTIFICADO_PARCIAL', 'Certificado parcial', 'Si viene de otra institución'],
+                            ['CERTIFICADO_ORIGINAL', 'Certificado original', null],
                             ['FOTOGRAFIAS', 'Fotografías', 'Anota cuántas entregó'],
                         ];
                     @endphp

@@ -47,6 +47,7 @@ class HistorialAlumnoService
         'INE_TUTOR' => 'INE del tutor',
         'EQUIVALENCIA' => 'Equivalencia',
         'CERTIFICADO_PARCIAL' => 'Certificado parcial',
+        'CERTIFICADO_ORIGINAL' => 'Certificado original',
         'FOTOGRAFIAS' => 'Fotografías',
     ];
 
