@@ -40,6 +40,16 @@ class HistorialAlumnoService
         'dia_pago' => 'Día de pago',
     ];
 
+    private const DOCUMENTOS = [
+        'ACTA_NACIMIENTO' => 'Acta de nacimiento',
+        'CURP' => 'CURP',
+        'CERTIFICADO_SECUNDARIA' => 'Certificado de secundaria',
+        'INE_TUTOR' => 'INE del tutor',
+        'EQUIVALENCIA' => 'Equivalencia',
+        'CERTIFICADO_PARCIAL' => 'Certificado parcial',
+        'FOTOGRAFIAS' => 'Fotografías',
+    ];
+
     /** Snapshot del alumno tal como lo devuelve la API (incluye nombres de grupo/generación). */
     public function snapshot($idAlumno): ?array
     {
@@ -72,6 +82,21 @@ class HistorialAlumnoService
             if ($c) $perfil[] = $c;
         }
         if ($perfil) $this->registrar($idAlumno, 'PERFIL', 'Edición de perfil', $perfil);
+
+        // Documentos entregados (null = la API no los pudo leer: no hay con qué comparar)
+        if (is_array($antes['documentos'] ?? null) && is_array($despues['documentos'] ?? null)) {
+            $docs = [];
+            foreach (self::DOCUMENTOS as $tipo => $etiqueta) {
+                $c = $this->cambio(
+                    $etiqueta,
+                    $this->textoDocumento($tipo, $antes['documentos'][$tipo] ?? []),
+                    $this->textoDocumento($tipo, $despues['documentos'][$tipo] ?? []),
+                    'No entregado'
+                );
+                if ($c) $docs[] = $c;
+            }
+            if ($docs) $this->registrar($idAlumno, 'PERFIL', 'Documentos entregados', $docs);
+        }
     }
 
     public function registrar($idAlumno, string $tipo, string $titulo, array $cambios = []): void
@@ -98,6 +123,17 @@ class HistorialAlumnoService
         $res = Http::timeout(8)->get(config('services.api.base_url') . '/alumnos/' . (int) $idAlumno . '/historial');
         $res->throw();
         return $res->json('data') ?? [];
+    }
+
+    private function textoDocumento(string $tipo, array $d): string
+    {
+        $n = (int) ($d['copias'] ?? 0);
+        if ($tipo === 'FOTOGRAFIAS') return $n ? "{$n} " . ($n === 1 ? 'foto' : 'fotos') : '';
+
+        return implode(' y ', array_filter([
+            !empty($d['original']) ? 'Original' : '',
+            $n ? "{$n} " . ($n === 1 ? 'copia' : 'copias') : '',
+        ]));
     }
 
     private function cambio(string $campo, $antes, $despues, string $vacio = '—'): ?array

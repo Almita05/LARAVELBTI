@@ -1848,9 +1848,58 @@ function cargarGruposHistoricos(form) {
 }
 
 // Función central para inicializar el modal dinámico en Crear, Editar o Ver
+// ---- Documentos entregados (original y copias) ----
+function contarDocumentosAlumno() {
+    const filas = [...document.querySelectorAll('#tablaDocumentosAlumno tr[data-documento]')];
+    const conteo = document.getElementById('txtConteoDocumentos');
+    if (!filas.length || !conteo) return;
+    const entregados = filas.filter(f => f.querySelector('.doc-original')?.checked || Number(f.querySelector('.doc-copias').value) > 0).length;
+    conteo.textContent = `${entregados} de ${filas.length}`;
+}
+
+// documentos llega null si el servidor no los pudo leer: se bloquean para no guardarlos vacíos
+function cargarDocumentosAlumno(documentos) {
+    const tabla = document.getElementById('tablaDocumentosAlumno');
+    if (!tabla) return;
+    if (!documentos) {
+        tabla.dataset.noDisponible = '1';
+        tabla.querySelectorAll('input').forEach(i => { i.disabled = true; });
+        document.getElementById('avisoDocumentosNoDisponibles').style.display = 'block';
+        return;
+    }
+    tabla.querySelectorAll('tr[data-documento]').forEach(f => {
+        const d = documentos[f.dataset.documento] || {};
+        const original = f.querySelector('.doc-original');
+        if (original) original.checked = d.original === true;
+        f.querySelector('.doc-copias').value = d.copias || 0;
+    });
+    contarDocumentosAlumno();
+}
+
+// null = no enviar documentos (no se pudieron cargar)
+function leerDocumentosAlumno() {
+    const tabla = document.getElementById('tablaDocumentosAlumno');
+    if (!tabla || tabla.dataset.noDisponible) return null;
+    const documentos = {};
+    tabla.querySelectorAll('tr[data-documento]').forEach(f => {
+        documentos[f.dataset.documento] = {
+            original: f.querySelector('.doc-original')?.checked === true,
+            copias: parseInt(f.querySelector('.doc-copias').value, 10) || 0
+        };
+    });
+    return documentos;
+}
+
+document.addEventListener('input', e => {
+    if (e.target.closest && e.target.closest('#tablaDocumentosAlumno')) contarDocumentosAlumno();
+});
+
 window.initModalAlumnoDinamico = function(al) {
     const form = document.getElementById('formAlumno');
     if (!form) return;
+
+    if (al) cargarDocumentosAlumno(al.documentos);
+    else contarDocumentosAlumno();
 
     if (!al) {
         // Modo Crear: ocultar sección académica hasta elegir CCT
@@ -3169,6 +3218,9 @@ document.addEventListener("DOMContentLoaded", function() {
             materiasPendientes: []
         };
 
+        const documentos = leerDocumentosAlumno();
+        if (documentos) payload.documentos = documentos;
+
         // Recoger materias pendientes si existen
         const nombresMat = e.target.querySelectorAll('input[name="materiasPendientesNombre[]"]');
         const periodosMat = e.target.querySelectorAll('input[name="materiasPendientesPeriodo[]"]');
@@ -3198,8 +3250,8 @@ document.addEventListener("DOMContentLoaded", function() {
             .then(data => {
                 if (data.success) {
                     Swal.fire({
-                        icon: 'success',
-                        title: 'Completado',
+                        icon: data.data?.advertencia ? 'warning' : 'success',
+                        title: data.data?.advertencia ? 'Guardado con aviso' : 'Completado',
                         text: data.message,
                         confirmButtonColor: 'rgb(38, 104, 123)'
                     });

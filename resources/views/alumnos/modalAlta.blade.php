@@ -853,13 +853,78 @@
                         </div>
                     </div>
 
-                    <!-- 6. ATENCIÓN PRESENCIAL / TRAYECTORIAS CRUZADAS -->
+                    <!-- 6. DOCUMENTOS ENTREGADOS (original y copias). Sin atributo name: se envían en payload.documentos -->
+                    @php
+                        $documentosAlumno = [
+                            ['ACTA_NACIMIENTO', 'Acta de nacimiento', null],
+                            ['CURP', 'CURP', null],
+                            ['CERTIFICADO_SECUNDARIA', 'Certificado de secundaria', null],
+                            ['INE_TUTOR', 'INE del tutor', null],
+                            ['EQUIVALENCIA', 'Equivalencia', 'Si viene de otra institución'],
+                            ['CERTIFICADO_PARCIAL', 'Certificado parcial', 'Si viene de otra institución'],
+                            ['FOTOGRAFIAS', 'Fotografías', 'Anota cuántas entregó'],
+                        ];
+                    @endphp
+                    <div class="accordion-item" id="accordionItemDocumentos">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#documentosSection">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <i class="ti ti-files" style="color: #26687B; font-size: 18px;"></i>
+                                    <span>6. Documentos entregados</span>
+                                    <span id="txtConteoDocumentos" class="text-muted fw-normal" style="font-size: 0.82rem;"></span>
+                                </span>
+                            </button>
+                        </h2>
+                        <div id="documentosSection" class="accordion-collapse collapse" data-bs-parent="#accordionAlumno">
+                            <div class="accordion-body">
+                                <div id="avisoDocumentosNoDisponibles" class="alert alert-warning py-2" style="display: none; font-size: 0.85rem; border-radius: 0;">
+                                    No se pudieron cargar los documentos de este alumno, así que aquí no se pueden modificar. El resto de sus datos sí se guarda.
+                                </div>
+                                <div class="table-responsive border" style="border-color: #E2E8F0 !important;">
+                                    <table class="table table-sm align-middle mb-0" id="tablaDocumentosAlumno" style="font-size: 0.88rem;">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th scope="col" class="px-3">Documento</th>
+                                                <th scope="col" class="text-center" style="width: 110px;">Original</th>
+                                                <th scope="col" class="text-center" style="width: 130px;">Copias</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($documentosAlumno as [$tipo, $etiqueta, $nota])
+                                                <tr data-documento="{{ $tipo }}">
+                                                    <th scope="row" class="px-3 fw-normal">
+                                                        {{ $etiqueta }}
+                                                        @if ($nota)
+                                                            <span class="text-muted d-block" style="font-size: 0.78rem;">{{ $nota }}</span>
+                                                        @endif
+                                                    </th>
+                                                    <td class="text-center">
+                                                        @if ($tipo === 'FOTOGRAFIAS')
+                                                            <span class="text-muted" aria-label="No aplica">—</span>
+                                                        @else
+                                                            <input type="checkbox" class="form-check-input doc-original" aria-label="Entregó original: {{ $etiqueta }}">
+                                                        @endif
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <input type="number" class="form-control form-control-premium doc-copias text-center mx-auto" min="0" max="99" step="1" value="0" inputmode="numeric" style="width: 84px;"
+                                                               aria-label="{{ $tipo === 'FOTOGRAFIAS' ? 'Cantidad de fotografías' : 'Número de copias: ' . $etiqueta }}">
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7. ATENCIÓN PRESENCIAL / TRAYECTORIAS CRUZADAS -->
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#trayectoriaCruzadaSection">
                                 <span class="d-inline-flex align-items-center gap-2">
                                     <i class="ti ti-arrows-left-right" style="color: #26687B; font-size: 18px;"></i>
-                                    <span>6. Atención presencial y trayectorias cruzadas</span>
+                                    <span>7. Atención presencial y trayectorias cruzadas</span>
                                 </span>
                             </button>
                         </h2>
@@ -913,7 +978,7 @@
                             <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#resumenSection">
                                 <span class="d-inline-flex align-items-center gap-2">
                                     <i class="ti ti-file-text" style="color: #26687B; font-size: 18px;"></i>
-                                    <span>7. Ficha resumen de inscripción y situación escolar</span>
+                                    <span>8. Ficha resumen de inscripción y situación escolar</span>
                                 </span>
                             </button>
                         </h2>
@@ -1036,13 +1101,13 @@
                         </div>
                     </div>
 
-                    <!-- 8. CURSOS EXTRA Y OBSERVACIONES -->
+                    <!-- 9. CURSOS EXTRA Y OBSERVACIONES -->
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cursosExtra">
                                 <span class="d-inline-flex align-items-center gap-2">
                                     <i class="ti ti-certificate" style="color: #26687B; font-size: 18px;"></i>
-                                    <span>8. Cursos extracurriculares y observaciones</span>
+                                    <span>9. Cursos extracurriculares y observaciones</span>
                                 </span>
                             </button>
                         </h2>

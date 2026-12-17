@@ -219,7 +219,11 @@ public function update(Request $request, $id)
     $response = Http::withHeaders([
         'Accept' => 'application/json',
         'Content-Type' => 'application/json'
-    ])->put($url, [
+    ])->put($url, array_merge(is_array($request->documentos) ? [
+        // Solo si el modal los mandó; si no, la API conserva los que ya tiene
+        "documentos" => $request->documentos,
+        "updateBy" => session('nombre') ?: session('usuario') ?: null,
+    ] : [], [
         "nombre" => $request->nombre,
         "apPaterno" => $request->apPaterno,
         "apMaterno" => $request->apMaterno ?: null,
@@ -251,7 +255,7 @@ public function update(Request $request, $id)
         "estado_pago_equivalencia" => $request->estadoPagoEquivalencia ?: 'PENDIENTE',
         "modalidad_estudio" => $request->modalidad_estudio ?: null,
         "dia_pago" => $request->dia_pago ?: null
-    ]);
+    ]));
 
     if ($response->failed()) {
         return response()->json([
@@ -273,7 +277,7 @@ public function update(Request $request, $id)
 
     return response()->json([
         'success' => true,
-        'message' => 'Alumno actualizado correctamente',
+        'message' => $resData['mensaje'] ?? 'Alumno actualizado correctamente',
         'data' => $resData
     ]);
 }
