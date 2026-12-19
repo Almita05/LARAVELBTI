@@ -155,6 +155,26 @@ class GrupoController extends Controller
         }
     }
 
+    /** Lo que capturó el docente en un periodo (conceptos, puntajes y observaciones). Solo consulta. */
+    public function getDetallePeriodo(Request $request, $id_grupo, $id_materia)
+    {
+        try {
+            $response = Http::timeout(30)->get(
+                config('services.api.base_url') . "/grupos/{$id_grupo}/calificaciones-materia/{$id_materia}/detalle-periodo",
+                ['periodo' => (string) $request->query('periodo')]
+            );
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'No hay conexión con el servicio de calificaciones.'], 502);
+        }
+        if ($response->failed()) {
+            return response()->json(
+                ['error' => $response->json('error') ?: 'No se pudo consultar el detalle del periodo.'],
+                $response->status()
+            );
+        }
+        return response()->json($response->json());
+    }
+
     public function saveCalificacionesGrupoMateria(Request $request, $id_grupo, $id_materia)
     {
         $payload = $request->all();

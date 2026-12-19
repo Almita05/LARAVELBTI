@@ -161,6 +161,16 @@
 .crit-calif-previa { font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #334155; }
 .crit-calif-previa.reprobado { color: #DC2626; }
 .crit-sobre100 { display: block; font-size: 0.6875rem; color: #64748B; font-variant-numeric: tabular-nums; }
+/* Administración: consulta de lo capturado en cada periodo */
+.vista-periodos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vista-periodos .vp-titulo { margin-right: 6px; font-size: 0.75rem; font-weight: 600; color: #64748B; }
+.vp-btn { height: 32px; padding: 0 12px; border: 1px solid #E2E8F0; background: #FFFFFF; color: #475569; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.vp-btn:hover { border-color: #26687B; color: #26687B; }
+.vp-btn:focus-visible { outline: 2px solid #26687B; outline-offset: 2px; }
+.vp-btn[aria-pressed="true"] { background: #26687B; border-color: #26687B; color: #FFFFFF; }
+.vp-aviso { margin: 0 0 10px; padding: 8px 10px; font-size: 0.8125rem; color: #1D5261; background: #EFF6F7; border: 1px solid #C9DDE2; }
+.vp-ajuste { display: block; font-size: 0.6875rem; font-weight: 600; color: #B45309; }
+.vp-obs { white-space: normal; overflow-wrap: anywhere; min-width: 200px; }
 .inp-crit.is-invalid { border-color: #DC2626 !important; background: #FEF2F2; }
 </style>
 
@@ -344,8 +354,14 @@
                     {{-- BTI: conceptos de evaluación del parcial (el JS alterna su display) --}}
                     <div id="panelCriterios" class="tw:mt-4" style="display: none;"></div>
 
+                    {{-- Administración: elegir qué periodo consultar (el docente no lo ve) --}}
+                    @if(session('rol') !== 'DOCENTE')
+                    <div id="selectorVistaPeriodo" class="vista-periodos tw:mt-4" role="group" aria-label="Periodo a consultar"></div>
+                    <div id="vistaDetallePeriodo" class="tw:mt-4" style="display: none;" aria-live="polite"></div>
+                    @endif
+
                     {{-- Tabla --}}
-                    <div class="tw:mt-4 tw:overflow-hidden tw:border tw:border-slate-200 tw:bg-white tw:shadow-xs">
+                    <div id="vistaCapturaGeneral"><div class="tw:mt-4 tw:overflow-hidden tw:border tw:border-slate-200 tw:bg-white tw:shadow-xs">
                         <div class="tw:max-h-[56vh] tw:overflow-auto">
                             <table class="table-calif-oficial">
                                 <thead id="theadCalificacionesOficial"></thead>
@@ -354,7 +370,7 @@
                             </table>
                         </div>
                     </div>
-                    <p id="notaTablaCaptura" class="tw:m-0 tw:mt-2 tw:text-[0.6875rem] tw:text-slate-400">Calificaciones enteras de 0 a 10, presiona <kbd class=" tw:border tw:border-slate-200 tw:bg-white tw:px-1 tw:font-mono tw:text-[0.6875rem] tw:font-semibold tw:text-slate-700 tw:shadow-none">E</kbd> en una celda para marcar equivalencia, las calificaciones menores a 6 se muestran en rojo.</p>
+                    <p id="notaTablaCaptura" class="tw:m-0 tw:mt-2 tw:text-[0.6875rem] tw:text-slate-400">Calificaciones enteras de 0 a 10, presiona <kbd class=" tw:border tw:border-slate-200 tw:bg-white tw:px-1 tw:font-mono tw:text-[0.6875rem] tw:font-semibold tw:text-slate-700 tw:shadow-none">E</kbd> en una celda para marcar equivalencia, las calificaciones menores a 6 se muestran en rojo.</p></div>
                 </div>
             </div>
 
@@ -815,6 +831,7 @@ function abrirCapturaGrupoMateria(idGrupo, idMateria = null) {
     }
 
     const yaAbierto = modalEl.classList.contains('show');
+    prepararVistaPeriodo(yaAbierto);
 
     if (!yaAbierto) {
         // Limpiar backdrops residuales antes de abrir
@@ -858,10 +875,12 @@ function abrirCapturaGrupoMateria(idGrupo, idMateria = null) {
                 datosGrupoMateriaActual = res.data;
                 try {
                     renderDatosControlOficial(res.data);
+                    aplicarVistaPeriodo();
                 } catch (renderErr) {
                     console.error('Error renderizando datos del grupo/materia:', renderErr);
                 }
             } else {
+                errorVistaPeriodo('No se pudieron cargar los datos de la asignatura.');
                 Swal.fire({
                     icon: 'error',
                     title: 'Error',
@@ -872,6 +891,7 @@ function abrirCapturaGrupoMateria(idGrupo, idMateria = null) {
         })
         .catch(err => {
             console.error('Error de red/servidor al obtener grupo:', err);
+            errorVistaPeriodo('No se pudieron cargar los datos de la asignatura.');
             Swal.fire({
                 icon: 'error',
                 title: 'Error',
@@ -883,6 +903,140 @@ function abrirCapturaGrupoMateria(idGrupo, idMateria = null) {
             if (loading) loading.style.display = 'none';
             if (content) content.style.display = 'block';
         });
+}
+
+// ==========================================
+// ADMINISTRACIÓN: CONSULTA DE LO CAPTURADO EN CADA PERIODO (solo lectura)
+// Se pinta en su propia tabla: la de captura solo se oculta, así no se pierde lo que se esté editando.
+// ==========================================
+let vistaPeriodoActual = '';      // '' = captura general
+let consultaVistaPeriodo = 0;     // descarta respuestas de una selección anterior
+
+function periodosConsulta() {
+    const cct = parseInt(datosGrupoMateriaActual?.grupo?.id_centroTrabajo);
+    return cct === 3
+        ? [['p1', 'Calificación final'], ['extraordinario', 'Extraordinario']]
+        : [['p1', '1er parcial'], ['p2', '2do parcial'], ['p3', '3er parcial'], ['semestral', 'Semestral'], ['extraordinario', 'Extraordinario']];
+}
+
+// Al abrir un grupo se empieza en la captura general; al cambiar de asignatura se conserva el periodo elegido
+function prepararVistaPeriodo(yaAbierto) {
+    const cont = document.getElementById('vistaDetallePeriodo');
+    if (!cont) return;
+    consultaVistaPeriodo++;
+    if (!yaAbierto) vistaPeriodoActual = '';
+    if (vistaPeriodoActual) cont.innerHTML = '<p class="vp-aviso">Cargando…</p>';
+}
+
+function errorVistaPeriodo(mensaje) {
+    const cont = document.getElementById('vistaDetallePeriodo');
+    if (cont && vistaPeriodoActual) cont.innerHTML = `<p class="vp-aviso">${escHtml(mensaje)}</p>`;
+}
+
+function elegirVistaPeriodo(clave) {
+    vistaPeriodoActual = clave;
+    aplicarVistaPeriodo();
+}
+
+function aplicarVistaPeriodo() {
+    const selector = document.getElementById('selectorVistaPeriodo');
+    const cont = document.getElementById('vistaDetallePeriodo');
+    if (!selector || !cont || !datosGrupoMateriaActual) return;   // el docente no tiene esta consulta
+    const consulta = ++consultaVistaPeriodo;
+    const periodos = periodosConsulta();
+    if (!periodos.some(([k]) => k === vistaPeriodoActual)) vistaPeriodoActual = '';
+
+    selector.innerHTML = '<span class="vp-titulo">Ver</span>' + [['', 'Captura general'], ...periodos].map(([k, n]) =>
+        `<button type="button" class="vp-btn" data-periodo="${k}" aria-pressed="${k === vistaPeriodoActual}" onclick="elegirVistaPeriodo('${k}')">${n}</button>`).join('');
+
+    const general = vistaPeriodoActual === '';
+    document.getElementById('vistaCapturaGeneral').style.display = general ? '' : 'none';
+    cont.style.display = general ? 'none' : 'block';
+    // En la consulta no se guarda nada
+    document.getElementById('wrapGuardarCalifs').style.display = general && datosGrupoMateriaActual.solo_lectura !== true ? '' : 'none';
+    if (general) {
+        cont.innerHTML = '';
+        recalcularEstadisticasMateria();
+        return;
+    }
+
+    const idMateria = datosGrupoMateriaActual.idMateriaSeleccionada;
+    if (!idMateria) return errorVistaPeriodo('No hay asignatura seleccionada.');
+    cont.innerHTML = '<p class="vp-aviso">Cargando…</p>';
+    fetch(`/grupos/${grupoCapturaActualId}/calificaciones-materia/${idMateria}/detalle-periodo?periodo=${vistaPeriodoActual}`, { headers: { 'Accept': 'application/json' } })
+        .then(async r => ({ ok: r.ok, res: await r.json().catch(() => ({})) }))
+        .then(({ ok, res }) => {
+            if (consulta !== consultaVistaPeriodo) return;
+            if (!ok || !res.data) return errorVistaPeriodo(res.error || 'No se pudo consultar el detalle del periodo.');
+            pintarDetallePeriodo(res.data, periodos.find(([k]) => k === vistaPeriodoActual)[1]);
+        })
+        .catch(() => { if (consulta === consultaVistaPeriodo) errorVistaPeriodo('Error de conexión al consultar el detalle del periodo.'); });
+}
+
+function pintarDetallePeriodo(d, nombre) {
+    const conceptos = d.conceptos || [];
+    const alumnos = d.alumnos || [];
+    const pesos = conceptos.map(c => Number(c.porcentaje));
+    const num = v => Math.round(Number(v) * 100) / 100;
+    const prom = vs => vs.length ? (vs.reduce((s, v) => s + v, 0) / vs.length).toFixed(1) : '–';
+    const normales = alumnos.filter(a => !a.es_equivalencia);
+    const califs = normales.filter(a => a.calificacion !== null).map(a => Number(a.calificacion));
+
+    let aviso = '';
+    if (!conceptos.length) {
+        if (['semestral', 'extraordinario'].includes(d.periodo)) aviso = 'Este periodo se captura directo: no lleva ponderaciones.';
+        else aviso = califs.length
+            ? 'Este periodo no tiene ponderaciones guardadas: la calificación se capturó directo.'
+            : 'El docente todavía no guarda ponderaciones en este periodo.';
+    } else if (!califs.length) {
+        aviso = 'El docente ya guardó las ponderaciones, pero todavía no envía calificaciones.';
+    }
+
+    const filas = alumnos.map((a, i) => {
+        const equiv = '<span class="chip-equiv">EQUIV.</span>';
+        const puntajes = conceptos.map((_, j) => (a.puntajes || [])[j] ?? null);
+        const suma = conceptos.length ? calcularParcialCriterios(puntajes, pesos) : null;
+        const cal = a.calificacion;
+        const celdaCal = a.es_equivalencia ? equiv : `
+            <span class="crit-calif ${cal !== null && cal < 6 ? 'reprobado' : ''}">${cal === null ? '–' : num(cal)}</span>
+            ${suma ? `<span class="crit-sobre100">${num(suma.sobre100)} / 100</span>` : ''}
+            ${suma && cal !== null && suma.calif !== Number(cal) ? `<span class="vp-ajuste">La suma da ${suma.calif}</span>` : ''}`;
+        return `<tr>
+            <td class="text-center fw-bold">${i + 1}</td>
+            <td class="fw-semibold">${escHtml(a.apPaterno)}</td>
+            <td class="fw-semibold">${escHtml(a.apMaterno)}</td>
+            <td class="fw-bold text-dark">${escHtml(a.nombre)}</td>
+            ${puntajes.map(p => `<td class="text-center">${a.es_equivalencia ? equiv : (p === null ? '–' : num(p))}</td>`).join('')}
+            <td style="background-color: #EFF6F7; text-align: center;">${celdaCal}</td>
+            <td class="vp-obs">${escHtml(a.observaciones) || '–'}</td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('vistaDetallePeriodo').innerHTML = `
+        ${aviso ? `<p class="vp-aviso">${aviso}</p>` : ''}
+        <div style="border: 1px solid #E2E8F0; background: #FFFFFF; max-height: 56vh; overflow: auto;">
+            <table class="table-calif-oficial">
+                <thead><tr>
+                    <th style="width: 44px;">#</th><th>Ap. paterno</th><th>Ap. materno</th><th>Nombre(s)</th>
+                    ${conceptos.map(c => `<th style="width: 110px; white-space: normal;">${thCriterio(c)}</th>`).join('')}
+                    <th style="width: 130px; background: #EFF6F7; color: #26687B;">${escHtml(nombre)}</th>
+                    <th style="text-align: left;">Observaciones</th>
+                </tr></thead>
+                <tbody>${filas || `<tr><td colspan="${conceptos.length + 6}" class="text-center py-4 text-muted">No hay alumnos inscritos en este grupo.</td></tr>`}</tbody>
+                ${califs.length ? `<tfoot><tr>
+                    <td colspan="4" style="text-align: right;">Promedio del grupo</td>
+                    ${conceptos.map((_, j) => `<td class="text-center">${prom(normales.map(a => (a.puntajes || [])[j] ?? null).filter(v => v !== null).map(Number))}</td>`).join('')}
+                    <td class="text-center">${prom(califs)}</td><td></td>
+                </tr></tfoot>` : ''}
+            </table>
+        </div>
+        <p class="tw:m-0 tw:mt-2 tw:text-[0.6875rem] tw:text-slate-400">Solo consulta. Para corregir una calificación usa «Captura general».</p>`;
+
+    document.getElementById('statTotalAlumnos').textContent = alumnos.length;
+    document.getElementById('statAprobados').textContent = califs.filter(v => v >= 6).length;
+    document.getElementById('statReprobados').textContent = califs.filter(v => v < 6).length;
+    document.getElementById('statEquivalencias').textContent = alumnos.length - normales.length;
+    document.getElementById('statPromedioMateria').textContent = `Promedio ${califs.length ? prom(califs) : '0.0'}`;
 }
 
 function cambiarMateriaSeleccionada(idMateria) {

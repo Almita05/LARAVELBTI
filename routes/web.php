@@ -335,6 +335,9 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::get('/captura-calificaciones/estado-grupos', [GrupoController::class, 'estadoCapturaGrupos']);
         Route::get('/grupos/{id_grupo}/calificaciones-materia', [GrupoController::class, 'getCalificacionesGrupoMateria']);
         Route::post('/grupos/{id_grupo}/calificaciones-materia/{id_materia}', [GrupoController::class, 'saveCalificacionesGrupoMateria']);
+        // Conceptos, puntajes y observaciones de un periodo (solo consulta, para la administración)
+        Route::get('/grupos/{id_grupo}/calificaciones-materia/{id_materia}/detalle-periodo', [GrupoController::class, 'getDetallePeriodo'])
+            ->whereNumber(['id_grupo', 'id_materia'])->middleware('sin.docente');
         Route::get('/grupos/{id_grupo}/asistencias-semestre', [GrupoController::class, 'getAsistenciasSemestre']);
         Route::post('/grupos/{id_grupo}/asistencias-semestre', [GrupoController::class, 'saveAsistenciasSemestre']);
     });
