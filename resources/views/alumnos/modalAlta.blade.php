@@ -497,6 +497,7 @@
                                             <option value="PENDIENTE">PENDIENTE</option>
                                             <option value="INACTIVO">INACTIVO</option>
                                             <option value="BAJA_TEMPORAL">BAJA TEMPORAL</option>
+                                            <option value="BAJA_DEFINITIVA">BAJA</option>
                                             <option value="CERTIFICADO">CERTIFICADO</option>
                                             <option value="REINSCRIPCION">REINSCRIPCIÓN</option>
                                         </select>

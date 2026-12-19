@@ -549,7 +549,8 @@
                             <option value="ACTIVO">ACTIVO</option>
                             <option value="INACTIVO">INACTIVO</option>
                             <option value="CERTIFICADO">CERTIFICADO</option>
-                            <option value="BAJA">BAJA</option>
+                            <option value="BAJA_TEMPORAL">BAJA TEMPORAL</option>
+                            <option value="BAJA_DEFINITIVA">BAJA</option>
                         </select>
                     </div>
                     <!-- Modalidad -->
@@ -2290,8 +2291,10 @@ function getStatusBadge(status) {
         case 'INACTIVO':
             return '<span class="badge-soft-tipo badge-tipo-inactivo">INACTIVO</span>';
         case 'BAJA':
-        case 'BAJA_TEMPORAL':
+        case 'BAJA_DEFINITIVA':
             return '<span class="badge-soft-tipo badge-tipo-baja">BAJA</span>';
+        case 'BAJA_TEMPORAL':
+            return '<span class="badge-soft-tipo badge-tipo-baja">BAJA TEMPORAL</span>';
         case 'REINSCRIPCION':
             return '<span class="badge-soft-tipo badge-tipo-reinscripcion">REINSCRIPCIÓN</span>';
         default:

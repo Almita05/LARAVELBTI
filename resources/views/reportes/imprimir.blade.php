@@ -2224,8 +2224,8 @@
 
                 const badgeStatus = document.getElementById('lbl-kardex-status');
                 if (badgeStatus) {
-                    badgeStatus.innerText = al.statusAlumno || 'ACTIVO';
-                    if ((al.statusAlumno || '').toUpperCase() === 'INACTIVO' || (al.statusAlumno || '').toUpperCase() === 'BAJA') {
+                    badgeStatus.innerText = (al.statusAlumno || 'ACTIVO').replace('BAJA_DEFINITIVA', 'BAJA').replace('_', ' ');
+                    if (['INACTIVO', 'BAJA', 'BAJA_TEMPORAL', 'BAJA_DEFINITIVA'].includes((al.statusAlumno || '').toUpperCase())) {
                         badgeStatus.className = 'tw:inline-flex tw:items-center tw:bg-danger-100 tw:px-2.5 tw:py-0.5 tw:text-[0.6875rem] tw:font-semibold tw:text-danger-600';
                     } else {
                         badgeStatus.className = 'tw:inline-flex tw:items-center tw:bg-success-100 tw:px-2.5 tw:py-0.5 tw:text-[0.6875rem] tw:font-semibold tw:text-success-700';

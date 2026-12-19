@@ -71,7 +71,9 @@ class HistorialAlumnoService
         $grupo = $this->cambio('Grupo', $antes['nombreGrupoTexto'] ?? null, $despues['nombreGrupoTexto'] ?? null, 'Sin grupo');
         if ($grupo) $this->registrar($idAlumno, 'GRUPO', 'Cambio de grupo', [$grupo]);
 
-        $estatus = $this->cambio('Estatus', $antes['statusAlumno'] ?? null, $despues['statusAlumno'] ?? null);
+        // En pantalla, BAJA_DEFINITIVA se llama «BAJA»
+        $texto = fn ($s) => str_replace(['BAJA_DEFINITIVA', 'BAJA_TEMPORAL'], ['BAJA', 'BAJA TEMPORAL'], (string) $s);
+        $estatus = $this->cambio('Estatus', $texto($antes['statusAlumno'] ?? null), $texto($despues['statusAlumno'] ?? null));
         if ($estatus) $this->registrar($idAlumno, 'ESTATUS', 'Cambio de estatus', [$estatus]);
 
         $modalidad = $this->cambio('Modalidad', $antes['modalidad_estudio'] ?? null, $despues['modalidad_estudio'] ?? null);
