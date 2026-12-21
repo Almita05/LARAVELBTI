@@ -78,4 +78,36 @@
             </figure>
         </div>
     </div>
+
+    {{-- Histórico: un renglón por cada vez que se generó un certificado --}}
+    <section class="tw:mt-8 tw:border-t tw:border-slate-200 tw:pt-6" aria-labelledby="certInfHistTitulo">
+        <div class="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+            <h3 id="certInfHistTitulo" class="{{ $sectionTitle }} tw:mb-0"><i data-lucide="history" class="tw:size-3.5"></i> Certificados emitidos</h3>
+            <div class="tw:relative tw:w-full tw:sm:w-64">
+                <i data-lucide="search" class="{{ $fieldIcon }} tw:size-4"></i>
+                <input type="search" id="certInfHistBuscar" class="{{ $inputSm }} tw:pl-9" placeholder="Folio, alumno o matrícula…" aria-label="Buscar certificados emitidos"
+                       oninput="cargarHistorialCertInf(0)">
+            </div>
+        </div>
+        <div class="tw:overflow-x-auto tw:border tw:border-slate-200">
+            <table class="tw:w-full tw:border-collapse tw:text-left">
+                <thead class="tw:bg-slate-50">
+                    <tr class="tw:border-b tw:border-slate-200">
+                        @foreach (['Folio', 'Alumno', 'Curso', 'Expedición', 'Emitido'] as $th)
+                        <th class="tw:px-4 tw:py-2.5 tw:text-[0.6875rem] tw:font-semibold tw:uppercase tw:tracking-[0.06em] tw:text-slate-500">{{ $th }}</th>
+                        @endforeach
+                        <th class="tw:px-4 tw:py-2.5"><span class="tw:sr-only">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody id="certInfHistTabla" class="tw:divide-y tw:divide-slate-100"></tbody>
+            </table>
+        </div>
+        <div class="tw:mt-3 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+            <p id="certInfHistResumen" class="tw:m-0 tw:text-[0.8125rem] tw:text-slate-600" aria-live="polite"></p>
+            <div id="certInfHistPaginas" style="display: flex; gap: 8px;">
+                <button type="button" id="certInfHistAnt" class="{{ $btnSecondary }}" onclick="paginarHistorialCertInf(-1)">Anteriores</button>
+                <button type="button" id="certInfHistSig" class="{{ $btnSecondary }}" onclick="paginarHistorialCertInf(1)">Siguientes</button>
+            </div>
+        </div>
+    </section>
 </div>

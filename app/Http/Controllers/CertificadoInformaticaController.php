@@ -13,8 +13,8 @@ use Illuminate\Validation\Rule;
 /**
  * Certificado de la carrera de Informática (formato DGCFT de la SEP).
  * El nombre sale del expediente; matrícula, calificaciones, fechas y registro se capturan en el
- * módulo de impresión. Los datos del certificado no se guardan; solo la lista de materias de cada curso
- * y el folio asignado a cada alumno y curso.
+ * módulo de impresión. Cada certificado generado se registra en el histórico (tabla tb_certificados_inf del backend);
+ * aquí se guardan la lista de materias de cada curso y el folio asignado a cada alumno y curso.
  */
 class CertificadoInformaticaController extends Controller
 {
@@ -140,34 +140,140 @@ class CertificadoInformaticaController extends Controller
             return $this->error($request, 'No se pudo obtener el folio del certificado.', 500);
         }
 
-        $pdf = Pdf::loadView('certificados.pdf_informatica', [
-            'plantel'     => config('plantel.inf'),
+        $datos = [
             'nombre'      => $nombre,
             'carrera'     => config('plantel.inf.cursos.' . $request->input('curso') . '.carrera'),
             'matricula'   => $matricula,
             'asignaturas' => $asignaturas->map(fn ($a) => [
-                'nombre' => mb_strtoupper(trim($a['nombre']), 'UTF-8'),
-                'calif'  => $a['calificacion'] ?? '',
-                'letra'  => ($a['calificacion'] ?? '') !== '' ? ucfirst(self::NUMEROS[(int) $a['calificacion']]) : '',
-            ]),
-            'promedio'    => $completas ? (int) round($califs->avg()) : '',
+                'nombre'       => mb_strtoupper(trim($a['nombre']), 'UTF-8'),
+                'calificacion' => ($a['calificacion'] ?? '') === '' ? null : (int) $a['calificacion'],
+            ])->all(),
+            'promedio'    => $completas ? (int) round($califs->avg()) : null,
+            'total'       => $total,
             'inicio'      => $inicio,
             'fin'         => $fin,
             'expedicion'  => $expedicion,
-            'amparadas'   => $this->cantidad($asignaturas->count()),
-            'singular'    => $asignaturas->count() === 1,
-            'total'       => $this->cantidad($total),
             'libro'       => trim((string) $request->input('libro')),
             'folio'       => $folio,
             // Con datos pendientes sale marcado para que no se use como definitivo
             'borrador'    => $borrador,
-        ])->setPaper('letter', 'portrait');
+        ];
 
-        $archivo = 'certificado_informatica_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', $matricula ?: (string) $request->input('id_alumno')) . '.pdf';
-        return $pdf->stream($archivo)->withHeaders([
+        // Cada emisión queda en el histórico; si no se puede registrar, no se entrega el certificado
+        if ($generar) {
+            $error = $this->registrar($request, $datos);
+            if ($error) return $this->error($request, $error, 503);
+        }
+
+        return $this->renderPdf($datos)->withHeaders([
             'X-Folio'          => $folio,
             'X-Folio-Asignado' => $asignado ? '1' : '0',
         ]);
+    }
+
+    /** Histórico de certificados emitidos (búsqueda por folio, nombre o matrícula). */
+    public function historial(Request $request)
+    {
+        try {
+            $res = Http::timeout(10)->get(config('services.api.base_url') . '/certificados-inf', [
+                'search' => mb_substr(trim((string) $request->query('search')), 0, 80),
+                'limit'  => 15,
+                'offset' => max(0, (int) $request->query('offset')),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => 'No se pudo consultar el histórico.'], 503);
+        }
+        if (!$res->successful()) {
+            return response()->json(['success' => false, 'message' => $res->json('message') ?: 'No se pudo consultar el histórico.'], $res->status() ?: 503);
+        }
+        $cursos = config('plantel.inf.cursos');
+        $data = collect($res->json('data') ?: [])->map(fn ($c) => $c + ['cursoNombre' => $cursos[$c['curso']]['nombre'] ?? $c['curso']]);
+        return response()->json(['success' => true, 'data' => $data, 'total' => (int) $res->json('total')]);
+    }
+
+    /** Vuelve a mostrar un certificado del histórico, con los datos con que se emitió. */
+    public function pdfHistorial(Request $request, int $id)
+    {
+        try {
+            $res = Http::timeout(10)->get(config('services.api.base_url') . '/certificados-inf/' . $id);
+        } catch (\Throwable $e) {
+            return $this->error($request, 'No se pudo consultar el histórico.', 503);
+        }
+        $c = $res->successful() ? $res->json('data') : null;
+        if (!$c) {
+            return $this->error($request, $res->json('message') ?: 'No se encontró el certificado.', $res->status() === 404 ? 404 : 503);
+        }
+        $fecha = fn ($f) => $f ? Carbon::parse($f)->locale('es') : null;
+        return $this->renderPdf([
+            'nombre'      => $c['nombreAlumno'],
+            'carrera'     => $c['carrera'],
+            'matricula'   => $c['matricula'],
+            'asignaturas' => $c['asignaturas'],
+            'promedio'    => $c['promedio'],
+            'total'       => (int) $c['totalAsignaturas'],
+            'inicio'      => $fecha($c['fechaInicio']),
+            'fin'         => $fecha($c['fechaFin']),
+            'expedicion'  => $fecha($c['fechaExpedicion']),
+            'libro'       => (string) ($c['libro'] ?? ''),
+            'folio'       => $c['folio'],
+            'borrador'    => false,
+        ]);
+    }
+
+    private function registrar(Request $request, array $d): ?string
+    {
+        try {
+            $res = Http::timeout(10)->post(config('services.api.base_url') . '/certificados-inf', [
+                'folio'             => $d['folio'],
+                'id_alumno'         => (int) $request->input('id_alumno'),
+                'curso'             => $request->input('curso'),
+                'carrera'           => $d['carrera'],
+                'nombre_alumno'     => $d['nombre'],
+                'matricula'         => $d['matricula'],
+                'asignaturas'       => $d['asignaturas'],
+                'total_asignaturas' => $d['total'],
+                'promedio'          => $d['promedio'],
+                'fecha_inicio'      => $d['inicio']->toDateString(),
+                'fecha_fin'         => $d['fin']->toDateString(),
+                'fecha_expedicion'  => $d['expedicion']->toDateString(),
+                'libro'             => $d['libro'],
+                'emitido_por'       => session('nombre') ?: session('usuario'),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+            return 'No se pudo registrar el certificado en el histórico; no se generó. Intenta de nuevo.';
+        }
+        return $res->successful() ? null
+            : ($res->json('message') ?: 'No se pudo registrar el certificado en el histórico; no se generó.');
+    }
+
+    private function renderPdf(array $d)
+    {
+        $asignaturas = collect($d['asignaturas']);
+        $pdf = Pdf::loadView('certificados.pdf_informatica', [
+            'plantel'     => config('plantel.inf'),
+            'nombre'      => $d['nombre'],
+            'carrera'     => $d['carrera'],
+            'matricula'   => $d['matricula'],
+            'asignaturas' => $asignaturas->map(fn ($a) => [
+                'nombre' => $a['nombre'],
+                'calif'  => $a['calificacion'] ?? '',
+                'letra'  => isset($a['calificacion']) ? ucfirst(self::NUMEROS[(int) $a['calificacion']]) : '',
+            ]),
+            'promedio'    => $d['promedio'] ?? '',
+            'inicio'      => $d['inicio'],
+            'fin'         => $d['fin'],
+            'expedicion'  => $d['expedicion'],
+            'amparadas'   => $this->cantidad($asignaturas->count()),
+            'singular'    => $asignaturas->count() === 1,
+            'total'       => $this->cantidad($d['total']),
+            'libro'       => $d['libro'],
+            'folio'       => $d['folio'],
+            'borrador'    => $d['borrador'],
+        ])->setPaper('letter', 'portrait');
+
+        $archivo = 'certificado_informatica_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', $d['folio'] ?: $d['matricula']) . '.pdf';
+        return $pdf->stream($archivo);
     }
 
     /**

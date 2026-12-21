@@ -199,6 +199,62 @@
         f.submit();
         f.remove();
         programarPreviewCertInf(2500);   // la vista previa ya muestra el folio asignado
+        setTimeout(() => cargarHistorialCertInf(0), 3000);   // y el histórico, la nueva emisión
     };
+
+    // ---- Histórico de certificados emitidos ----
+    const URL_HIST = @json(route('reportes.certificado_inf_historial', [], false));
+    const POR_PAGINA = 15;
+    let histOffset = 0, histTotal = 0, histTimer = null, histConsulta = 0;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fechaCorta = f => f ? new Date(f.replace(' ', 'T') + (f.length === 10 ? 'T00:00' : ''))
+        .toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+    function filaHistorial(c) {
+        const reimp = c.emision > 1 ? `<span class="tw:ml-1 tw:text-[0.75rem] tw:font-normal tw:text-slate-500">(reimpresión ${c.emision - 1})</span>` : '';
+        return `<tr class="tw:transition-colors tw:hover:bg-slate-50">
+            <td class="tw:px-4 tw:py-2.5 tw:whitespace-nowrap tw:font-mono tw:text-[0.8125rem] tw:font-semibold tw:text-slate-900">${esc(c.folio)}${reimp}</td>
+            <td class="tw:px-4 tw:py-2.5 tw:text-[0.8125rem] tw:text-slate-800">${esc(c.nombreAlumno)}<div class="tw:text-[0.75rem] tw:text-slate-500">${esc(c.matricula)}</div></td>
+            <td class="tw:px-4 tw:py-2.5 tw:text-[0.8125rem] tw:text-slate-700">${esc(c.cursoNombre)}</td>
+            <td class="tw:px-4 tw:py-2.5 tw:whitespace-nowrap tw:text-[0.8125rem] tw:text-slate-600">${fechaCorta(c.fechaExpedicion)}</td>
+            <td class="tw:px-4 tw:py-2.5 tw:text-[0.8125rem] tw:text-slate-600"><span class="tw:whitespace-nowrap">${fechaCorta(c.emitidoAt)} ${esc((c.emitidoAt || '').slice(11, 16))}</span><div class="tw:text-[0.75rem] tw:text-slate-500">${esc(c.emitidoPor || '')}</div></td>
+            <td class="tw:px-4 tw:py-2.5 tw:text-right"><a href="${URL_HIST}/${encodeURIComponent(c.id)}/pdf" target="_blank" rel="noopener" class="tw:whitespace-nowrap tw:text-[0.8125rem] tw:font-semibold tw:text-brand-700 tw:hover:underline">Ver PDF</a></td>
+        </tr>`;
+    }
+
+    function mensajeHistorial(texto) {
+        el('certInfHistTabla').innerHTML = `<tr><td colspan="6" class="tw:px-4 tw:py-8 tw:text-center tw:text-[0.8125rem] tw:text-slate-500">${esc(texto)}</td></tr>`;
+    }
+
+    window.cargarHistorialCertInf = (offset = 0, inmediato = false) => {
+        clearTimeout(histTimer);
+        histTimer = setTimeout(async () => {
+            const n = ++histConsulta;
+            histOffset = offset;
+            const q = new URLSearchParams({ search: valor('certInfHistBuscar'), offset });
+            if (!el('certInfHistTabla').children.length) mensajeHistorial('Cargando…');
+            try {
+                const r = await fetch(`${URL_HIST}?${q}`, { headers: { Accept: 'application/json' } });
+                const j = await r.json().catch(() => ({}));
+                if (n !== histConsulta) return;
+                if (!r.ok) throw new Error(r.status === 419 || r.status === 401 ? 'La sesión expiró. Recarga la página.' : (j.message || 'No se pudo cargar el histórico.'));
+                histTotal = j.total || 0;
+                if (j.data.length) el('certInfHistTabla').innerHTML = j.data.map(filaHistorial).join('');
+                else mensajeHistorial(valor('certInfHistBuscar') ? 'Ningún certificado coincide con la búsqueda.' : 'Todavía no se ha emitido ningún certificado.');
+                el('certInfHistResumen').textContent = histTotal
+                    ? `${offset + 1}–${offset + j.data.length} de ${histTotal} ${histTotal === 1 ? 'emisión' : 'emisiones'}` : '';
+            } catch (e) {
+                if (n !== histConsulta) return;
+                histTotal = 0;
+                mensajeHistorial(e.message);
+                el('certInfHistResumen').textContent = '';
+            }
+            el('certInfHistAnt').disabled = histOffset === 0;
+            el('certInfHistSig').disabled = histOffset + POR_PAGINA >= histTotal;
+            el('certInfHistPaginas').style.display = histTotal > POR_PAGINA ? 'flex' : 'none';
+        }, inmediato ? 0 : 350);
+    };
+
+    window.paginarHistorialCertInf = dir => cargarHistorialCertInf(Math.max(0, histOffset + dir * POR_PAGINA), true);
 })();
 </script>

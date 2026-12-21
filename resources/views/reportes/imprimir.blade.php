@@ -1838,7 +1838,7 @@
                 if (sub.id === 'reporte_indisciplina') {
                     cargarHistorialReportes();
                 }
-                if (sub.id === 'certificado_inf') reiniciarCertInf();
+                if (sub.id === 'certificado_inf') { reiniciarCertInf(); cargarHistorialCertInf(0, true); }
                 if (sub.id === 'credencial') {
                     const credInfo = document.getElementById('credencial-info-alumno');
                     if (credInfo) credInfo.style.display = 'block';

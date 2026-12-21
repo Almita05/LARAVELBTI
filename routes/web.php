@@ -133,11 +133,15 @@ Route::middleware(['auth.session', 'docente.admin'])->group(function () use ($FO
         Route::get('/reportes/constancia-estudios-bgne/{id}/datos', [ConstanciaEstudiosController::class, 'datosBgne'])
             ->where('id', '[0-9]+')->name('reportes.constancia_bgne_datos');
         Route::get('/reportes/constancia-estudios-bgne-pdf', [ConstanciaEstudiosController::class, 'pdfBgne'])->name('reportes.constancia_bgne_pdf');
-        // Certificado de Informática (POST por la lista de asignaturas; solo genera el PDF, no guarda)
+        // Certificado de Informática (POST por la lista de asignaturas). Al generarlo se registra en el histórico
         Route::post('/reportes/certificado-informatica-pdf', [CertificadoInformaticaController::class, 'pdf'])
             ->middleware('sin.docente')->name('reportes.certificado_inf_pdf');
         Route::post('/reportes/certificado-informatica-materias', [CertificadoInformaticaController::class, 'guardarMaterias'])
             ->middleware(['sin.docente', "permiso:{$FORMATOS},crear"])->name('reportes.certificado_inf_materias');
+        Route::get('/reportes/certificado-informatica-historial', [CertificadoInformaticaController::class, 'historial'])
+            ->middleware('sin.docente')->name('reportes.certificado_inf_historial');
+        Route::get('/reportes/certificado-informatica-historial/{id}/pdf', [CertificadoInformaticaController::class, 'pdfHistorial'])
+            ->where('id', '[0-9]+')->middleware('sin.docente')->name('reportes.certificado_inf_historial_pdf');
     });
     Route::middleware('permiso:formatos_actas_ordinarios,ver')->group(function () {
         Route::get('/reportes/acta-ordinario-pdf', [ListasAsistenciasController::class, 'generarPdfActaOrdinario'])->name('reportes.acta_ordinario_pdf');
