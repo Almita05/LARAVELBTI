@@ -606,7 +606,7 @@
                                                         <div class="bti-capsule bti-capsule-full" id="cred-nombre-val">DANIEL IGNACIO FERNÁNDEZ PARRA</div>
                                                     </div>
                                                     <div class="bti-field-group">
-                                                        <span class="bti-field-label">MODALIDAD</span>
+                                                        <span class="bti-field-label" id="cred-modalidad-label">MODALIDAD</span>
                                                         <div class="bti-capsule bti-capsule-sm" id="cred-modalidad-val">ESCOLARIZADO</div>
                                                     </div>
                                                     <div class="bti-field-group">
@@ -675,9 +675,19 @@
                                             <label for="inputCredCCT" class="{{ $labelSm }}">C.C.T.</label>
                                             <input type="text" id="inputCredCCT" class="{{ $inputSm }} tw:font-mono" value="21PCT0073R" oninput="actualizarCamposCredencialDinamicos()" placeholder="C.C.T.">
                                         </div>
-                                        <div>
+                                        <div id="credModalidadCampo">
                                             <label for="inputCredModalidad" class="{{ $labelSm }}">Modalidad</label>
                                             <input type="text" id="inputCredModalidad" class="{{ $inputSm }}" value="ESCOLARIZADO" oninput="actualizarCamposCredencialDinamicos()">
+                                        </div>
+                                        {{-- Informática: en lugar de la modalidad, la credencial dice el curso --}}
+                                        <div id="credCursoCampo" style="display: none;">
+                                            <label for="inputCredCurso" class="{{ $labelSm }}">Curso</label>
+                                            <select id="inputCredCurso" class="{{ $inputSm }}" onchange="actualizarCamposCredencialDinamicos()">
+                                                <option value="">Elige el curso…</option>
+                                                @foreach (config('plantel.inf.cursos') as $curso)
+                                                <option value="{{ mb_strtoupper($curso['nombre'], 'UTF-8') }}">{{ $curso['nombre'] }}</option>
+                                                @endforeach
+                                            </select>
                                         </div>
                                     </div>
                                 </div>
@@ -2443,6 +2453,31 @@
 
     let alumnoCredencialSeleccionado = null;
 
+    // Informática: otra razón social y CCT, y en lugar de la modalidad la credencial dice el curso
+    const CRED_INF = {
+        titulo: 'INFORMÁTICA Y COMPUTACIÓN', subtitulo: 'EMPRESARIAL S.C.', cct: @json(config('plantel.inf.cct')),
+        autoridad: 'Debe mostrarse al personal de seguridad, a la autoridad de Informática y Computación Empresarial para fines de identificación. no es transferible y deberá devolverse al causar baja el usuario.',
+    };
+    const credEsInf = () => cctSeleccionado === 'INF';
+
+    function aplicarModoCredencial() {
+        const inf = credEsInf();
+        const $ = id => document.getElementById(id);
+        $('credModalidadCampo').style.display = inf ? 'none' : '';
+        $('credCursoCampo').style.display = inf ? '' : 'none';
+        $('cred-modalidad-label').innerText = inf ? 'CURSO' : 'MODALIDAD';
+        // El nombre del curso puede ser largo: a lo ancho, como el nombre
+        $('cred-modalidad-val').classList.toggle('bti-capsule-sm', !inf);
+        $('cred-modalidad-val').classList.toggle('bti-capsule-full', inf);
+        if (!inf) return;
+        $('cred-header-title').innerText = CRED_INF.titulo;
+        $('cred-header-subtitle').innerText = CRED_INF.subtitulo;
+        $('cred-cct-val').innerText = `C.C.T. ${CRED_INF.cct}`;
+        $('inputCredCCT').value = CRED_INF.cct;
+        $('cred-importante-institucion-texto').innerHTML = 'Esta credencial es personal y debe portarse en lugar visible mientras usted permanezca dentro de la institución.<br>' + CRED_INF.autoridad;
+        $('cred-modalidad-val').innerText = $('inputCredCurso').value || '—';
+    }
+
     function actualizarCredencialPorCCT(cct) {
         const isBgne = (cct === 'BGNE');
         
@@ -2500,6 +2535,7 @@
             if (modValEl) modValEl.innerText = mod;
             if (inputModEl) inputModEl.value = mod;
         }
+        aplicarModoCredencial();
     }
 
     function simularBusquedaAlumnoCredencial(query) {
@@ -2552,6 +2588,10 @@
             if (inputAccNombre) inputAccNombre.value = tutorNombre;
             if (inputAccTel) inputAccTel.value = tutorTel;
 
+            // Informática: el curso no está en el expediente; se elige para cada alumno
+            if (credEsInf()) document.getElementById('inputCredCurso').value = '';
+            aplicarModoCredencial();
+
             document.getElementById('credencial-info-alumno').style.display = 'block';
         });
     }
@@ -2574,11 +2614,15 @@
             
             // Si el CCT introducido es el de BGNE, ajustar nombre de la escuela
             const isBgneCct = cleanCct === '21PBH0353G' || cctSeleccionado === 'BGNE';
-            if (document.getElementById('cred-header-title')) {
+            if (document.getElementById('cred-header-title') && !credEsInf()) {
                 document.getElementById('cred-header-title').innerText = isBgneCct ? 'BACHILLERATO' : 'BACHILLERATO TECNOLOGICO';
             }
         }
-        if (document.getElementById('cred-modalidad-val')) document.getElementById('cred-modalidad-val').innerText = mod.toUpperCase();
+        if (document.getElementById('cred-modalidad-val')) {
+            document.getElementById('cred-modalidad-val').innerText = credEsInf()
+                ? (document.getElementById('inputCredCurso').value || '—')
+                : mod.toUpperCase();
+        }
         if (document.getElementById('cred-vigencia-val')) document.getElementById('cred-vigencia-val').innerText = vig.toUpperCase();
         if (document.getElementById('cred-accidente-nombre-val')) document.getElementById('cred-accidente-nombre-val').innerText = accNom;
         if (document.getElementById('cred-accidente-tel-val')) document.getElementById('cred-accidente-tel-val').innerText = accTel;
@@ -2595,7 +2639,16 @@
 
     function imprimirCredencialOficialBTI(modo = 'ambas') {
         const nombre = document.getElementById('cred-nombre-val')?.innerText || 'DANIEL IGNACIO FERNÁNDEZ PARRA';
-        const modalidad = document.getElementById('inputCredModalidad')?.value || document.getElementById('cred-modalidad-val')?.innerText || (cctSeleccionado === 'BGNE' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO');
+        const esInf = credEsInf();
+        if (esInf && !document.getElementById('inputCredCurso').value) {
+            Swal.fire({ icon: 'warning', title: 'Falta el curso', text: 'Elige el curso del alumno para la credencial.', confirmButtonColor: '#26687B' });
+            return;
+        }
+        const modalidad = esInf
+            ? document.getElementById('inputCredCurso').value
+            : (document.getElementById('inputCredModalidad')?.value || document.getElementById('cred-modalidad-val')?.innerText || (cctSeleccionado === 'BGNE' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO'));
+        const etiquetaModalidad = esInf ? 'CURSO' : 'MODALIDAD';
+        const capsulaModalidad = esInf ? 'bti-capsule-full' : 'bti-capsule-sm';
         const matricula = document.getElementById('cred-matricula-val')?.innerText || '419012603';
         const vigencia = document.getElementById('cred-vigencia-val')?.innerText || 'JULIO 2026 - SEPTIEMBRE 2026';
         const accNombre = document.getElementById('cred-accidente-nombre-val')?.innerText || 'Ignacio Fernández Neville';
@@ -2608,7 +2661,7 @@
 
         const isBgne = (cctSeleccionado === 'BGNE') || headerTitle.trim() === 'BACHILLERATO' || cctTexto.includes('21PBH0353G');
 
-        const textoInstitucion = isBgne
+        const textoInstitucion = esInf ? CRED_INF.autoridad : isBgne
             ? 'Debe mostrarse al personal de seguridad, a la autoridad del Bachillerato Interamericano para fines de identificación. no es transferible y deberá devolverse al causar baja el usuario.'
             : 'Debe mostrarse al personal de seguridad, a la autoridad del BTI para fines de identificación. no es transferible y deberá devolverse al causar baja el usuario.';
 
@@ -2650,8 +2703,8 @@
                         <div class="bti-capsule bti-capsule-full">${nombre}</div>
                     </div>
                     <div class="bti-field-group">
-                        <span class="bti-field-label">MODALIDAD</span>
-                        <div class="bti-capsule bti-capsule-sm">${modalidad}</div>
+                        <span class="bti-field-label">${etiquetaModalidad}</span>
+                        <div class="bti-capsule ${capsulaModalidad}">${modalidad}</div>
                     </div>
                     <div class="bti-field-group">
                         <span class="bti-field-label">MATRICULA</span>
