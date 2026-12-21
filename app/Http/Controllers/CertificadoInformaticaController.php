@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+/**
+ * Certificado de la carrera de Informática (formato DGCFT de la SEP).
+ * El nombre sale del expediente; matrícula, calificaciones, fechas y registro se capturan en el
+ * módulo de impresión. Los datos del certificado no se guardan; solo la lista de materias de cada curso.
+ */
+class CertificadoInformaticaController extends Controller
+{
+    public const MAX_ASIGNATURAS = 12;   // las que caben en el recuadro del formato
+
+    private const NUMEROS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez',
+        'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte'];
+
+    private const ARCHIVO_MATERIAS = 'certificado_informatica_materias.json';   // en storage/app/private, fuera de git
+
+    /** Cursos con sus materias: las guardadas en pantalla o, si no hay, las de config/plantel.php. */
+    public static function cursos(): array
+    {
+        $disco = Storage::disk('local');
+        $guardadas = $disco->exists(self::ARCHIVO_MATERIAS)
+            ? (json_decode((string) $disco->get(self::ARCHIVO_MATERIAS), true) ?: [])
+            : [];
+
+        $cursos = config('plantel.inf.cursos');
+        foreach ($cursos as $clave => &$curso) {
+            if (!empty($guardadas[$clave])) $curso['materias'] = $guardadas[$clave];
+        }
+        return $cursos;
+    }
+
+    /** Guarda la lista de materias de un curso para los siguientes certificados. */
+    public function guardarMaterias(Request $request)
+    {
+        $v = Validator::make($request->all(), [
+            'curso'      => ['required', Rule::in(array_keys(config('plantel.inf.cursos')))],
+            'materias'   => 'required|array|min:1|max:' . self::MAX_ASIGNATURAS,
+            'materias.*' => 'required|string|max:60',
+        ], [
+            'curso.*'             => 'Elige el curso.',
+            'materias.required'   => 'Agrega al menos una materia.',
+            'materias.max'        => 'En el formato caben ' . self::MAX_ASIGNATURAS . ' materias como máximo.',
+            'materias.*.required' => 'Hay una materia sin nombre.',
+            'materias.*.max'      => 'El nombre de una materia es muy largo (máximo 60 caracteres).',
+        ]);
+        if ($v->fails()) {
+            return $this->error($request, $v->errors()->first(), 422);
+        }
+
+        $materias = collect($request->input('materias'))
+            ->map(fn ($m) => mb_strtoupper(trim($m), 'UTF-8'))->values();
+        if ($materias->unique()->count() !== $materias->count()) {
+            return $this->error($request, 'Hay una materia repetida.', 422);
+        }
+
+        $listas = array_map(fn ($c) => $c['materias'], self::cursos());
+        $listas[$request->input('curso')] = $materias->all();
+        $ok = Storage::disk('local')->put(
+            self::ARCHIVO_MATERIAS,
+            json_encode($listas, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
+            ['lock' => true]
+        );
+        return $ok
+            ? response()->json(['success' => true, 'materias' => $materias])
+            : $this->error($request, 'No se pudo guardar la lista de materias.', 500);
+    }
+
+    public function pdf(Request $request)
+    {
+        $v = Validator::make($request->all(), [
+            'id_alumno'                  => 'required|integer',
+            'curso'                      => ['required', Rule::in(array_keys(config('plantel.inf.cursos')))],
+            'matricula'                  => 'nullable|string|max:30',
+            'asignaturas'                => 'required|array|min:1|max:' . self::MAX_ASIGNATURAS,
+            'asignaturas.*.nombre'       => 'required|string|max:60',
+            // El certificado dice «cursó y aprobó»: solo calificaciones aprobatorias
+            'asignaturas.*.calificacion' => 'nullable|integer|between:6,10',
+            'total_asignaturas'          => 'nullable|integer|between:1,20',
+            'fecha_inicio'               => 'nullable|date',
+            'fecha_fin'                  => 'nullable|date|after_or_equal:fecha_inicio',
+            'fecha_expedicion'           => 'nullable|date',
+            'libro'                      => 'nullable|string|max:8',
+            'foja'                       => 'nullable|string|max:8',
+        ], [
+            'curso.*'                       => 'Elige el curso.',
+            'asignaturas.required'          => 'Agrega al menos una asignatura.',
+            'asignaturas.max'               => 'En el formato caben ' . self::MAX_ASIGNATURAS . ' asignaturas como máximo.',
+            'asignaturas.*.nombre.required' => 'Hay una asignatura sin nombre.',
+            'asignaturas.*.nombre.max'      => 'El nombre de una asignatura es muy largo (máximo 60 caracteres).',
+            'asignaturas.*.calificacion.*'  => 'Las calificaciones van de 6 a 10, sin decimales.',
+            'total_asignaturas.*'           => 'El total de asignaturas del plan debe ir de 1 a 20.',
+            'fecha_fin.after_or_equal'      => 'La conclusión de los estudios no puede ser anterior al inicio.',
+            'libro.max'                     => 'El número de libro es muy largo.',
+            'foja.max'                      => 'El número de foja es muy largo.',
+        ]);
+        if ($v->fails()) {
+            return $this->error($request, $v->errors()->first(), 422);
+        }
+
+        $asignaturas = collect($request->input('asignaturas'))->values();
+        $total = (int) ($request->input('total_asignaturas') ?: $asignaturas->count());
+        if ($total < $asignaturas->count()) {
+            return $this->error($request, 'El total del plan no puede ser menor que las asignaturas del certificado.', 422);
+        }
+
+        $nombre = $this->nombreAlumno($request->input('id_alumno'));
+        if (!$nombre) {
+            return $this->error($request, 'No se pudo obtener la información del alumno.', 404);
+        }
+
+        $fecha = fn ($campo) => $request->filled($campo) ? Carbon::parse($request->input($campo))->locale('es') : null;
+        $inicio = $fecha('fecha_inicio');
+        $fin = $fecha('fecha_fin');
+        $expedicion = $fecha('fecha_expedicion');
+        $matricula = trim((string) $request->input('matricula'));
+        $califs = $asignaturas->pluck('calificacion')->filter(fn ($c) => $c !== null && $c !== '');
+        $completas = $califs->count() === $asignaturas->count();
+
+        $pdf = Pdf::loadView('certificados.pdf_informatica', [
+            'plantel'     => config('plantel.inf'),
+            'nombre'      => $nombre,
+            'carrera'     => config('plantel.inf.cursos.' . $request->input('curso') . '.carrera'),
+            'matricula'   => $matricula,
+            'asignaturas' => $asignaturas->map(fn ($a) => [
+                'nombre' => mb_strtoupper(trim($a['nombre']), 'UTF-8'),
+                'calif'  => $a['calificacion'] ?? '',
+                'letra'  => ($a['calificacion'] ?? '') !== '' ? ucfirst(self::NUMEROS[(int) $a['calificacion']]) : '',
+            ]),
+            'promedio'    => $completas ? (int) round($califs->avg()) : '',
+            'inicio'      => $inicio,
+            'fin'         => $fin,
+            'expedicion'  => $expedicion,
+            'amparadas'   => $this->cantidad($asignaturas->count()),
+            'singular'    => $asignaturas->count() === 1,
+            'total'       => $this->cantidad($total),
+            'libro'       => trim((string) $request->input('libro')),
+            'foja'        => trim((string) $request->input('foja')),
+            // Con datos pendientes sale marcado para que no se use como definitivo
+            'borrador'    => !$completas || !$inicio || !$fin || !$expedicion || $matricula === '',
+        ])->setPaper('letter', 'portrait');
+
+        $archivo = 'certificado_informatica_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', $matricula ?: (string) $request->input('id_alumno')) . '.pdf';
+        return $pdf->stream($archivo);
+    }
+
+    private function cantidad(int $n): string
+    {
+        return $n === 1 ? 'una' : (self::NUMEROS[$n] ?? (string) $n);
+    }
+
+    private function error(Request $request, string $mensaje, int $codigo)
+    {
+        return $request->expectsJson()
+            ? response()->json(['success' => false, 'message' => $mensaje], $codigo)
+            : response($mensaje, $codigo)->header('Content-Type', 'text/plain; charset=UTF-8');
+    }
+
+    /** Nombre oficial del expediente, apellidos primero. */
+    private function nombreAlumno($id): ?string
+    {
+        try {
+            $res = Http::timeout(8)->get(config('services.api.base_url') . '/alumno/' . (int) $id);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        $al = $res->successful() ? $res->json('data') : null;
+        if (!$al) return null;
+
+        $nombre = ($al['apPaterno'] ?? '') . ' ' . ($al['apMaterno'] ?? '') . ' ' . ($al['nombre'] ?? '');
+        return mb_strtoupper(trim(preg_replace('/\s+/u', ' ', $nombre)), 'UTF-8');
+    }
+}

@@ -261,6 +261,8 @@
                     </div>
                 </div>
 
+                @include('certificados.pane_informatica')
+
                 {{-- ============ KÁRDEX ============ --}}
                 <div class="tab-pane fade" id="pane-kardex" role="tabpanel">
                     <x-imprimir.pane-header icon="scroll-text" title="Kárdex académico">
@@ -1573,6 +1575,7 @@
 @include('partials.boleta_bti_script')
 @include('partials.kardex_solo_terminados_script')
 @include('partials.kardex_acciones_script')
+@include('certificados.script_informatica')
 
 <!-- LÓGICA DE NEGOCIO PARA SELECCIÓN DE CCT Y FORMATOS CONDICIONALES -->
 <script>
@@ -1598,7 +1601,8 @@
         ],
         'INF': [
             { id: 'credencial', nombre: 'Credencial escolar', icon: 'id-card' },
-            { id: 'constancia', nombre: 'Constancia de estudios', icon: 'file-badge' }
+            { id: 'constancia', nombre: 'Constancia de estudios', icon: 'file-badge' },
+            { id: 'certificado_inf', nombre: 'Certificado', icon: 'award' }
         ]
     };
 
@@ -1762,6 +1766,7 @@
         document.getElementById('constancia-bgne-campos').style.display = 'none';
         document.getElementById('constanciaAlumnoSearch').value = '';
         alumnoConstanciaId = null;
+        reiniciarCertInf();
         // BTI y BGNE tienen sus propios campos de constancia; el selector de tipo genérico solo aplica a INF
         document.getElementById('constancia-tipo-wrapper').style.display = ['BTI', 'BGNE'].includes(cctSeleccionado) ? 'none' : 'block';
         document.getElementById('kardex-info-alumno').style.display = 'none';
@@ -1823,6 +1828,7 @@
                 if (sub.id === 'reporte_indisciplina') {
                     cargarHistorialReportes();
                 }
+                if (sub.id === 'certificado_inf') reiniciarCertInf();
                 if (sub.id === 'credencial') {
                     const credInfo = document.getElementById('credencial-info-alumno');
                     if (credInfo) credInfo.style.display = 'block';

@@ -36,4 +36,42 @@ return [
         'lema'             => '¡ Excelencia educativa a su servicio !',
         'logo'             => 'img/logo_bgne.png',
     ],
+
+    // Informática (certificado con formato DGCFT)
+    'inf' => [
+        'nombre'       => 'INFORMÁTICA Y COMPUTACIÓN EMPRESARIAL S.C.',
+        'cct'          => '21PBT0322I',
+        'ciudad'       => 'TEZIUTLÁN PUEBLA',
+        'ciudad_texto' => 'Teziutlán Puebla',
+        'director'     => env('INF_DIRECTOR', 'Ing. Fausto Mauro Leyva Flores'),
+        'acuerdo'      => 'INFORMÁTICA Y COMPUTACIÓN EMPRESARIAL, TENIENDO EN CONSIDERACIÓN EL ACUERDO DE RECONOCIMIENTO DE VALIDEZ OFICIAL DE ESTUDIOS NÚMERO 02FT164 DE FECHA 11 DE NOVIEMBRE DEL AÑO 2002.',
+        // Cursos del certificado. `carrera` es el texto que sale impreso («…DE LA CARRERA DE…»).
+        // `materias` es la lista inicial; la que se guarda en pantalla (storage/app) tiene prioridad.
+        'cursos'       => [
+            'computacion' => [
+                'nombre'   => 'Computación',
+                'carrera'  => 'INFORMÁTICA',
+                'materias' => [
+                    'INTRODUCCIÓN A LA COMPUTACIÓN',
+                    'SISTEMA OPERATIVO MS WINDOWS',
+                    'PROCESADOR DE PALABRAS CON MS WORD',
+                    'HOJA DE CÁLCULO CON MS EXCEL',
+                    'PRESENTACIONES CON MS POWER POINT',
+                    'PRESENTACIONES WEB',
+                    'INTERNET',
+                    'COMPUTACIÓN EN LA NUBE',
+                ],
+            ],
+            'ingles' => [
+                'nombre'   => 'Inglés',
+                'carrera'  => 'INGLÉS',
+                'materias' => [],
+            ],
+            'reparacion' => [
+                'nombre'   => 'Reparación en sistemas digitales',
+                'carrera'  => 'REPARACIÓN EN SISTEMAS DIGITALES',
+                'materias' => [],
+            ],
+        ],
+    ],
 ];

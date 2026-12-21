@@ -18,6 +18,7 @@ use App\Http\Controllers\KardexBgneController;
 use App\Http\Controllers\BoletasBGNEExtraController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalificacionesController;
+use App\Http\Controllers\CertificadoInformaticaController;
 use App\Http\Controllers\HorariosController;
 use App\Http\Controllers\AsistenciaDocenteController;
 use App\Http\Controllers\PermisosCapturaController;
@@ -125,13 +126,18 @@ Route::middleware(['auth.session', 'docente.admin'])->group(function () use ($FO
     Route::get('/modulo-imprimir', [ListasAsistenciasController::class, 'moduloImprimir'])
         ->middleware("permiso:{$FORMATOS},ver")->name('reportes.imprimir');
     Route::get('/reportes/grupo/{id}/alumnos', [ListasAsistenciasController::class, 'getAlumnosGrupo'])->name('reportes.grupo_alumnos');
-    Route::middleware("permiso:{$FORMATOS},ver")->group(function () {
+    Route::middleware("permiso:{$FORMATOS},ver")->group(function () use ($FORMATOS) {
         Route::get('/reportes/constancia-estudios-bti/{id}/datos', [ConstanciaEstudiosController::class, 'datosBti'])
             ->where('id', '[0-9]+')->name('reportes.constancia_bti_datos');
         Route::get('/reportes/constancia-estudios-bti-pdf', [ConstanciaEstudiosController::class, 'pdfBti'])->name('reportes.constancia_bti_pdf');
         Route::get('/reportes/constancia-estudios-bgne/{id}/datos', [ConstanciaEstudiosController::class, 'datosBgne'])
             ->where('id', '[0-9]+')->name('reportes.constancia_bgne_datos');
         Route::get('/reportes/constancia-estudios-bgne-pdf', [ConstanciaEstudiosController::class, 'pdfBgne'])->name('reportes.constancia_bgne_pdf');
+        // Certificado de Informática (POST por la lista de asignaturas; solo genera el PDF, no guarda)
+        Route::post('/reportes/certificado-informatica-pdf', [CertificadoInformaticaController::class, 'pdf'])
+            ->middleware('sin.docente')->name('reportes.certificado_inf_pdf');
+        Route::post('/reportes/certificado-informatica-materias', [CertificadoInformaticaController::class, 'guardarMaterias'])
+            ->middleware(['sin.docente', "permiso:{$FORMATOS},crear"])->name('reportes.certificado_inf_materias');
     });
     Route::middleware('permiso:formatos_actas_ordinarios,ver')->group(function () {
         Route::get('/reportes/acta-ordinario-pdf', [ListasAsistenciasController::class, 'generarPdfActaOrdinario'])->name('reportes.acta_ordinario_pdf');
