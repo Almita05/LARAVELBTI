@@ -61,7 +61,7 @@
                     <x-ui.field label="Libro No." for="certInfLibro">
                         <input type="text" id="certInfLibro" class="{{ $input }}" maxlength="8">
                     </x-ui.field>
-                    <x-ui.field label="Foja No." for="certInfFoja">
+                    <x-ui.field label="Folio No." for="certInfFoja">
                         <input type="text" id="certInfFoja" class="{{ $input }}" maxlength="8">
                     </x-ui.field>
                 </div>

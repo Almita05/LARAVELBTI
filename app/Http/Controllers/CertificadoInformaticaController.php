@@ -101,7 +101,7 @@ class CertificadoInformaticaController extends Controller
             'total_asignaturas.*'           => 'El total de asignaturas del plan debe ir de 1 a 20.',
             'fecha_fin.after_or_equal'      => 'La conclusión de los estudios no puede ser anterior al inicio.',
             'libro.max'                     => 'El número de libro es muy largo.',
-            'foja.max'                      => 'El número de foja es muy largo.',
+            'foja.max'                      => 'El número de folio es muy largo.',
         ]);
         if ($v->fails()) {
             return $this->error($request, $v->errors()->first(), 422);

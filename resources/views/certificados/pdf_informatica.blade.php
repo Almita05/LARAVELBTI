@@ -104,7 +104,7 @@
 <div class="caja c" style="left: 56pt; top: 561pt; width: 98pt; height: 118pt; padding-top: 13pt; line-height: 11.6pt; font-size: 7.6pt;">
     Certificado<br>Registrado en el libro<br>
     No. {{ $libro !== '' ? "__{$libro}__" : '______' }}<br>
-    En foja<br>
+    En folio<br>
     No. {{ $foja !== '' ? "__{$foja}__" : '______' }}<br><br>
     De los archivos<br>De esta institución
 </div>
