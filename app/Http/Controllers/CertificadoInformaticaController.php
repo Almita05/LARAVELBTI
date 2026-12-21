@@ -13,7 +13,8 @@ use Illuminate\Validation\Rule;
 /**
  * Certificado de la carrera de Informática (formato DGCFT de la SEP).
  * El nombre sale del expediente; matrícula, calificaciones, fechas y registro se capturan en el
- * módulo de impresión. Los datos del certificado no se guardan; solo la lista de materias de cada curso.
+ * módulo de impresión. Los datos del certificado no se guardan; solo la lista de materias de cada curso
+ * y el folio asignado a cada alumno y curso.
  */
 class CertificadoInformaticaController extends Controller
 {
@@ -23,6 +24,7 @@ class CertificadoInformaticaController extends Controller
         'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte'];
 
     private const ARCHIVO_MATERIAS = 'certificado_informatica_materias.json';   // en storage/app/private, fuera de git
+    private const ARCHIVO_FOLIOS = 'certificado_informatica_folios.json';       // folios asignados; no se debe borrar
 
     /** Cursos con sus materias: las guardadas en pantalla o, si no hay, las de config/plantel.php. */
     public static function cursos(): array
@@ -90,7 +92,7 @@ class CertificadoInformaticaController extends Controller
             'fecha_fin'                  => 'nullable|date|after_or_equal:fecha_inicio',
             'fecha_expedicion'           => 'nullable|date',
             'libro'                      => 'nullable|string|max:8',
-            'foja'                       => 'nullable|string|max:8',
+            'generar'                    => 'nullable|boolean',
         ], [
             'curso.*'                       => 'Elige el curso.',
             'asignaturas.required'          => 'Agrega al menos una asignatura.',
@@ -101,7 +103,6 @@ class CertificadoInformaticaController extends Controller
             'total_asignaturas.*'           => 'El total de asignaturas del plan debe ir de 1 a 20.',
             'fecha_fin.after_or_equal'      => 'La conclusión de los estudios no puede ser anterior al inicio.',
             'libro.max'                     => 'El número de libro es muy largo.',
-            'foja.max'                      => 'El número de folio es muy largo.',
         ]);
         if ($v->fails()) {
             return $this->error($request, $v->errors()->first(), 422);
@@ -125,6 +126,19 @@ class CertificadoInformaticaController extends Controller
         $matricula = trim((string) $request->input('matricula'));
         $califs = $asignaturas->pluck('calificacion')->filter(fn ($c) => $c !== null && $c !== '');
         $completas = $califs->count() === $asignaturas->count();
+        $borrador = !$completas || !$inicio || !$fin || !$expedicion || $matricula === '';
+
+        // El folio se asigna al generar el certificado completo; la vista previa muestra el que le tocaría
+        $generar = $request->boolean('generar');
+        if ($generar && $borrador) {
+            return $this->error($request, 'Faltan datos del certificado: no se asignó folio.', 422);
+        }
+        try {
+            [$folio, $asignado] = $this->folio((int) $request->input('id_alumno'), $request->input('curso'), $generar);
+        } catch (\Throwable $e) {
+            report($e);
+            return $this->error($request, 'No se pudo obtener el folio del certificado.', 500);
+        }
 
         $pdf = Pdf::loadView('certificados.pdf_informatica', [
             'plantel'     => config('plantel.inf'),
@@ -144,13 +158,62 @@ class CertificadoInformaticaController extends Controller
             'singular'    => $asignaturas->count() === 1,
             'total'       => $this->cantidad($total),
             'libro'       => trim((string) $request->input('libro')),
-            'foja'        => trim((string) $request->input('foja')),
+            'folio'       => $folio,
             // Con datos pendientes sale marcado para que no se use como definitivo
-            'borrador'    => !$completas || !$inicio || !$fin || !$expedicion || $matricula === '',
+            'borrador'    => $borrador,
         ])->setPaper('letter', 'portrait');
 
         $archivo = 'certificado_informatica_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', $matricula ?: (string) $request->input('id_alumno')) . '.pdf';
-        return $pdf->stream($archivo);
+        return $pdf->stream($archivo)->withHeaders([
+            'X-Folio'          => $folio,
+            'X-Folio-Asignado' => $asignado ? '1' : '0',
+        ]);
+    }
+
+    /**
+     * Folio del certificado: MMAA del mes en que se asigna + consecutivo de 3 dígitos que nunca se reinicia
+     * (1226001, 1226002… 0127003). El mismo alumno y curso conserva su folio al reimprimir.
+     * Con $asignar = false solo consulta: devuelve el folio ya asignado o el que le tocaría.
+     * Devuelve [folio, ya_asignado].
+     */
+    private function folio(int $idAlumno, string $curso, bool $asignar): array
+    {
+        $ruta = Storage::disk('local')->path(self::ARCHIVO_FOLIOS);
+        if (!is_dir(dirname($ruta))) mkdir(dirname($ruta), 0775, true);
+        $h = fopen($ruta, 'c+');   // crea el archivo si no existe, sin vaciarlo nunca
+        if (!$h) throw new \RuntimeException('No se pudo abrir el archivo de folios.');
+        try {
+            // Bloqueo exclusivo: dos certificados generados a la vez no reciben el mismo número
+            flock($h, $asignar ? LOCK_EX : LOCK_SH);
+            $contenido = stream_get_contents($h);
+            $datos = trim($contenido) === '' ? ['ultimo' => 0, 'asignados' => []] : json_decode($contenido, true);
+            if (!is_array($datos) || !isset($datos['ultimo'], $datos['asignados'])) {
+                // Nunca se reinicia el contador por un archivo dañado: se repetirían folios
+                throw new \RuntimeException('El archivo de folios está dañado.');
+            }
+
+            $clave = "{$idAlumno}|{$curso}";
+            if (isset($datos['asignados'][$clave])) {
+                return [$datos['asignados'][$clave]['folio'], true];
+            }
+            $folio = now()->format('my') . sprintf('%03d', $datos['ultimo'] + 1);
+            if (!$asignar) return [$folio, false];
+
+            $datos['ultimo']++;
+            $datos['asignados'][$clave] = [
+                'folio'   => $folio,
+                'fecha'   => now()->toDateTimeString(),
+                'usuario' => session('usuario'),
+            ];
+            ftruncate($h, 0);
+            rewind($h);
+            fwrite($h, json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+            fflush($h);
+            return [$folio, true];
+        } finally {
+            flock($h, LOCK_UN);
+            fclose($h);
+        }
     }
 
     private function cantidad(int $n): string

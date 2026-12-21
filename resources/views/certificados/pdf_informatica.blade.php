@@ -105,7 +105,7 @@
     Certificado<br>Registrado en el libro<br>
     No. {{ $libro !== '' ? "__{$libro}__" : '______' }}<br>
     En folio<br>
-    No. {{ $foja !== '' ? "__{$foja}__" : '______' }}<br><br>
+    No. {{ $folio !== '' ? "__{$folio}__" : '______' }}<br><br>
     De los archivos<br>De esta institución
 </div>
 

@@ -51,6 +51,7 @@
             consulta++;
             clearTimeout(timer);
             el('certInfTotal').value = '';
+            mostrarFolio('', false);
             el('certInfPreview').removeAttribute('src');
             el('certInfEstado').textContent = 'Elige el curso para ver el certificado.';
             return;
@@ -112,7 +113,8 @@
         el('certInfBuscar').value = nombre;
         el('certInfNombre').textContent = nombre;
         el('certInfMatricula').value = al.numeroControl || '';
-        ['certInfInicio', 'certInfFin', 'certInfLibro', 'certInfFoja'].forEach(id => { el(id).value = ''; });
+        ['certInfInicio', 'certInfFin', 'certInfLibro'].forEach(id => { el(id).value = ''; });
+        mostrarFolio('', false);
         el('certInfExpedicion').value = new Date().toLocaleDateString('en-CA');
         el('certInfCurso').value = '';
         cambiarCursoCertInf();
@@ -125,7 +127,7 @@
             _token: document.querySelector('meta[name="csrf-token"]')?.content || '',
             id_alumno: alumno, curso, matricula: valor('certInfMatricula'), total_asignaturas: valor('certInfTotal'),
             fecha_inicio: valor('certInfInicio'), fecha_fin: valor('certInfFin'), fecha_expedicion: valor('certInfExpedicion'),
-            libro: valor('certInfLibro'), foja: valor('certInfFoja'),
+            libro: valor('certInfLibro'),
         });
         filas().forEach((a, i) => {
             p.set(`asignaturas[${i}][nombre]`, a.nombre);
@@ -147,10 +149,18 @@
         return '';
     }
 
+    // Folio: el ya asignado a este alumno y curso, o el que le tocaría al generar
+    function mostrarFolio(folio, asignado) {
+        el('certInfFolio').textContent = folio || '—';
+        el('certInfFolioNota').textContent = !folio ? 'Se asigna solo al generar.'
+            : asignado ? 'Ya asignado; se conserva al reimprimir.'
+            : 'Es el siguiente; se asigna al generar.';
+    }
+
     // Se espera a que se deje de escribir
-    window.programarPreviewCertInf = () => {
+    window.programarPreviewCertInf = (espera = 700) => {
         clearTimeout(timer);
-        if (!alumno || !curso) return;
+        if (!alumno || !curso) { mostrarFolio('', false); return; }
         const n = ++consulta;
         timer = setTimeout(async () => {
             el('certInfEstado').textContent = 'Actualizando…';
@@ -165,12 +175,13 @@
                 if (blobUrl) URL.revokeObjectURL(blobUrl);
                 blobUrl = URL.createObjectURL(blob);
                 el('certInfPreview').src = `${blobUrl}#toolbar=0&navpanes=0&view=FitH`;
+                mostrarFolio(r.headers.get('X-Folio'), r.headers.get('X-Folio-Asignado') === '1');
                 const falta = pendiente();
                 el('certInfEstado').textContent = falta ? `Borrador. ${falta}` : 'Es el PDF tal como se imprimirá.';
             } catch (e) {
                 if (n === consulta) el('certInfEstado').textContent = e.message;
             }
-        }, 700);
+        }, espera);
     };
 
     window.generarCertInf = () => {
@@ -181,10 +192,13 @@
         }
         const f = document.createElement('form');
         f.method = 'POST'; f.action = URL_PDF; f.target = '_blank'; f.hidden = true;
-        campos().forEach((v, k) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); });
+        const p = campos();
+        p.set('generar', '1');   // asigna el folio (o reutiliza el del alumno)
+        p.forEach((v, k) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); });
         document.body.appendChild(f);
         f.submit();
         f.remove();
+        programarPreviewCertInf(2500);   // la vista previa ya muestra el folio asignado
     };
 })();
 </script>

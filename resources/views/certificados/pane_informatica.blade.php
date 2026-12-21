@@ -61,9 +61,11 @@
                     <x-ui.field label="Libro No." for="certInfLibro">
                         <input type="text" id="certInfLibro" class="{{ $input }}" maxlength="8">
                     </x-ui.field>
-                    <x-ui.field label="Folio No." for="certInfFoja">
-                        <input type="text" id="certInfFoja" class="{{ $input }}" maxlength="8">
-                    </x-ui.field>
+                    <div>
+                        <p class="{{ $label }} tw:m-0">Folio No.</p>
+                        <p id="certInfFolio" class="tw:m-0 tw:text-[0.9375rem] tw:font-semibold tw:text-slate-900" aria-live="polite">—</p>
+                        <p id="certInfFolioNota" class="tw:m-0 tw:text-[0.8125rem] tw:text-slate-600">Se asigna solo al generar.</p>
+                    </div>
                 </div>
                 <x-ui.field label="Fecha de expedición" for="certInfExpedicion">
                     <input type="date" id="certInfExpedicion" class="{{ $input }}">
