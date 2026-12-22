@@ -105,6 +105,10 @@
 .input-observaciones-celda:focus { border-color: #26687B; background: #FFFFFF; outline: none; box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.15); }
 
 /* Chips y botones usados por el JS dentro de la tabla */
+.chip-status-alumno {
+    display: inline-flex; align-items: center; height: 18px; padding: 0 6px; margin-left: 4px; vertical-align: middle;
+    background: #F1F5F9; color: #475569; font-size: 0.625rem; font-weight: 700; letter-spacing: .02em;
+}
 .chip-equiv {
     display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 0;
     background: #FEF3C7; color: #B45309; font-size: 0.6875rem; font-weight: 700; letter-spacing: .02em;
@@ -973,6 +977,17 @@ function aplicarVistaPeriodo() {
         .catch(() => { if (consulta === consultaVistaPeriodo) errorVistaPeriodo('Error de conexión al consultar el detalle del periodo.'); });
 }
 
+function grupoActivoCaptura(grupo) {
+    return String((grupo && grupo.statusGrupo) || 'ACTIVO').toUpperCase() === 'ACTIVO';
+}
+
+// Etiqueta del estatus del alumno cuando no es ACTIVO (solo aparecen en grupos inactivos)
+function chipStatusAlumno(a) {
+    const st = String(a.statusAlumno || '').toUpperCase();
+    if (!st || st === 'ACTIVO') return '';
+    return ` <span class="chip-status-alumno">${escHtml(st.replace(/_/g, ' '))}</span>`;
+}
+
 function pintarDetallePeriodo(d, nombre) {
     const conceptos = d.conceptos || [];
     const alumnos = d.alumnos || [];
@@ -1005,7 +1020,7 @@ function pintarDetallePeriodo(d, nombre) {
             <td class="text-center fw-bold">${i + 1}</td>
             <td class="fw-semibold">${escHtml(a.apPaterno)}</td>
             <td class="fw-semibold">${escHtml(a.apMaterno)}</td>
-            <td class="fw-bold text-dark">${escHtml(a.nombre)}</td>
+            <td class="fw-bold text-dark">${escHtml(a.nombre)}${chipStatusAlumno(a)}</td>
             ${puntajes.map(p => `<td class="text-center">${a.es_equivalencia ? equiv : (p === null ? '–' : num(p))}</td>`).join('')}
             <td style="background-color: #EFF6F7; text-align: center;">${celdaCal}</td>
             <td class="vp-obs">${escHtml(a.observaciones) || '–'}</td>
@@ -1072,7 +1087,8 @@ function renderDatosControlOficial(data) {
     const materias = data.materias || [];
     const matSel = data.materiaSeleccionada || {};
     const rawAlumnos = data.alumnos || [];
-    const alumnos = rawAlumnos.filter(a => !a.statusAlumno || a.statusAlumno.toUpperCase() === 'ACTIVO');
+    // Grupo activo: solo alumnos ACTIVO. Grupo inactivo (ya terminó): todos los ligados, con su estatus a la vista
+    const alumnos = grupoActivoCaptura(grupo) ? rawAlumnos.filter(a => !a.statusAlumno || a.statusAlumno.toUpperCase() === 'ACTIVO') : rawAlumnos;
 
     const isSoloLectura = data.solo_lectura === true;
     const disAttr = isSoloLectura ? 'disabled' : '';
@@ -1441,7 +1457,7 @@ function renderDatosControlOficial(data) {
                 <td class="text-center fw-bold">${idx + 1}</td>
                 <td class="fw-semibold">${escHtml(a.apPaterno)}</td>
                 <td class="fw-semibold">${escHtml(a.apMaterno)}</td>
-                <td class="fw-bold text-dark">${escHtml(a.nombre)}</td>
+                <td class="fw-bold text-dark">${escHtml(a.nombre)}${chipStatusAlumno(a)}</td>
                 
                 <td style="text-align: center;">${p1Input}</td>
                 <td style="text-align: center;">${p2Input}</td>
@@ -1460,7 +1476,7 @@ function renderDatosControlOficial(data) {
                 <td class="text-center fw-bold">${idx + 1}</td>
                 <td class="fw-semibold">${escHtml(a.apPaterno)}</td>
                 <td class="fw-semibold">${escHtml(a.apMaterno)}</td>
-                <td class="fw-bold text-dark">${escHtml(a.nombre)}</td>
+                <td class="fw-bold text-dark">${escHtml(a.nombre)}${chipStatusAlumno(a)}</td>
                 
                 <td style="background-color: #EFF6F7; text-align: center;">${finalInput}</td>
                 <td style="background-color: #FFFBEB; text-align: center;">${extInput}</td>
@@ -1840,7 +1856,7 @@ function pintarTablaCriterios() {
                 <td class="text-center fw-bold">${idx + 1}</td>
                 <td class="fw-semibold">${escHtml(a.apPaterno)}</td>
                 <td class="fw-semibold">${escHtml(a.apMaterno)}</td>
-                <td class="fw-bold text-dark">${escHtml(a.nombre)}</td>
+                <td class="fw-bold text-dark">${escHtml(a.nombre)}${chipStatusAlumno(a)}</td>
                 ${previas}
                 ${celdas}
                 <td class="td-crit-calif" style="background-color: #EFF6F7; text-align: center;">${calif}</td>

@@ -428,7 +428,7 @@ class ListasAsistenciasController extends Controller
         $ref = $request->filled('fecha_examen') ? Carbon::parse($request->get('fecha_examen')) : Carbon::now();
         $ciclo = $ref->month >= 8 ? "AGO-DIC {$ref->year}" : "FEB-JUL {$ref->year}";
 
-        $alumnos = $this->alumnosParaActa($idGrupo);
+        $alumnos = $this->alumnosParaActa($idGrupo, $grupo);
 
         $pdf = Pdf::loadView('actas_ordinario.pdf_acta_ordinario', [
             'grupo'        => $mayus($claveGrupo),
@@ -488,7 +488,7 @@ class ListasAsistenciasController extends Controller
             'fechaEntrega' => $fechaLarga($request->get('fecha_entrega')),
             'sistema'      => $sistema,
             'logo'         => $logo,
-            'alumnos'      => $this->alumnosParaActa($idGrupo),
+            'alumnos'      => $this->alumnosParaActa($idGrupo, $grupo),
         ])->setPaper('letter', 'landscape');
 
         $archivo = 'acta_bgne_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) ($claveGrupo ?: $idGrupo)) . '.pdf';
@@ -507,12 +507,17 @@ class ListasAsistenciasController extends Controller
         return null;
     }
 
-    /** Alumnos activos del grupo en mayúsculas, separados en apellidos/nombre y en orden alfabético. */
-    private function alumnosParaActa($idGrupo): array
+    /**
+     * Alumnos del grupo para el acta, en mayúsculas, separados en apellidos/nombre y en orden alfabético.
+     * Grupo activo: solo los alumnos ACTIVO. Grupo inactivo (ya terminó): todos los ligados al grupo,
+     * igual que en la captura de calificaciones (al cerrar el grupo sus alumnos dejan de estar ACTIVO).
+     */
+    private function alumnosParaActa($idGrupo, ?object $grupo = null): array
     {
         $mayus = fn($v) => mb_strtoupper(trim((string) $v), 'UTF-8');
+        $grupoActivo = strtoupper((string) ($grupo->statusGrupo ?? 'ACTIVO')) === 'ACTIVO';
         $alumnos = [];
-        foreach ($this->alumnosActivosGrupo($idGrupo) as $al) {
+        foreach ($this->alumnosActivosGrupo($idGrupo, !$grupoActivo) as $al) {
             $al = (array) $al;
             $fila = [
                 'apPaterno' => $mayus($al['apPaterno'] ?? $al['ap_paterno'] ?? ''),
@@ -531,14 +536,15 @@ class ListasAsistenciasController extends Controller
         return $alumnos;
     }
 
-    /** Alumnos activos de un grupo (vía API). */
-    private function alumnosActivosGrupo($idGrupo): array
+    /** Alumnos activos de un grupo (vía API); con $todos, todos los ligados sin importar su estatus. */
+    private function alumnosActivosGrupo($idGrupo, bool $todos = false): array
     {
         try {
             $res = \Illuminate\Support\Facades\Http::timeout(4)->get(config('services.api.base_url') . '/alumnos_by_grupo/' . $idGrupo);
             if ($res->successful()) {
                 $json = $res->json();
-                $lista = array_values(array_filter($json['data'] ?? $json ?? [], function ($item) {
+                $lista = array_values(array_filter($json['data'] ?? $json ?? [], function ($item) use ($todos) {
+                    if ($todos) return true;
                     $item = (array) $item;
                     return strtoupper($item['statusAlumno'] ?? $item['status'] ?? 'ACTIVO') === 'ACTIVO';
                 }));
