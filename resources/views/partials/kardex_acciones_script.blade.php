@@ -150,10 +150,21 @@
     window.marcarEquivKardex = function(tr) {
         if (!tr) return;
         const equiv = tr.dataset.isEquivalencia !== 'true';
-        tr.dataset.isEquivalencia = equiv ? 'true' : 'false';
         const chip = tr.querySelector('.kardex-equiv-chip');
         const inp = tr.querySelector('.input-calif-kardex');
         const btn = tr.querySelector('.btn-kardex-equiv');
+        // Una materia con calificación no puede ser equivalencia: primero se borra la calificación
+        const califActual = inp ? inp.value.trim() : '';
+        if (equiv && califActual !== '') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'La materia ya tiene calificación',
+                text: `Tiene ${califActual}. Para marcarla como equivalencia, primero borra la calificación.`,
+                confirmButtonColor: '#26687B'
+            });
+            return;
+        }
+        tr.dataset.isEquivalencia = equiv ? 'true' : 'false';
         if (chip) chip.style.display = equiv ? 'inline-block' : 'none';
         if (inp) {
             inp.style.display = equiv ? 'none' : 'block';
