@@ -114,6 +114,8 @@
     .pg-eyebrow { display: block; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: #26687B; margin-bottom: 2px; }
     .pg-cursos { font-size: 0.875rem; color: #0F172A; line-height: 1.35; }
     .pg-kpis { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .pg-adelanto { padding: 8px 14px; border-top: 1px solid #E2E8F0; background: #EFF6F7; color: #1E4E5C; font-size: 0.75rem; }
+    .celda-sub.adelanto { color: #26687B; font-weight: 600; }
     .pg-kpis > div { padding: 10px 14px; border-left: 1px solid #E2E8F0; }
     .pg-kpis > div:first-child { border-left: none; }
     .pg-kpis span { display: block; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; color: #64748B; }
@@ -560,8 +562,8 @@
 
                 <div id="cfgTabProceso" hidden>
                     <p style="font-size: 0.8125rem; color: #334155;">
-                        Cada sábado a las 07:00 la API habilita las semanas que se pagaron por adelantado y reintenta las que
-                        no se pudieron aplicar en Moodle. También corre una revisión diaria y al iniciar la API.
+                        Todos los días a las 07:00 (y al iniciar la API) se abren las semanas pagadas por adelantado cuyo día de
+                        cobro ya llegó (sábado o domingo, según el alumno) y se reintentan las que no se pudieron aplicar en Moodle.
                         Si necesitas forzarlo ahora, usa el botón.
                     </p>
                     <button type="button" class="btn-prim" id="btnHabilitar" onclick="habilitarAhora()"><i class="ti ti-player-play"></i> Ejecutar ahora</button>
@@ -680,7 +682,8 @@
                     : `<b>${Math.min(78, e.semana_calendario)}</b> de 78<span class="celda-sub">${esc(ubicacionTxt(e.ubicacion))}</span>`)
                 : '<span class="text-muted">-</span>';
             const pagado = e.ultima_semana_pagada
-                ? `Semana <b>${e.ultima_semana_pagada}</b><span class="celda-sub">${e.semanas_pagadas} pagadas${e.en_espera ? `, ${e.en_espera} en espera` : ''}</span>`
+                ? `Semana <b>${e.ultima_semana_pagada}</b> de 78<span class="celda-sub">${e.semanas_pagadas} pagadas</span>`
+                  + (e.semanas_adelantadas ? `<span class="celda-sub adelanto">${e.semanas_adelantadas} por adelantado · abre ${esc(dmy(e.proxima_liberacion).slice(0, 5))}</span>` : '')
                 : `<span class="text-muted">Sin pagos</span><span class="celda-sub">Empieza en sem. ${e.semana_inicio || '-'}</span>`;
             const alertaMoodle = e.sin_sincronizar ? `<span class="celda-sub text-danger"><i class="ti ti-alert-triangle"></i> ${e.sin_sincronizar} sem. sin aplicar en Moodle</span>` : '';
             let whatsapp = '';
@@ -776,7 +779,13 @@
             ? `<b>Aún no inicia</b><small>inicia el ${esc(dmy(a.grupo_inicio))}</small>`
             : ub ? `<b>Unidad ${ub.semana_bloque} de ${ub.unidades}</b>` : '<b>Concluyó</b>';
         const pagado = !pa ? '<b>Sin pagos</b>'
-            : `<b>Unidad ${pa.semana_bloque} de ${pa.unidades}</b>${mismoBloque(pa, ub) ? '' : `<small>${pa.trimestre}° trim., bloque ${pa.bloque}</small>`}`;
+            : `<b>Semana ${e.ultima_semana_pagada} de 78</b><small>${mismoBloque(pa, ub) ? '' : `${pa.trimestre}° trim. · bloque ${pa.bloque} · `}Unidad ${pa.semana_bloque} de ${pa.unidades}</small>`;
+        // Pagado por adelantado: hasta qué materias llega y cuándo se abre lo siguiente (se abre solo en su día de cobro)
+        const adelanto = e.semanas_adelantadas && pa
+            ? `<div class="pg-adelanto"><i class="ti ti-clock"></i> <b>${e.semanas_adelantadas} semana${e.semanas_adelantadas === 1 ? '' : 's'} por adelantado</b>:
+                cubierto hasta ${esc(lista(pa.cursos))} (${pa.trimestre}° trim. · bloque ${pa.bloque} · Unidad ${pa.semana_bloque} de ${pa.unidades}).
+                La siguiente se abre el ${esc(diaCorto(e.proxima_liberacion))}.</div>`
+            : '';
         return `
             <div class="pg-resumen-top">
                 <div>
@@ -787,9 +796,9 @@
             </div>
             <div class="pg-kpis">
                 <div><span>${a.orden_especial ? 'Le toca' : 'Su grupo va en'}</span>${grupoVa}</div>
-                <div><span>Tiene pagado hasta</span>${pagado}</div>
+                <div><span>Cubierto hasta</span>${pagado}</div>
                 <div><span>Fin del trimestre</span><b>${e.fin_trimestre ? esc(dmy(e.fin_trimestre)) : '-'}</b></div>
-            </div>`;
+            </div>${adelanto}`;
     }
 
     window.fijarUnidades = function (n) { $('pagoUnidades').value = n; vistaPrevia(); };
@@ -1131,7 +1140,7 @@
                 const nombra = cursos.some(c => err.includes(c));
                 return (!nombra || err.includes(curso)) ? ['error', '<i class="ti ti-alert-triangle"></i> Falta Moodle'] : ['abierta', '<i class="ti ti-check"></i> Abierta'];
             }
-            if (s.estado === 'EN_ESPERA') return ['espera', '<i class="ti ti-clock"></i> Se abre ' + dmy(s.inicio).slice(0, 5)];
+            if (s.estado === 'EN_ESPERA') return ['espera', '<i class="ti ti-clock"></i> Se abre ' + dmy(s.se_abre || s.inicio).slice(0, 5)];
             if (s.estado === 'ADEUDO') return ['debe', '<i class="ti ti-alert-circle"></i> Debe'];
             if (s.estado === 'NO_APLICA') return ['na', '—'];
             return ['pagar', 'Por pagar'];
