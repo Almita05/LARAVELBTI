@@ -340,9 +340,9 @@
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="campo-label" for="pagoFolio">Folio del ticket</label>
-                                <input type="text" class="campo font-monospace" id="pagoFolio" maxlength="60" placeholder="Ej. 004512" autocomplete="off">
-                                <div class="ayuda">Si lo dejas vacío, el sistema genera uno.</div>
+                                <label class="campo-label" for="pagoFolio">Folio del ticket <span class="text-danger">*</span></label>
+                                <input type="text" class="campo font-monospace" id="pagoFolio" maxlength="60" placeholder="Ej. 004512" autocomplete="off" required>
+                                <div class="ayuda">El folio del ticket o recibo del pago.</div>
                             </div>
                             <div class="col-md-4">
                                 <label class="campo-label" for="pagoFecha">Fecha del pago</label>
@@ -711,6 +711,8 @@
                             <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="javascript:void(0)" onclick="sincronizarMoodle(${a.idAlumno})"><i class="ti ti-refresh"></i> Sincronizar con Moodle</a></li>
                             <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="javascript:void(0)" onclick="suspensionMoodle(${a.idAlumno}, 'suspender')"><i class="ti ti-lock"></i> Suspender cuenta de Moodle</a></li>
                             <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="javascript:void(0)" onclick="suspensionMoodle(${a.idAlumno}, 'reactivar')"><i class="ti ti-lock-open"></i> Reactivar cuenta de Moodle</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" href="javascript:void(0)" onclick="quitarDeOnline(${a.idAlumno})"><i class="ti ti-user-minus"></i> Quitar de online</a></li>
                         </ul>
                     </div>
                 </td>
@@ -893,6 +895,7 @@
         const n = parseInt($('pagoUnidades').value), monto = parseFloat($('pagoMonto').value);
         if (!(n >= 1)) return Swal.fire('Faltan datos', 'Indica cuántas unidades paga.', 'warning');
         if (!(monto > 0)) { $('pagoMonto').focus(); return Swal.fire('Faltan datos', 'Escribe el monto recibido.', 'warning'); }
+        if (!$('pagoFolio').value.trim()) { $('pagoFolio').focus(); return Swal.fire('Faltan datos', 'Escribe el folio del ticket del pago.', 'warning'); }
         if (!previaActual || previaActual.length !== n) return Swal.fire('Un momento', 'Espera a que se calcule qué abre el pago.', 'info');
 
         const hoy = previaActual.filter(s => s.inmediata).length;
@@ -904,7 +907,7 @@
                 <div><b>${esc(pagoActual.nombreCompleto)}</b></div>
                 <div>${unidadesTxt(n)} · <b>${pesos(monto)}</b> · ${esc($('pagoMetodo').selectedOptions[0].text)}</div>
                 ${fechaOtra ? `<div>Fecha del pago: <b>${esc(dmy($('pagoFecha').value))}</b></div>` : ''}
-                ${$('pagoFolio').value.trim() ? `<div>Folio del ticket: <b class="font-monospace">${esc($('pagoFolio').value.trim())}</b></div>` : ''}
+                <div>Folio del ticket: <b class="font-monospace">${esc($('pagoFolio').value.trim())}</b></div>
                 <div class="mt-2">${hoy ? `Se ${hoy === 1 ? 'abre' : 'abren'} hoy ${unidadesTxt(hoy)} en Moodle.` : 'Hoy no se abre nada: todo es por adelantado.'}</div>
                 <div class="ayuda mt-2">Un pago registrado no se puede borrar desde esta pantalla.</div>
             </div>`,
@@ -1219,6 +1222,26 @@
         if (!c.isConfirmed) return;
         const r = await api(`/alumnos/${id}/toggle-suspension-moodle`, { method: 'POST', body: { accion } });
         Swal.fire(r.ok ? 'Listo' : 'No se completó', r.ok ? r.data.message : msgError(r, 'Error en Moodle.'), r.ok ? 'success' : 'error');
+    };
+
+    // Regresa al alumno a presencial en su mismo grupo y suspende su cuenta de Moodle; pagos e historial se conservan
+    window.quitarDeOnline = async function (id) {
+        const a = alumnos.find(x => x.idAlumno == id);
+        const c = await Swal.fire({
+            title: '¿Quitar de online?',
+            html: `<div class="text-start" style="font-size: 0.875rem;">
+                <b>${esc(a ? a.nombreCompleto : '')}</b> regresa a presencial en su grupo${a && a.grupo ? ` <b>${esc(a.grupo)}</b>` : ''}
+                y se suspende su cuenta de Moodle.<br><br>
+                Sus pagos e historial se conservan. Deja de aparecer en esta lista.</div>`,
+            icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí, quitar de online',
+            cancelButtonText: 'Cancelar', confirmButtonColor: '#DC2626', reverseButtons: true, focusCancel: true,
+        });
+        if (!c.isConfirmed) return;
+        const r = await api(`/alumnos/${id}/modalidad-presencial`, { method: 'POST' });
+        if (!r.ok) return Swal.fire('No se completó', msgError(r, 'No se pudo quitar de online.'), 'error');
+        const aviso = r.data.aviso_moodle ? `<br><br><span class="text-danger">No se pudo suspender la cuenta de Moodle: ${esc(String(r.data.aviso_moodle))}. Suspéndela desde Moodle.</span>` : '';
+        Swal.fire({ title: 'Listo', html: `Regresó a presencial.${aviso}`, icon: r.data.aviso_moodle ? 'warning' : 'success' });
+        cargarAlumnos();
     };
 
     // ---------------------------------------------------------------- configuración
