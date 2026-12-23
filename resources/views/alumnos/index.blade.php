@@ -2240,12 +2240,15 @@ function setFormDisabled(disabled) {
 
 function formatDateForInput(dateStr) {
     if (!dateStr) return '';
+    // La API manda las fechas como "Wed, 15 Mar 2000 00:00:00 GMT". Leerla con la
+    // hora local de México la recorre un día atrás, por eso se usa UTC.
+    if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return dateStr.substring(0, 10);
     try {
         const d = new Date(dateStr);
         if (isNaN(d.getTime())) return '';
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
+        const yyyy = d.getUTCFullYear();
+        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(d.getUTCDate()).padStart(2, '0');
         return `${yyyy}-${mm}-${dd}`;
     } catch(e) {
         return '';
