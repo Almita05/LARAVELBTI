@@ -27,6 +27,11 @@
     .filtro-grupo:focus-visible { outline: 2px solid #26687B; outline-offset: 1px; }
 
     .celda-sub { display: block; font-size: 0.72rem; color: #64748B; margin-top: 2px; }
+    /* Avance del trimestre, igual que en Grupos */
+    .avance-trim { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .avance-trim-track { width: 70px; height: 6px; background: #F1F5F9; }
+    .avance-trim-bar { height: 100%; background: #26687B; }
+    .avance-trim-val { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #64748B; min-width: 32px; text-align: left; }
 
     /* Bloques de datos */
     .datos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); border: 1px solid #E2E8F0; background: #F8FAFC; }
@@ -283,7 +288,7 @@
                         <th style="width: 150px;">Matrícula</th>
                         <th>Estudiante</th>
                         <th style="width: 150px;">Grupo</th>
-                        <th style="width: 170px; text-align: center;">Semana del calendario</th>
+                        <th style="width: 170px; text-align: center;">Avance del trimestre</th>
                         <th style="width: 150px; text-align: center;">Pagado hasta</th>
                         <th style="width: 170px; text-align: center;">Atraso</th>
                         <th style="width: 140px; text-align: center;">Acciones</th>
@@ -649,7 +654,18 @@
         const n = e.atraso;
         return `<span class="sem sem-${e.semaforo.color}">${n === 0 ? 'Al corriente' : `${n} sem. de atraso`}</span>`;
     }
-    const ubicacionTxt = u => u ? `T${u.trimestre}, bloque ${u.bloque}, sem. ${u.semana_bloque}` : '';
+    const ubicacionTxt = u => u ? `${u.trimestre}° trimestre, bloque ${u.bloque}` : '';
+    // Avance del trimestre por fecha, con el mismo periodo que muestra Grupos:
+    // del inicio de su semana 1 al fin del trimestre (84 días).
+    const avanceTrimestre = e => {
+        if (!e || !e.fin_trimestre) return '';
+        const [y, m, d] = String(e.fin_trimestre).slice(0, 10).split('-').map(Number);
+        const fin = Date.UTC(y, m - 1, d), ini = Date.UTC(y, m - 1, d - 84);
+        const h = new Date(), hoy = Date.UTC(h.getFullYear(), h.getMonth(), h.getDate());
+        const pct = hoy <= ini ? 0 : hoy >= fin ? 100 : Math.round((hoy - ini) / (fin - ini) * 100);
+        const f = t => { const x = new Date(t); return `${String(x.getUTCDate()).padStart(2, '0')}/${String(x.getUTCMonth() + 1).padStart(2, '0')}/${x.getUTCFullYear()}`; };
+        return `<span class="avance-trim" title="Trimestre: ${f(ini)} - ${f(fin)}"><span class="avance-trim-track"><span class="avance-trim-bar" style="display:block;width:${pct}%"></span></span><span class="avance-trim-val">${pct}%</span></span>`;
+    };
 
     // ---------------------------------------------------------------- listado
     window.cargarAlumnos = async function () {
@@ -707,7 +723,7 @@
             const e = a.estado || {};
             const semCal = e.configurado
                 ? (e.semana_calendario < 1 ? `<span class="text-muted">Inicia ${esc(dmy(a.grupo_inicio))}</span>`
-                    : `<b>${Math.min(78, e.semana_calendario)}</b> de 78<span class="celda-sub">${esc(ubicacionTxt(e.ubicacion))}</span>`)
+                    : `${avanceTrimestre(e)}<span class="celda-sub">${esc(ubicacionTxt(e.ubicacion))}</span>`)
                 : '<span class="text-muted">-</span>';
             const pagado = e.ultima_semana_pagada
                 ? `Semana <b>${e.ultima_semana_pagada}</b> de 78<span class="celda-sub">${e.semanas_pagadas} pagadas</span>`
