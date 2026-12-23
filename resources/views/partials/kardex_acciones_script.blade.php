@@ -38,46 +38,44 @@
             
             (p.materias || []).forEach(m => {
                 const isEquiv = m.es_equivalencia === true;
-                if (isEquiv) {
-                    htmlMaterias += `
-                        <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}" data-is-equivalencia="true">
-                            <td class="px-2 py-1 align-middle text-uppercase fw-semibold" style="font-size: 0.78rem; border-color: #cbd5e1;">
-                                ${m.nombreMateria}
-                            </td>
-                            <td class="px-1 py-1 text-center align-middle" style="width: 85px; border-color: #cbd5e1;">
-                                <span class="badge bg-warning text-dark px-2 py-1">EQUIV.</span>
-                            </td>
-                        </tr>
-                    `;
-                } else {
-                    const califVal = (m.calificacion !== null && m.calificacion !== undefined) ? m.calificacion : '';
-                    const tieneExt = m.extraordinario !== null && m.extraordinario !== undefined;
-                    const bloqueada = p.terminado === false;
-                    htmlMaterias += `
-                        <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}"
-                            data-no-terminado="${bloqueada ? '1' : '0'}"
-                            data-materia-calif-id="${m.idMateriaCalificacion || ''}"
-                            data-tipo="${m.tipoAcreditacion || ''}"
-                            data-tiene-ext="${tieneExt ? '1' : '0'}"
-                            data-bgne="${isBti ? '0' : '1'}">
-                            <td class="px-2 py-1 align-middle text-uppercase fw-semibold" style="font-size: 0.78rem; border-color: #cbd5e1;">
-                                ${m.nombreMateria}
-                            </td>
-                            <td class="px-1 py-1 text-center align-middle" style="width: 85px; border-color: #cbd5e1;">
-                                <input type="text" maxlength="4" 
-                                    class="form-control form-control-sm text-center fw-bold input-calif-kardex" 
-                                    data-materia="${m.idMateria}" 
-                                    data-nivel="${p.idNivel}" 
-                                    data-periodo-idx="${idx}" 
-                                    data-field="calificacion"
-                                    value="${califVal}"
-                                    ${bloqueada ? 'disabled title="Semestre no terminado: la calificación aparece en el kárdex al terminar el semestre"' : ''}
-                                    style="height: 28px; font-size: 0.85rem; padding: 2px; background: transparent; border: 1px solid #cbd5e1;"
-                                    oninput="this.value = this.value.toUpperCase(); calcularPromediosKardex()">
-                            </td>
-                        </tr>
-                    `;
-                }
+                // La equivalencia por nivel de ingreso viene de los datos del alumno: aquí no se quita
+                const equivIngreso = isEquiv && m.equivalencia_origen === 'ingreso';
+                const califVal = (!isEquiv && m.calificacion !== null && m.calificacion !== undefined) ? m.calificacion : '';
+                const tieneExt = m.extraordinario !== null && m.extraordinario !== undefined;
+                const bloqueada = p.terminado === false;
+                const editable = !bloqueada && !equivIngreso;
+                htmlMaterias += `
+                    <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}"
+                        data-is-equivalencia="${isEquiv ? 'true' : 'false'}"
+                        data-equiv-origen="${equivIngreso ? 'ingreso' : ''}"
+                        data-no-terminado="${bloqueada ? '1' : '0'}"
+                        data-materia-calif-id="${m.idMateriaCalificacion || ''}"
+                        data-tipo="${m.tipoAcreditacion || ''}"
+                        data-tiene-ext="${tieneExt ? '1' : '0'}"
+                        data-bgne="${isBti ? '0' : '1'}">
+                        <td class="px-2 py-1 align-middle text-uppercase fw-semibold" style="font-size: 0.78rem; border-color: #cbd5e1;">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span>${m.nombreMateria}</span>
+                                ${editable ? `<button type="button" class="btn-kardex-equiv" onclick="marcarEquivKardex(this.closest('tr'))"
+                                    title="Marcar o quitar la equivalencia (alumno que viene de otra escuela)">${isEquiv ? 'Quitar equiv.' : 'Equiv.'}</button>` : ''}
+                            </div>
+                        </td>
+                        <td class="px-1 py-1 text-center align-middle" style="width: 85px; border-color: #cbd5e1;">
+                            <span class="badge bg-warning text-dark px-2 py-1 kardex-equiv-chip" style="display: ${isEquiv ? 'inline-block' : 'none'};"
+                                ${equivIngreso ? 'title="Equivalencia por el nivel de ingreso del alumno"' : ''}>EQUIV.</span>
+                            <input type="text" maxlength="4"
+                                class="form-control form-control-sm text-center fw-bold input-calif-kardex"
+                                data-materia="${m.idMateria}"
+                                data-nivel="${p.idNivel}"
+                                data-periodo-idx="${idx}"
+                                data-field="calificacion"
+                                value="${califVal}"
+                                ${bloqueada ? 'disabled title="Semestre no terminado: la calificación aparece en el kárdex al terminar el semestre"' : ''}
+                                style="display: ${isEquiv ? 'none' : 'block'}; height: 28px; font-size: 0.85rem; padding: 2px; background: transparent; border: 1px solid #cbd5e1;"
+                                oninput="this.value = this.value.toUpperCase(); calcularPromediosKardex()">
+                        </td>
+                    </tr>
+                `;
             });
 
             const promInicial = (p.promedio !== null && p.promedio !== undefined) ? p.promedio : '—';
@@ -148,6 +146,35 @@
         }
     }
 
+    // Marca o quita la equivalencia de una materia (se guarda con "Guardar Calificaciones")
+    window.marcarEquivKardex = function(tr) {
+        if (!tr) return;
+        const equiv = tr.dataset.isEquivalencia !== 'true';
+        tr.dataset.isEquivalencia = equiv ? 'true' : 'false';
+        const chip = tr.querySelector('.kardex-equiv-chip');
+        const inp = tr.querySelector('.input-calif-kardex');
+        const btn = tr.querySelector('.btn-kardex-equiv');
+        if (chip) chip.style.display = equiv ? 'inline-block' : 'none';
+        if (inp) {
+            inp.style.display = equiv ? 'none' : 'block';
+            if (equiv) inp.value = '';
+            else inp.focus();
+        }
+        if (btn) btn.textContent = equiv ? 'Quitar equiv.' : 'Equiv.';
+        calcularPromediosKardex();
+    };
+
+    (function estilosEquivKardex() {
+        if (document.getElementById('estilosEquivKardex')) return;
+        const st = document.createElement('style');
+        st.id = 'estilosEquivKardex';
+        st.textContent = `.btn-kardex-equiv { flex-shrink: 0; border: 1px solid #f59e0b; background: #fffbeb; color: #b45309;
+            font-size: 0.65rem; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 3px; text-transform: none; }
+            .btn-kardex-equiv:hover { background: #fef3c7; }
+            .btn-kardex-equiv:focus-visible { outline: 2px solid #b45309; outline-offset: 1px; }`;
+        document.head.appendChild(st);
+    })();
+
     window.recalcularFilaKardexSemestral = function(inputEl) {
     calcularPromediosKardex();
 };
@@ -167,6 +194,7 @@ window.calcularPromediosKardex = function() {
             periodosSums[pIdx] = 0;
             periodosCounts[pIdx] = 0;
         }
+        if (inp.closest('tr')?.dataset.isEquivalencia === 'true') return;
 
         if (valStr !== '' && !isNaN(valStr)) {
             const num = parseFloat(valStr);
@@ -229,13 +257,24 @@ window.guardarCalificacionesKardex = function() {
 
     rows.forEach(tr => {
         const isEquiv = tr.getAttribute('data-is-equivalencia') === 'true';
-        if (isEquiv) return;
         // Semestre no terminado: sus casillas van vacías a propósito; mandarlas borraría las calificaciones reales
         if (tr.dataset.noTerminado === '1') return;
+        // La equivalencia por nivel de ingreso no se guarda por materia (viene de los datos del alumno)
+        if (isEquiv && tr.dataset.equivOrigen === 'ingreso') return;
 
         const idMateria = tr.getAttribute('data-materia-id');
         const idNivel = tr.getAttribute('data-nivel');
-        if (!idMateria) return;
+        if (!idMateria || idMateria === 'null') return;
+
+        if (isEquiv) {
+            calificaciones.push({
+                idMateria: parseInt(tr.dataset.materiaCalifId || idMateria),
+                id_nivel_academico: parseInt(idNivel),
+                calificacion: null,
+                tipoAcreditacion: 'EQUIVALENCIA'
+            });
+            return;
+        }
 
         const finalInp = tr.querySelector('.input-calif-kardex');
         if (!finalInp) return;
@@ -365,6 +404,12 @@ window.imprimirKardex = function() {
         }
     });
 
+    // Equivalencias marcadas o quitadas en el modal (aunque todavía no se guarden)
+    const equivMap = {};
+    document.querySelectorAll('#contenedorPeriodosKardex tr[data-materia-id]').forEach(tr => {
+        equivMap[`${tr.dataset.materiaId}_${tr.dataset.nivel}`] = tr.dataset.isEquivalencia === 'true';
+    });
+
     const periodos = kardexVisible.periodos || [];
     const periodosData = [];
     let sumGlobal = 0, countGlobal = 0;
@@ -374,10 +419,10 @@ window.imprimirKardex = function() {
         let sumPeriodo = 0, countPeriodo = 0;
 
         (p.materias || []).forEach(m => {
-            const isEquiv = m.es_equivalencia === true;
-            let califVal = (m.calificacion !== null && m.calificacion !== undefined) ? String(m.calificacion) : '';
-
             const key = `${m.idMateria}_${p.idNivel}`;
+            const isEquiv = equivMap[key] !== undefined ? equivMap[key] : m.es_equivalencia === true;
+            let califVal = (!isEquiv && m.calificacion !== null && m.calificacion !== undefined) ? String(m.calificacion) : '';
+
             if (inputsMap[key] !== undefined) {
                 califVal = inputsMap[key];
             }
