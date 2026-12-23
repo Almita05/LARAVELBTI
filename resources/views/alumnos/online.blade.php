@@ -113,7 +113,7 @@
     .pg-resumen-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #E2E8F0; }
     .pg-eyebrow { display: block; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: #26687B; margin-bottom: 2px; }
     .pg-cursos { font-size: 0.875rem; color: #0F172A; line-height: 1.35; }
-    .pg-kpis { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .pg-kpis { display: grid; grid-template-columns: repeat(4, 1fr); }
     .pg-adelanto { padding: 8px 14px; border-top: 1px solid #E2E8F0; background: #EFF6F7; color: #1E4E5C; font-size: 0.75rem; }
     .celda-sub.adelanto { color: #26687B; font-weight: 600; }
     .pg-kpis > div { padding: 10px 14px; border-left: 1px solid #E2E8F0; }
@@ -780,11 +780,15 @@
             : ub ? `<b>Unidad ${ub.semana_bloque} de ${ub.unidades}</b>` : '<b>Concluyó</b>';
         const pagado = !pa ? '<b>Sin pagos</b>'
             : `<b>Semana ${e.ultima_semana_pagada} de 78</b><small>${mismoBloque(pa, ub) ? '' : `${pa.trimestre}° trim. · bloque ${pa.bloque} · `}Unidad ${pa.semana_bloque} de ${pa.unidades}</small>`;
-        // Pagado por adelantado: hasta qué materias llega y cuándo se abre lo siguiente (se abre solo en su día de cobro)
+        // Por adelantado a la fecha de hoy: semanas pagadas cuyo día de cobro aún no llega (se abren solas ese día)
+        const nAdel = e.semanas_adelantadas;
+        const porAdelantado = nAdel === undefined || nAdel === null ? '<b>-</b>'
+            : nAdel > 0 ? `<b>${nAdel} semana${nAdel === 1 ? '' : 's'}</b><small>la siguiente se abre el ${esc(diaCorto(e.proxima_liberacion))}</small>`
+            : `<b>Ninguna</b><small>${pa ? 'lo pagado ya está abierto' : 'sin pagos'}</small>`;
+        // Hasta qué materias llega lo adelantado
         const adelanto = e.semanas_adelantadas && pa
             ? `<div class="pg-adelanto"><i class="ti ti-clock"></i> <b>${e.semanas_adelantadas} semana${e.semanas_adelantadas === 1 ? '' : 's'} por adelantado</b>:
-                cubierto hasta ${esc(lista(pa.cursos))} (${pa.trimestre}° trim. · bloque ${pa.bloque} · Unidad ${pa.semana_bloque} de ${pa.unidades}).
-                La siguiente se abre el ${esc(diaCorto(e.proxima_liberacion))}.</div>`
+                llegan hasta ${esc(lista(pa.cursos))} (${pa.trimestre}° trim. · bloque ${pa.bloque} · Unidad ${pa.semana_bloque} de ${pa.unidades}).</div>`
             : '';
         return `
             <div class="pg-resumen-top">
@@ -797,6 +801,7 @@
             <div class="pg-kpis">
                 <div><span>${a.orden_especial ? 'Le toca' : 'Su grupo va en'}</span>${grupoVa}</div>
                 <div><span>Cubierto hasta</span>${pagado}</div>
+                <div><span>Por adelantado hoy</span>${porAdelantado}</div>
                 <div><span>Fin del trimestre</span><b>${e.fin_trimestre ? esc(dmy(e.fin_trimestre)) : '-'}</b></div>
             </div>${adelanto}`;
     }
