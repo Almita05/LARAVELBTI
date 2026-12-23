@@ -158,7 +158,7 @@
     .mig-est.hecha { color: #15803D; }
     .mig-est.ahora { color: #26687B; }
     .mig-est.despues { color: #94A3B8; font-weight: 600; }
-    .etiqueta-especial { display: inline-block; font-size: 0.6875rem; font-weight: 700; color: #6D28D9; background: #F5F3FF; border: 1px solid #DDD6FE; padding: 1px 6px; margin-top: 3px; }
+    .etiqueta-especial { display: inline-block; font-size: 0.625rem; font-weight: 700; color: #6D28D9; background: #F5F3FF; border: 1px solid #DDD6FE; padding: 0 5px; margin-left: 4px; }
     .especial .pg-u.grupo::before, .especial .det-col.grupo::before { content: "Le toca"; }
     .pg-u.grupo::before { content: "Su grupo"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #FFFFFF; font-size: 0.6rem; font-weight: 700; padding: 1px 5px; white-space: nowrap; }
     .pg-u.pagada.error { background: #FFFBEB; border-color: #FCD34D; }
@@ -654,7 +654,7 @@
         const n = e.atraso;
         return `<span class="sem sem-${e.semaforo.color}">${n === 0 ? 'Al corriente' : `${n} sem. de atraso`}</span>`;
     }
-    const ubicacionTxt = u => u ? `${u.trimestre}° trimestre, bloque ${u.bloque}` : '';
+    const ubicacionTxt = u => u ? `${u.trimestre}° trim. · bloque ${u.bloque}` : '';
     // Avance del trimestre por fecha, con el mismo periodo que muestra Grupos:
     // del inicio de su semana 1 al fin del trimestre (84 días).
     const avanceTrimestre = e => {
@@ -725,10 +725,13 @@
                 ? (e.semana_calendario < 1 ? `<span class="text-muted">Inicia ${esc(dmy(a.grupo_inicio))}</span>`
                     : `${avanceTrimestre(e)}<span class="celda-sub">${esc(ubicacionTxt(e.ubicacion))}</span>`)
                 : '<span class="text-muted">-</span>';
+            const tipPago = e.ultima_semana_pagada
+                ? `${e.semanas_pagadas} semanas pagadas` + (e.semanas_adelantadas ? `. La siguiente adelantada abre el ${dmy(e.proxima_liberacion)}` : '')
+                : `Empieza en la semana ${e.semana_inicio || '-'}`;
             const pagado = e.ultima_semana_pagada
-                ? `Semana <b>${e.ultima_semana_pagada}</b> de 78<span class="celda-sub">${e.semanas_pagadas} pagadas</span>`
-                  + (e.semanas_adelantadas ? `<span class="celda-sub adelanto">${e.semanas_adelantadas} por adelantado · abre ${esc(dmy(e.proxima_liberacion).slice(0, 5))}</span>` : '')
-                : `<span class="text-muted">Sin pagos</span><span class="celda-sub">Empieza en sem. ${e.semana_inicio || '-'}</span>`;
+                ? `<span title="${esc(tipPago)}">Semana <b>${e.ultima_semana_pagada}</b> de 78</span>`
+                  + (e.semanas_adelantadas ? `<span class="celda-sub adelanto" title="${esc(tipPago)}">+${e.semanas_adelantadas} por adelantado</span>` : '')
+                : `<span class="text-muted" title="${esc(tipPago)}">Sin pagos</span>`;
             const alertaMoodle = e.sin_sincronizar ? `<span class="celda-sub text-danger"><i class="ti ti-alert-triangle"></i> ${e.sin_sincronizar} sem. sin aplicar en Moodle</span>` : '';
             let whatsapp = '';
             const tel = String(a.celularAlumno || '').replace(/\D/g, '');
@@ -739,8 +742,9 @@
             return `<tr>
                 <td><span class="font-monospace fw-semibold text-muted" style="font-size: 0.75rem;">${esc(a.numeroControl || 'ID-' + a.idAlumno)}</span></td>
                 <td><span style="text-transform: uppercase; font-weight: 600; color: #0F172A; font-size: 0.8125rem;">${esc(a.nombreCompleto)}</span>
-                    <span class="celda-sub"><i class="ti ti-brand-moodle"></i> ${esc(a.moodle_username || 'Sin cuenta de Moodle')}</span>${alertaMoodle}</td>
-                <td style="font-size: 0.8125rem;"><b>${esc(a.grupo || 'Sin grupo')}</b><span class="celda-sub">Cobro: ${e.dia_pago === 'DOMINGO' ? 'domingo' : 'sábado'}</span>${a.orden_especial ? '<span class="etiqueta-especial" title="Cursa los bloques en otro orden o con otro calendario que su grupo">Orden especial</span>' : ''}</td>
+                    ${!a.moodle_username ? '<span class="celda-sub text-danger"><i class="ti ti-brand-moodle"></i> Sin cuenta de Moodle</span>'
+                        : a.moodle_username !== a.numeroControl ? `<span class="celda-sub"><i class="ti ti-brand-moodle"></i> ${esc(a.moodle_username)}</span>` : ''}${alertaMoodle}</td>
+                <td style="font-size: 0.8125rem;"><b>${esc(a.grupo || 'Sin grupo')}</b><span class="celda-sub">Cobro: ${e.dia_pago === 'DOMINGO' ? 'domingo' : 'sábado'}${a.orden_especial ? ' <span class="etiqueta-especial" title="Cursa los bloques en otro orden o con otro calendario que su grupo">Orden especial</span>' : ''}</span></td>
                 <td class="text-center" style="font-size: 0.8125rem;">${semCal}</td>
                 <td class="text-center" style="font-size: 0.8125rem;">${pagado}</td>
                 <td class="text-center">${semaforoHtml(e)}</td>
