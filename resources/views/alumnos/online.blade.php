@@ -22,6 +22,9 @@
     .filtro-sem { border: 1px solid #E2E8F0; background: #FFFFFF; color: #334155; font-size: 0.78rem; font-weight: 600; padding: 6px 10px; cursor: pointer; }
     .filtro-sem b { margin-left: 4px; font-variant-numeric: tabular-nums; }
     .filtro-sem.activo { border-color: #26687B; background: #EFF6F7; color: #26687B; }
+    .filtro-grupo { border: 1px solid #E2E8F0; background: #FFFFFF; color: #334155; font-size: 0.78rem; font-weight: 600; padding: 6px 28px 6px 10px; height: 32px; min-width: 170px; }
+    .filtro-grupo.activo { border-color: #26687B; background-color: #EFF6F7; color: #26687B; }
+    .filtro-grupo:focus-visible { outline: 2px solid #26687B; outline-offset: 1px; }
 
     .celda-sub { display: block; font-size: 0.72rem; color: #64748B; margin-top: 2px; }
 
@@ -265,6 +268,9 @@
                 <input type="text" id="inputBuscarOnline" class="search-input" placeholder="Buscar por nombre o matrícula..." oninput="renderTabla()">
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
+                <select id="filtroGrupoOnline" class="filtro-grupo" onchange="filtrarGrupo(this.value)" aria-label="Filtrar por grupo">
+                    <option value="">Todos los grupos</option>
+                </select>
                 <div class="filtros-sem" id="filtrosSemaforo"></div>
                 <button type="button" class="btn-filter-refresh" onclick="cargarAlumnos()" title="Actualizar lista"><i class="ti ti-refresh"></i></button>
             </div>
@@ -598,6 +604,9 @@
 
     let alumnos = [];
     let filtroSem = 'TODOS';
+    let filtroGrupo = '';   // '' = todos; SIN_GRUPO = alumnos sin grupo
+    const SIN_GRUPO = '__sin_grupo__';
+    const enGrupo = a => !filtroGrupo || (filtroGrupo === SIN_GRUPO ? !a.grupo : a.grupo === filtroGrupo);
     let config = null;
     let pagoActual = null;
     let trimCfg = 1;
@@ -652,13 +661,32 @@
             return;
         }
         alumnos = r.data.alumnos || [];
+        renderGruposFiltro();
         renderFiltros();
         renderTabla();
     };
 
+    // Grupos de los alumnos de la lista, con cuántos alumnos tiene cada uno
+    function renderGruposFiltro() {
+        const cuenta = {};
+        alumnos.forEach(a => { const g = a.grupo || SIN_GRUPO; cuenta[g] = (cuenta[g] || 0) + 1; });
+        if (filtroGrupo && !cuenta[filtroGrupo]) filtroGrupo = '';
+        const claves = Object.keys(cuenta).filter(g => g !== SIN_GRUPO).sort((x, y) => x.localeCompare(y, 'es'));
+        if (cuenta[SIN_GRUPO]) claves.push(SIN_GRUPO);
+        const sel = $('filtroGrupoOnline');
+        sel.innerHTML = `<option value="">Todos los grupos</option>` + claves.map(g =>
+            `<option value="${esc(g)}" ${g === filtroGrupo ? 'selected' : ''}>${g === SIN_GRUPO ? 'Sin grupo' : esc(g)} (${cuenta[g]})</option>`).join('');
+        sel.classList.toggle('activo', !!filtroGrupo);
+    }
+    window.filtrarGrupo = function (g) {
+        filtroGrupo = g;
+        $('filtroGrupoOnline').classList.toggle('activo', !!g);
+        renderFiltros(); renderTabla();
+    };
+
     function renderFiltros() {
         $('filtrosSemaforo').innerHTML = SEMAFOROS.map(s => {
-            const n = alumnos.filter(a => enFiltro(a, s.clave)).length;
+            const n = alumnos.filter(a => enGrupo(a) && enFiltro(a, s.clave)).length;
             if (s.clave === 'GRIS' && !n) return '';
             return `<button type="button" class="filtro-sem ${filtroSem === s.clave ? 'activo' : ''}" onclick="filtrarSemaforo('${s.clave}')">${s.texto}<b>${n}</b></button>`;
         }).join('');
@@ -668,7 +696,7 @@
     window.renderTabla = function () {
         const q = ($('inputBuscarOnline').value || '').toLowerCase().trim();
         const lista = alumnos.filter(a =>
-            enFiltro(a, filtroSem) &&
+            enGrupo(a) && enFiltro(a, filtroSem) &&
             (!q || (a.nombreCompleto || '').toLowerCase().includes(q) || (a.numeroControl || '').toLowerCase().includes(q)));
         const tbody = $('tbodyAlumnosOnline');
         if (!lista.length) {
