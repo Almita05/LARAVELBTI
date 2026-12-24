@@ -789,7 +789,6 @@ function verificarEdadBGNE() {
     const txtEdad = form.querySelector('#txtEdadCalculada');
     const alertaBGNE = form.querySelector('#alertaEdadBGNE');
     const txtDetalleEdad = form.querySelector('#txtDetalleEdadBGNE');
-    const selectEstadoSEP = form.querySelector('#selectEstadoSEP');
 
     if (!inputFechaNac || !inputFechaNac.value) {
         if (txtEdad) txtEdad.textContent = '';
@@ -832,9 +831,6 @@ function verificarEdadBGNE() {
                 txtDetalleEdad.textContent = `${edad.anos} años y ${edad.meses} meses`;
             }
         }
-        if (selectEstadoSEP && selectEstadoSEP.value === 'REGISTRADO') {
-            selectEstadoSEP.value = 'PENDIENTE';
-        }
     } else {
         if (alertaBGNE) alertaBGNE.style.display = 'none';
     }
@@ -865,7 +861,8 @@ function actualizarResumenYSemaforo() {
     const selectRequiereEquiv = form.querySelector('#selectRequiereEquiv');
     const selectCertIncompleto = form.querySelector('#selectCertIncompleto');
     const selectPagoEquiv = form.querySelector('#selectEstadoPagoEquiv');
-    const selectEstadoSEP = form.querySelector('#selectEstadoSEP');
+    // Registro SEP: si tiene generación asignada está registrado; si no, pendiente
+    const estadoSep = (selectGen && selectGen.value) ? 'REGISTRADO' : 'PENDIENTE';
     const selectAsistePresencial = form.querySelector('#selectAsistePresencial');
     const selectGrupoPresencial = form.querySelector('#inputGrupoPresencial');
 
@@ -1016,9 +1013,8 @@ function actualizarResumenYSemaforo() {
     }
 
     // 7. Estado SEP
-    if (sumEstadoSEP && selectEstadoSEP) {
-        const estadoSepVal = selectEstadoSEP.value || 'PENDIENTE';
-        sumEstadoSEP.textContent = estadoSepVal;
+    if (sumEstadoSEP) {
+        sumEstadoSEP.textContent = estadoSep;
     }
 
     // 8. Equivalencia
@@ -1062,7 +1058,6 @@ function actualizarResumenYSemaforo() {
         const inputFechaNac = form.querySelector('#inputFechaNacimiento') || form.querySelector('input[name="fechaNacimiento"]');
         const edad = inputFechaNac && inputFechaNac.value ? calcularEdadExacta(inputFechaNac.value) : null;
         const isBgne = cctTexto.toUpperCase().includes('BGNE');
-        const estadoSep = selectEstadoSEP ? selectEstadoSEP.value : 'PENDIENTE';
 
         if (estadoSep === 'PENDIENTE') {
             if (isBgne && edad && edad.esMenor16Medio) {
@@ -1074,10 +1069,6 @@ function actualizarResumenYSemaforo() {
             } else {
                 pendientes.push(`<div>• <strong>Alta oficial ante SEP (${cctTexto !== '—' ? cctTexto : 'Plantel'}):</strong> Trámite de alta y registro oficial del alumno ante la SEP pendiente de realizar por el personal administrativo.</div>`);
             }
-        } else if (estadoSep === 'EN_PROCESO') {
-            pendientes.push(`<div>• <strong>Alta oficial ante SEP:</strong> Trámite en proceso de cotejo y validación ante la autoridad educativa.</div>`);
-        } else if (estadoSep === 'RECHAZADO') {
-            pendientes.push(`<div>• <strong>Alta oficial ante SEP:</strong> Registro rechazado ante la SEP. Requiere revisión de documentación por control escolar.</div>`);
         }
 
         if (esPresencial) {
@@ -1681,26 +1672,6 @@ document.addEventListener('change', function(e) {
     // 6. Cambio de Fecha de Nacimiento
     if (e.target.id === 'inputFechaNacimiento' || e.target.name === 'fechaNacimiento') {
         verificarEdadBGNE();
-        actualizarResumenYSemaforo();
-    }
-
-    // 7. Cambio de Estado de Registro SEP (Restricción por edad en BGNE)
-    if (e.target.id === 'selectEstadoSEP') {
-        const inputFechaNac = form.querySelector('#inputFechaNacimiento') || form.querySelector('input[name="fechaNacimiento"]');
-        const selectCCT = form.querySelector('#selectCCT');
-        const edad = inputFechaNac && inputFechaNac.value ? calcularEdadExacta(inputFechaNac.value) : null;
-        const ctNombre = (selectCCT && selectCCT.selectedIndex >= 0 ? selectCCT.options[selectCCT.selectedIndex].textContent : '').toUpperCase();
-        const isBgne = ctNombre.includes('BGNE');
-
-        if (isBgne && edad && edad.esMenor16Medio && e.target.value === 'REGISTRADO') {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Restricción de Edad SEP (BGNE)',
-                text: 'El alumno tiene menos de 16 años y medio. Puede cursar y asistir a BGNE, pero su estatus oficial ante SEP debe permanecer como PENDIENTE hasta cumplir la edad reglamentaria (16.5 años).',
-                confirmButtonColor: '#3D8494'
-            });
-            e.target.value = 'PENDIENTE';
-        }
         actualizarResumenYSemaforo();
     }
 
@@ -2357,7 +2328,7 @@ window.verAlumno = function(id) {
                             'colonia', 'localidad', 'municipio', 'escuelaProcedencia', 'observaciones',
                             'equivalencia', 'numeroControl', 'statusAlumno',
                             'curp', 'folioCertificado', 'fechaRecogioCertificado', 'recogioCertificado',
-                            'asistePresencialBTI', 'id_centroTrabajo_presencial', 'grupoPresencialAtencion', 'id_generacion_presencial', 'estadoRegistroSEP'
+                            'asistePresencialBTI', 'id_centroTrabajo_presencial', 'grupoPresencialAtencion', 'id_generacion_presencial'
                         ];
                         fields.forEach(field => {
                             const input = form.querySelector(`[name="${field}"]`);
@@ -2447,7 +2418,7 @@ window.editarAlumno = function(id) {
                             'colonia', 'localidad', 'municipio', 'escuelaProcedencia', 'observaciones',
                             'equivalencia', 'numeroControl', 'statusAlumno',
                             'curp', 'folioCertificado', 'fechaRecogioCertificado', 'recogioCertificado',
-                            'asistePresencialBTI', 'id_centroTrabajo_presencial', 'grupoPresencialAtencion', 'id_generacion_presencial', 'estadoRegistroSEP'
+                            'asistePresencialBTI', 'id_centroTrabajo_presencial', 'grupoPresencialAtencion', 'id_generacion_presencial'
                         ];
                         fields.forEach(field => {
                             const input = form.querySelector(`[name="${field}"]`);

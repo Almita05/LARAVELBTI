@@ -684,23 +684,10 @@
                                     <strong>Transición Secundaria BTI → Bachillerato:</strong> El sistema dará seguimiento a la continuidad académica del alumno.
                                 </div>
 
-                                <hr class="my-3" style="border-color: #E2E8F0;">
-
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Estado del registro SEP</label>
-                                        <select name="estadoRegistroSEP" id="selectEstadoSEP" class="form-select form-select-premium">
-                                            <option value="PENDIENTE" selected>Pendiente</option>
-                                            <option value="EN_PROCESO">En proceso</option>
-                                            <option value="REGISTRADO">Registrado</option>
-                                            <option value="RECHAZADO">Rechazado</option>
-                                        </select>
-                                    </div>
-                                </div>
                                 <div id="alertaEdadBGNE" class="alert alert-warning py-2 mb-0 d-flex align-items-center gap-2" style="display: none; font-size:0.85rem; border-radius:0;">
                                     <i class="ti ti-alert-triangle"></i>
                                     <div>
-                                        <strong>Aviso de Validación de Edad (BGNE):</strong> El alumno tiene <strong id="txtDetalleEdadBGNE">menos de 16 años y medio</strong>. Puede inscribirse y cursar en BGNE, pero su alta oficial ante SEP permanecerá como <strong>PENDIENTE</strong> hasta cumplir la edad reglamentaria (16 años y 6 meses).
+                                        <strong>Aviso de Validación de Edad (BGNE):</strong> El alumno tiene <strong id="txtDetalleEdadBGNE">menos de 16 años y medio</strong>. Puede inscribirse y cursar en BGNE, pero su registro ante SEP (la generación) queda <strong>pendiente</strong> hasta cumplir la edad reglamentaria (16 años y 6 meses).
                                     </div>
                                 </div>
                             </div>
