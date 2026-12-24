@@ -258,11 +258,13 @@ public function update(Request $request, $id)
     ]));
 
     if ($response->failed()) {
+        // 400: dato no válido (fecha, etc.); se muestra el mensaje de la API tal cual
+        $esValidacion = $response->status() === 400 && !empty($response->json('error'));
         return response()->json([
             'success' => false,
-            'message' => 'Error al actualizar alumno',
+            'message' => $esValidacion ? $response->json('error') : 'Error al actualizar alumno',
             'error' => $response->body()
-        ], 500);
+        ], $esValidacion ? 400 : 500);
     }
 
     $resData = $response->json();

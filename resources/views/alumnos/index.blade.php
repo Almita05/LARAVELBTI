@@ -3156,9 +3156,86 @@ document.addEventListener("DOMContentLoaded", function() {
     // INIT
     cargarAlumnos();
 
+    // Datos del alumno: siempre en mayúsculas (el correo no). La API aplica la misma regla.
+    const CAMPOS_MAYUSCULAS_ALUMNO = ['nombre', 'apPaterno', 'apMaterno', 'curp', 'numeroControl', 'tutor', 'parentesco',
+        'calle', 'colonia', 'localidad', 'municipio', 'escuelaProcedencia', 'folioCertificado', 'observaciones'];
+    const SELECTOR_MAYUSCULAS_ALUMNO = CAMPOS_MAYUSCULAS_ALUMNO.map(n => `[name="${n}"]`).join(',');
+
+    document.addEventListener('input', function(e) {
+        const el = e.target;
+        if (!el.closest || !el.closest('#formAlumno') || !el.matches(SELECTOR_MAYUSCULAS_ALUMNO)) return;
+        const mayus = el.value.toUpperCase();
+        if (mayus === el.value) return;
+        const ini = el.selectionStart, fin = el.selectionEnd;
+        el.value = mayus;
+        try { el.setSelectionRange(ini, fin); } catch (_) {}
+    });
+
+    // Fechas válidas: nacimiento entre hace 100 años y hoy; las de certificado/documentos entre 1950 y dentro de 2 años
+    const isoFechaAlumno = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dmyFechaAlumno = s => s.split('-').reverse().join('/');
+    function rangoFechasAlumno() {
+        const hoy = new Date();
+        return {
+            fechaNacimiento: { min: isoFechaAlumno(new Date(hoy.getFullYear() - 100, hoy.getMonth(), hoy.getDate())), max: isoFechaAlumno(hoy),
+                               nombre: 'La fecha de nacimiento', extra: '',
+                               despues: 'La fecha de nacimiento no puede ser posterior a hoy.',
+                               antes: 'La fecha de nacimiento no puede ser anterior al {min} (máximo 100 años).' },
+            fechaRecogioCertificado: { min: '1950-01-01', max: `${hoy.getFullYear() + 2}-12-31`, nombre: 'La fecha de entrega del certificado', extra: '' },
+            fechaEntregaCertificado: { min: '1950-01-01', max: `${hoy.getFullYear() + 2}-12-31`, nombre: 'La fecha de entrega de documentos', extra: '' },
+        };
+    }
+    function aplicarRangoFechasAlumno(form) {
+        Object.entries(rangoFechasAlumno()).forEach(([name, r]) => {
+            const el = form && form.querySelector(`input[name="${name}"]`);
+            if (el) { el.min = r.min; el.max = r.max; }
+        });
+    }
+    // Devuelve el mensaje del primer error de fecha, o null si todas están bien
+    function errorFechasAlumno(form) {
+        for (const [name, r] of Object.entries(rangoFechasAlumno())) {
+            const el = form.querySelector(`input[name="${name}"]`);
+            if (!el || el.disabled) continue;
+            // El navegador deja value vacío si lo escrito no es una fecha completa
+            if (!el.value && el.validity && el.validity.badInput) return { el, msg: `${r.nombre} no es una fecha válida.` };
+            if (!el.value) continue;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(el.value)) return { el, msg: `${r.nombre} no es una fecha válida.` };
+            if (el.value > r.max && r.despues) return { el, msg: r.despues };
+            if (el.value < r.min && r.antes) return { el, msg: r.antes.replace('{min}', dmyFechaAlumno(r.min)) };
+            if (el.value < r.min || el.value > r.max) {
+                return { el, msg: `${r.nombre} debe estar entre el ${dmyFechaAlumno(r.min)} y el ${dmyFechaAlumno(r.max)}${r.extra}.` };
+            }
+        }
+        return null;
+    }
+    // El modal se carga por fetch: los límites se ponen al entrar a una fecha, para que el calendario ya los respete
+    document.addEventListener('focusin', function(e) {
+        if (e.target.type === 'date' && e.target.closest && e.target.closest('#formAlumno')) {
+            aplicarRangoFechasAlumno(e.target.closest('#formAlumno'));
+        }
+    });
+
     document.addEventListener('submit', function(e) {
         if (e.target.id !== 'formAlumno') return;
         e.preventDefault();
+
+        // Mayúsculas también en lo que se cargó al editar (no pasa por el evento input)
+        e.target.querySelectorAll(SELECTOR_MAYUSCULAS_ALUMNO).forEach(el => {
+            if (typeof el.value === 'string') el.value = el.value.toUpperCase();
+        });
+
+        aplicarRangoFechasAlumno(e.target);
+        const errFecha = errorFechasAlumno(e.target);
+        if (errFecha) {
+            const collapseFecha = errFecha.el.closest('.accordion-collapse');
+            if (collapseFecha && !collapseFecha.classList.contains('show')) {
+                const btnFecha = document.querySelector(`[data-bs-target="#${collapseFecha.id}"]`);
+                if (btnFecha) btnFecha.click();
+            }
+            Swal.fire({ icon: 'warning', title: 'Fecha no válida', text: errFecha.msg, confirmButtonColor: 'rgb(38, 104, 123)' })
+                .then(() => errFecha.el.focus());
+            return;
+        }
 
         // VALIDACIÓN FRONTEND: Verificar campos requeridos nativos de HTML5
         if (!e.target.checkValidity()) {
