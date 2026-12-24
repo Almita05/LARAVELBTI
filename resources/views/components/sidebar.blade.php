@@ -14,11 +14,11 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
     {{-- Identidad institucional --}}
     <div class="tw:flex tw:h-[60px] tw:shrink-0 tw:items-center tw:gap-3 tw:border-b tw:border-white/10 tw:px-4 tw:sb-collapsed:justify-center tw:sb-collapsed:px-0" data-sb-header>
         <a href="{{ route('home') }}" class="tw:flex tw:min-w-0 tw:items-center tw:gap-3 tw:no-underline">
-            {{-- Logo sin caja: PNG transparente alineado con el texto --}}
-            <span class="tw:inline-flex tw:size-10 tw:shrink-0 tw:items-center tw:justify-center tw:bg-transparent">
-                <img src="{{ asset('img/logo.png') }}" alt="BTI" class="tw:size-full tw:bg-transparent tw:object-contain">
+            {{-- Logo SIGEA (blanco, fondo transparente). Ya trae el nombre; con el menú
+                 colapsado el contenedor recorta a 40px y solo queda visible el símbolo. --}}
+            <span class="tw:inline-flex tw:h-10 tw:shrink-0 tw:items-center tw:overflow-hidden tw:sb-collapsed:w-10">
+                <img src="{{ asset('img/sigea-principal-blanco.png') }}" alt="SIGEA" class="tw:h-10 tw:w-auto tw:max-w-none tw:bg-transparent">
             </span>
-            <span class="tw:text-[1.1rem] tw:leading-none tw:font-bold tw:tracking-[0.02em] tw:text-white tw:sb-collapsed:hidden">BTI</span>
         </a>
     </div>
 
