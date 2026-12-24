@@ -12,12 +12,12 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
     class="tw:fixed tw:inset-y-0 tw:left-0 tw:z-[1045] tw:flex tw:w-[270px] tw:flex-col tw:bg-brand-700 tw:shadow-[4px_0_24px_-12px_rgb(15_23_42/0.45)] tw:transition-[width] tw:duration-300 tw:ease-out tw:sb-collapsed:w-[75px]">
 
     {{-- Identidad institucional --}}
-    <div class="tw:flex tw:h-[60px] tw:shrink-0 tw:items-center tw:gap-3 tw:border-b tw:border-white/10 tw:px-4 tw:sb-collapsed:justify-center tw:sb-collapsed:px-0" data-sb-header>
+    <div class="tw:flex tw:h-[60px] tw:shrink-0 tw:items-center tw:gap-3 tw:border-b tw:border-r tw:border-slate-200 tw:bg-white tw:px-4 tw:sb-collapsed:justify-center tw:sb-collapsed:px-0" data-sb-header>
         <a href="{{ route('home') }}" class="tw:flex tw:min-w-0 tw:items-center tw:gap-3 tw:no-underline">
-            {{-- Logo SIGEA (blanco, fondo transparente). Ya trae el nombre; con el menú
-                 colapsado el contenedor recorta a 40px y solo queda visible el símbolo. --}}
+            {{-- Mismo logo SIGEA del login (a color) sobre franja blanca, alineada con la barra superior.
+                 Con el menú colapsado el contenedor recorta a 40px y solo queda visible el símbolo. --}}
             <span class="tw:inline-flex tw:h-10 tw:shrink-0 tw:items-center tw:overflow-hidden tw:sb-collapsed:w-10">
-                <img src="{{ asset('img/sigea-principal-escuela-blanco.svg') }}" alt="SIGEA" class="tw:h-10 tw:w-auto tw:max-w-none tw:bg-transparent">
+                <img src="{{ asset('img/sigea-principal-escuela.svg') }}" alt="SIGEA" class="tw:h-10 tw:w-auto tw:max-w-none tw:bg-transparent">
             </span>
         </a>
     </div>
