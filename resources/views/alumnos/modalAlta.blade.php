@@ -685,10 +685,13 @@
                                     <strong>Transición Secundaria BTI → Bachillerato:</strong> El sistema dará seguimiento a la continuidad académica del alumno.
                                 </div>
 
-                                <div id="alertaEdadBGNE" class="alert alert-warning py-2 mb-0 d-flex align-items-center gap-2" style="display: none; font-size:0.85rem; border-radius:0;">
+                                {{-- d-flex va en el div interno: en el externo su !important impedía ocultarlo --}}
+                                <div id="alertaEdadBGNE" class="alert alert-warning py-2 mb-0" style="display: none; font-size:0.85rem; border-radius:0;">
+                                    <div class="d-flex align-items-center gap-2">
                                     <i class="ti ti-alert-triangle"></i>
                                     <div>
                                         <strong>Aviso de Validación de Edad (BGNE):</strong> El alumno tiene <strong id="txtDetalleEdadBGNE">menos de 16 años y medio</strong>. Puede inscribirse y cursar en BGNE, pero su registro ante SEP (la generación) queda <strong>pendiente</strong> hasta cumplir la edad reglamentaria (16 años y 6 meses).
+                                    </div>
                                     </div>
                                 </div>
                             </div>
@@ -891,9 +894,11 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div id="alertaTrayectoriaEspecial" class="alert alert-info py-2 mb-0 d-flex align-items-center gap-2" style="display: none; font-size:0.85rem; border-radius:0; background: #EFF6F7; border-color: #BBDBE1; color: #26687B;">
+                                <div id="alertaTrayectoriaEspecial" class="alert alert-info py-2 mb-0" style="display: none; font-size:0.85rem; border-radius:0; background: #EFF6F7; border-color: #BBDBE1; color: #26687B;">
+                                    <div class="d-flex align-items-center gap-2">
                                     <i class="ti ti-arrows-left-right"></i>
                                     <div><strong>Trayectoria especial activa:</strong> CCT Administrativo / SEP: <span id="txtCCTAdmin" class="fw-bold">BTI</span> ➔ Atención presencial: <span id="txtCCTPresencialNombre" class="fw-bold" style="color: #26687B;">BGNE</span>.</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
