@@ -82,6 +82,24 @@ class NotificacionController extends Controller
         }
     }
 
+    public function resolverLote(Request $request)
+    {
+        $url = config('services.api.base_url') . '/notificaciones/resolver-lote';
+        try {
+            $payload = [
+                'alertas' => $request->input('alertas', []),
+                'accion'  => $request->input('accion', 'resuelto'),
+                'motivo'  => $request->input('motivo'),
+                'usuario' => session('nombre') ?: session('usuario') ?: 'Administrador',
+            ];
+
+            $response = Http::timeout(60)->post($url, $payload);
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Error al comunicar con el servicio: ' . $e->getMessage()], 500);
+        }
+    }
+
     public function reactivar(Request $request)
     {
         $url = config('services.api.base_url') . '/notificaciones/reactivar';

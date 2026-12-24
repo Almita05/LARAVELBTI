@@ -91,6 +91,7 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
     Route::middleware('permiso:notificaciones')->group(function () {
         Route::get('/notificaciones', [NotificacionController::class, 'index'])->name('notificaciones');
         Route::post('/notificaciones/resolver', [NotificacionController::class, 'resolver'])->name('notificaciones.resolver');
+        Route::post('/notificaciones/resolver-lote', [NotificacionController::class, 'resolverLote'])->name('notificaciones.resolverLote');
         Route::post('/notificaciones/reactivar', [NotificacionController::class, 'reactivar'])->name('notificaciones.reactivar');
         Route::post('/notificaciones/limpiar', [NotificacionController::class, 'limpiar'])->name('notificaciones.limpiar');
     });

@@ -26,6 +26,7 @@
             'titulo' => $doc['nombre'] ?? '', 'mono' => false,
             'detalle' => $doc['detalle'] ?? '', 'detalle2' => null,
             'meta' => array_filter([$doc['cct'] ?? null, $doc['grupo'] ?? null]),
+            'lote' => ['documentos', $doc['idAlumno'] ?? 0, $doc['subtipo'] ?? 'general'],
             'acciones' => [
                 ['icon' => 'check', 'label' => 'Quitar alerta', 'tone' => 'success',
                  'onclick' => $call('abrirModalResolver', 'documentos', $doc['idAlumno'] ?? 0, $doc['nombre'] ?? '', $doc['detalle'] ?? '', $doc['subtipo'] ?? 'general')],
@@ -41,6 +42,7 @@
             'titulo' => $eq['nombre'] ?? '', 'mono' => false,
             'detalle' => $eq['detalle'] ?? '', 'detalle2' => null,
             'meta' => array_filter([$eq['cct'] ?? null, $eq['grupo'] ?? null]),
+            'lote' => ['equivalencias', $eq['idAlumno'] ?? 0, $eq['subtipo'] ?? 'equivalencia'],
             'acciones' => [
                 ['icon' => 'check', 'label' => 'Quitar alerta', 'tone' => 'success',
                  'onclick' => $call('abrirModalResolver', 'equivalencias', $eq['idAlumno'] ?? 0, $eq['nombre'] ?? '', $eq['detalle'] ?? '', $eq['subtipo'] ?? 'equivalencia')],
@@ -79,6 +81,7 @@
             'titulo' => $gp['clave'] ?? '', 'mono' => true, 'urgente' => $esCritico,
             'detalle' => trim(preg_replace('/\[?ATENCIÓN:\s*([^\]]*)\]?/u', '$1', $detalleTexto)), 'detalle2' => null,
             'meta' => array_filter([$gp['cct'] ?? null]),
+            'lote' => ['grupos', $idGrupo, $gp['subtipo'] ?? 'general'],
             'acciones' => $acciones,
         ];
     }
@@ -92,6 +95,7 @@
             'detalle' => 'Registrado por ' . ($na['creador'] ?? 'Docente/Admin'),
             'detalle2' => trim(($na['fecha_creacion'] ?? '') . (!empty($na['hora_creacion']) ? ' a las ' . $na['hora_creacion'] : '')),
             'meta' => array_filter([$na['cct'] ?? null, $na['grupo'] ?? null, $matricula]),
+            'lote' => ['nuevos_alumnos', $na['idAlumno'] ?? 0, 'nuevo_registro'],
             'acciones' => [
                 ['icon' => 'eye', 'label' => 'Ver kárdex', 'tone' => 'neutral', 'href' => '/alumnos/' . ($na['idAlumno'] ?? 0) . '/kardex'],
                 ['icon' => 'check', 'label' => 'Marcar como enterado', 'tone' => 'success',
@@ -196,16 +200,50 @@
         </div>
     </div>
 
+    {{-- ===================== SELECCIÓN MÚLTIPLE ===================== --}}
+    {{-- Se oculta en "Resueltas" y cuando la pestaña no tiene alertas --}}
+    {{-- El atributo hidden va en el contenedor externo; el flex en el interno --}}
+    <div id="barra-seleccion">
+    <div class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border tw:border-slate-200 tw:bg-white tw:px-5 tw:py-3 tw:shadow-xs">
+        <label class="tw:m-0 tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-3 tw:text-[0.8125rem] tw:font-medium tw:text-slate-700">
+            <input type="checkbox" id="chk-todas" class="tw:size-4 tw:cursor-pointer tw:accent-brand-700" onchange="seleccionarTodas(this.checked)">
+            <span id="texto-seleccion">Seleccionar todas</span>
+        </label>
+        <div id="acciones-lote" hidden>
+        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+            <button type="button" onclick="aplicarLote('resuelto')"
+                class="tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-1.5 tw:border tw:border-success-700 tw:bg-success-700 tw:px-3 tw:py-1.5 tw:text-[0.8125rem] tw:font-medium tw:text-white tw:transition-colors tw:hover:bg-success-500">
+                <i data-lucide="check" class="tw:size-4"></i> Marcar como resueltas
+            </button>
+            <button type="button" onclick="aplicarLote('ignorar')"
+                class="tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-1.5 tw:border tw:border-slate-300 tw:bg-white tw:px-3 tw:py-1.5 tw:text-[0.8125rem] tw:font-medium tw:text-slate-700 tw:transition-colors tw:hover:bg-slate-50">
+                <i data-lucide="eye-off" class="tw:size-4"></i> Omitir
+            </button>
+            <button type="button" onclick="seleccionarTodas(false)"
+                class="tw:inline-flex tw:cursor-pointer tw:items-center tw:border-0 tw:bg-transparent tw:px-2 tw:py-1.5 tw:text-[0.8125rem] tw:font-medium tw:text-slate-500 tw:hover:text-slate-900">
+                Cancelar
+            </button>
+        </div>
+        </div>
+    </div>
+    </div>
+
     {{-- ===================== FEED ===================== --}}
     {{-- Cada <li> se muestra/oculta con el atributo hidden: no ponerle utilidades de display --}}
     <ul id="tablaNotificaciones" class="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-3 tw:p-0">
         @foreach ($items as $it)
-        <li class="fila-alerta" data-categoria="{{ $it['categoria'] }}" @if($it['categoria'] === 'resueltas') hidden @endif>
+        <li class="fila-alerta" data-categoria="{{ $it['categoria'] }}"
+            @if (!empty($it['lote'])) data-tipo="{{ $it['lote'][0] }}" data-id="{{ $it['lote'][1] }}" data-subtipo="{{ $it['lote'][2] }}" @endif
+            @if($it['categoria'] === 'resueltas') hidden @endif>
             <div @class([
-                'tw:group tw:flex tw:items-center tw:gap-4 tw:border tw:border-l-[3px] tw:border-slate-200 tw:bg-white tw:px-5 tw:py-4 tw:shadow-xs tw:transition-all tw:duration-200 tw:hover:border-slate-300 tw:hover:shadow-raised',
+                'tw:group tw:flex tw:items-center tw:gap-4 tw:border tw:border-l-[3px] tw:border-slate-200 tw:bg-white tw:px-5 tw:py-4 tw:shadow-xs tw:transition-all tw:duration-200 tw:hover:border-slate-300 tw:hover:shadow-raised tw:has-[.chk-alerta:checked]:bg-brand-50/40',
                 $bordes[$it['nivel']],
                 'tw:bg-slate-50/60' => $it['nivel'] === 'archivo',
             ])>
+                @if (!empty($it['lote']))
+                    <input type="checkbox" class="chk-alerta tw:size-4 tw:shrink-0 tw:cursor-pointer tw:accent-brand-700"
+                        aria-label="Seleccionar {{ $it['titulo'] }}" onchange="actualizarSeleccion()">
+                @endif
                 {{-- Icono del tipo --}}
                 <span class="tw:inline-flex tw:size-10 tw:shrink-0 tw:items-center tw:justify-center {{ $tonos[$it['tono']] }}" title="{{ $it['tipo'] }}">
                     <i data-lucide="{{ $it['icono'] }}" class="tw:size-[18px]"></i>
@@ -285,6 +323,100 @@ function filtrarAlertas(categoria, tab) {
     });
 
     actualizarVacio(visibles);
+
+    // Al cambiar de pestaña no se arrastran selecciones ocultas
+    document.querySelectorAll('.fila-alerta[hidden] .chk-alerta:checked').forEach(c => { c.checked = false; });
+    actualizarSeleccion();
+}
+
+/* ---------- Selección múltiple ---------- */
+const checksVisibles = () => [...document.querySelectorAll('.fila-alerta:not([hidden]) .chk-alerta')];
+const checksMarcados = () => checksVisibles().filter(c => c.checked);
+
+function actualizarSeleccion() {
+    const barra = document.getElementById('barra-seleccion');
+    if (!barra) return;
+    const visibles = checksVisibles();
+    const marcados = visibles.filter(c => c.checked).length;
+
+    barra.hidden = categoriaActual === 'resueltas' || visibles.length === 0;
+
+    const todas = document.getElementById('chk-todas');
+    todas.checked = visibles.length > 0 && marcados === visibles.length;
+    todas.indeterminate = marcados > 0 && marcados < visibles.length;
+
+    document.getElementById('texto-seleccion').textContent = marcados > 0
+        ? `${marcados} de ${visibles.length} seleccionadas`
+        : `Seleccionar todas (${visibles.length})`;
+    document.getElementById('acciones-lote').hidden = marcados === 0;
+}
+
+function seleccionarTodas(valor) {
+    checksVisibles().forEach(c => { c.checked = valor; });
+    actualizarSeleccion();
+}
+
+const NOMBRES_TIPO = { documentos: 'documentación', equivalencias: 'equivalencias', grupos: 'grupos y horarios', nuevos_alumnos: 'nuevos alumnos' };
+
+function aplicarLote(accion) {
+    const filas = checksMarcados().map(c => c.closest('.fila-alerta'));
+    if (!filas.length) return;
+
+    const porTipo = {};
+    filas.forEach(f => { porTipo[f.dataset.tipo] = (porTipo[f.dataset.tipo] || 0) + 1; });
+    const desglose = Object.entries(porTipo)
+        .map(([t, n]) => `<li>${n} de ${esc(NOMBRES_TIPO[t] || t)}</li>`).join('');
+
+    let aviso = '';
+    if (accion === 'resuelto' && (porTipo.documentos || porTipo.equivalencias)) {
+        const partes = [];
+        if (porTipo.documentos) partes.push('la documentación quedará como <strong>entregada</strong> en el expediente del alumno');
+        if (porTipo.equivalencias) partes.push('las equivalencias quedarán como <strong>pagadas</strong>');
+        aviso = `<div class="mb-3 p-2" style="background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;">Ojo: ${partes.join(' y ')}.</div>`;
+    }
+
+    const resolver = accion === 'resuelto';
+    Swal.fire({
+        title: `<span style="font-size:1.15rem;font-weight:700;color:#0F172A;">${resolver ? 'Marcar como resueltas' : 'Omitir alertas'}</span>`,
+        html: `
+            <div class="text-start p-2" style="font-size:0.875rem;">
+                <p class="mb-1" style="color:#334155;">Se van a ${resolver ? 'marcar como resueltas' : 'omitir'} <strong>${filas.length}</strong> alertas:</p>
+                <ul class="mb-3" style="color:#64748B;">${desglose}</ul>
+                ${aviso}
+                <label class="form-label small mb-1" style="color:#64748B;" for="swal_motivo_lote">Nota o motivo (opcional, se guarda en todas)</label>
+                <input type="text" id="swal_motivo_lote" class="form-control form-control-sm" maxlength="255"
+                    placeholder="${resolver ? 'Ej. Entregaron documentos en ventanilla' : 'Ej. No aplica para este ciclo'}">
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: resolver ? `Resolver ${filas.length}` : `Omitir ${filas.length}`,
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#26687B',
+        cancelButtonColor: '#64748B',
+        reverseButtons: true,
+        focusConfirm: false,
+        preConfirm: () => document.getElementById('swal_motivo_lote')?.value?.trim() || ''
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        Swal.fire({ title: 'Actualizando…', text: `Guardando ${filas.length} alertas`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        const alertas = filas.map(f => ({ tipo: f.dataset.tipo, id_referencia: Number(f.dataset.id), subtipo: f.dataset.subtipo }));
+        fetch('/notificaciones/resolver-lote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
+            body: JSON.stringify({ alertas, accion, motivo: result.value })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                Swal.fire({ icon: 'error', title: 'Error', text: data.error || 'No se pudieron actualizar las alertas. No se guardó ningún cambio.' });
+                return;
+            }
+            Swal.fire({ icon: 'success', title: 'Listo', text: `${filas.length} alertas ${resolver ? 'resueltas' : 'omitidas'}.`, timer: 1500, showConfirmButton: false });
+            filas.forEach(f => f.remove());
+            Object.entries(porTipo).forEach(([t, n]) => actualizarContadores(t, n));
+        })
+        .catch(err => Swal.fire({ icon: 'error', title: 'Error de red', text: err.message }));
+    });
 }
 
 function actualizarVacio(visibles) {
@@ -443,24 +575,26 @@ function limpiarResueltasOmitidas() {
     });
 }
 
-function actualizarContadores(tipo) {
+function actualizarContadores(tipo, n = 1) {
     const setCount = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 
-    setCount(`badge-pill-${tipo}`, Math.max(0, contador(`badge-pill-${tipo}`) - 1));
-    const total = Math.max(0, contador('badge-pill-todos') - 1);
+    setCount(`badge-pill-${tipo}`, Math.max(0, contador(`badge-pill-${tipo}`) - n));
+    const total = Math.max(0, contador('badge-pill-todos') - n);
     setCount('badge-pill-todos', total);
     setCount('badge-header-total', `${total} alertas`);
-    setCount('badge-pill-resueltas', contador('badge-pill-resueltas') + 1);
+    setCount('badge-pill-resueltas', contador('badge-pill-resueltas') + n);
 
     window.actualizarBadgeSidebarNotificaciones?.(total);
 
     const visibles = [...document.querySelectorAll('.fila-alerta')].filter(f => !f.hidden).length;
     actualizarVacio(visibles);
+    actualizarSeleccion();
 }
 
 // Sincronizar el badge del sidebar con el conteo de la página
 document.addEventListener('DOMContentLoaded', function () {
     window.actualizarBadgeSidebarNotificaciones?.({{ $totalActivas }});
+    actualizarSeleccion();
 });
 </script>
 @endsection
