@@ -1412,6 +1412,21 @@ function elegirGrupoFinal(idGrupo, claveGrupo, modalidad, fechaInicio, modalidad
     actualizarResumenYSemaforo();
 }
 
+// Confirmación breve al elegir grupo a mano (no se usa en la recomendación automática).
+function avisoGrupoSeleccionado(clave) {
+    if (typeof Swal === 'undefined') return;
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'Grupo seleccionado correctamente',
+        text: clave || '',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true
+    });
+}
+
 // Grupo online con un alumno que no está en modalidad en línea: solo se avisa. El alta deja al alumno presencial;
 // el paso a online (Moodle, día de cobro, pagos) se hace en el módulo Alumnos online.
 function actualizarAvisoGrupoOnline(form) {
@@ -1465,6 +1480,7 @@ document.addEventListener('change', function(e) {
                 txtElegido.textContent = opt.text.split(' - ')[0];
             }
             if (badgeElegido) badgeElegido.style.display = 'block';
+            avisoGrupoSeleccionado(opt.text.split(' - ')[0]);
         } else {
             if (inputGrupo) {
                 inputGrupo.value = '';
@@ -2130,6 +2146,7 @@ document.addEventListener('click', function(e) {
     if (e.target.classList.contains('btn-elegir-grupo-tabla') || e.target.closest('.btn-elegir-grupo-tabla')) {
         const btn = e.target.classList.contains('btn-elegir-grupo-tabla') ? e.target : e.target.closest('.btn-elegir-grupo-tabla');
         elegirGrupoFinal(btn.dataset.id, btn.dataset.clave, btn.dataset.modalidad, btn.dataset.fechaInicio, btn.dataset.modalidadEstudio);
+        avisoGrupoSeleccionado(btn.dataset.clave);
     }
 
     // Quitar grupo seleccionado
