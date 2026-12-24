@@ -214,7 +214,7 @@
     padding: 10px 14px !important;
     font-size: 0.8125rem !important;
     color: #475569 !important;
-    display: flex !important;
+    display: flex; /* sin !important: el JS lo oculta con style.display */
     align-items: center !important;
     gap: 8px !important;
     margin: 14px 0 !important;

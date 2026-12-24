@@ -1435,14 +1435,14 @@ function actualizarAvisoGrupoOnline(form) {
     const inputGrupo = form.querySelector('#inputGrupoSeleccionado');
     const badge = form.querySelector('#badgeGrupoElegidoFinal');
     if (!badge) return;
+    // Va dentro del recuadro del grupo seleccionado para no sumar otro letrero
     let aviso = form.querySelector('#avisoGrupoOnline');
     if (!aviso) {
         aviso = document.createElement('div');
         aviso.id = 'avisoGrupoOnline';
-        aviso.className = 'alert py-2 mt-2 mb-0';
-        aviso.style.cssText = 'display: none; font-size: 0.82rem; border-radius: 0; background: #FFFBEB; border-color: #FCD34D; color: #92400E;';
-        aviso.innerHTML = '<i class="ti ti-device-laptop me-1"></i> Este grupo es <b>online</b>. Después de guardar, integra al alumno a Moodle desde <a href="{{ route('alumnos.online') }}" style="color: inherit; font-weight: 600;">Alumnos online</a>.';
-        badge.insertAdjacentElement('afterend', aviso);
+        aviso.style.cssText = 'display: none; font-size: 0.78rem; margin-top: 4px; color: #475569;';
+        aviso.innerHTML = '<i class="ti ti-device-laptop me-1"></i>Grupo online: después de guardar, intégralo a Moodle desde <a href="{{ route('alumnos.online') }}" style="color: inherit; font-weight: 600;">Alumnos online</a>.';
+        badge.appendChild(aviso);
     }
     const al = window.alumnoEditandoActual;
     const yaOnline = !!(idAlumnoActual && al && String(al.idAlumno) === String(idAlumnoActual) && al.modalidad_estudio === 'ONLINE');
@@ -1506,7 +1506,7 @@ document.addEventListener('change', function(e) {
 
         if (!cctId) {
             if (seccionAcademica) seccionAcademica.style.display = 'none';
-            if (avisoCCT) avisoCCT.style.display = 'block';
+            if (avisoCCT) avisoCCT.style.display = 'flex';
             if (selectNivel) selectNivel.innerHTML = '<option value="">-- Seleccione Periodo --</option>';
             if (selectGen) selectGen.innerHTML = '<option value="">Pendiente de registro SEP</option>';
             if (accordionEquiv) accordionEquiv.style.display = 'none';
