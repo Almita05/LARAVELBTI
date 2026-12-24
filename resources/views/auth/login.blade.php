@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BTI</title>
+    <title>SIGEA</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -107,25 +108,19 @@
         position: relative;
         z-index: 2;
 
-        width: 260px;
-        height: 260px;
+        width: 100%;
+        max-width: 360px;
 
         display: flex;
         align-items: center;
         justify-content: center;
-
-        margin-bottom: 25px;
     }
 
 
+    /* Logo SIGEA horizontal (2000x662), sin sombra */
     .logo-container img {
-        width: 220px;
-        height: 220px;
-
-        object-fit: contain;
-
-        filter:
-            drop-shadow(0 10px 20px rgba(0, 0, 0, .15));
+        width: 100%;
+        height: auto;
     }
 
 
@@ -359,15 +354,7 @@
         }
 
         .logo-container {
-            width: 170px;
-            height: 170px;
-
-            margin-bottom: 10px;
-        }
-
-        .logo-container img {
-            width: 150px;
-            height: 150px;
+            max-width: 240px;
         }
 
         .left-title {
@@ -417,14 +404,7 @@
     <div class="login-container">
         <div class="login-left">
             <div class="logo-container">
-                <img src="{{ asset('img/logo.png') }}" alt="Logo BTI">
-            </div>
-            <div class="left-title">
-                BACHILLERATO
-                TECNOLÓGICO
-                INTERAMERICANO
-            </div>
-            <div class="left-subtitle">¡Formando líderes desde 1999!
+                <img src="{{ asset('img/sigea-principal.png') }}" alt="SIGEA, Sistema Integral de Gestión Escolar y Académica">
             </div>
         </div>
         <div class="login-right">
@@ -559,7 +539,7 @@
 
             <div class="footer-text">
 
-                © {{ date('Y') }} Bachillerato Tecnológico Interamericano
+                © {{ date('Y') }} Informática y Computación Empresarial S.C.
 
             </div>
 

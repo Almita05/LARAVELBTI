@@ -3,8 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>BTI</title>
-    <link rel="icon" href="{{ asset('img/logo.png') }}" type="image/png">
+    <title>SIGEA</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
 
     <!-- Google Fonts: Public Sans (interfaz institucional) y JetBrains Mono (heredada, en retiro) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
