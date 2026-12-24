@@ -339,6 +339,8 @@ public function guardarCalificaciones(Request $request, $id)
 {
     $url = config('services.api.base_url') . '/alumnos/' . $id . '/calificaciones';
     $payload = $request->json()->all() ?: $request->all();
+    // Quién captura, para el control del kárdex (igual que en la captura por grupo)
+    $payload['user'] = session('nombre') ?: session('usuario') ?: 'SISTEMA';
 
     $response = Http::withHeaders([
         'Accept' => 'application/json',

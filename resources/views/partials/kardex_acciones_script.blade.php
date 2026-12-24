@@ -44,6 +44,10 @@
                 const tieneExt = m.extraordinario !== null && m.extraordinario !== undefined;
                 const bloqueada = p.terminado === false;
                 const editable = !bloqueada && !equivIngreso;
+                // Quién guardó la calificación (solo de control: la impresión arma su propio documento y no lo lleva)
+                const capturo = m.capturado_por
+                    ? `<span class="kardex-capturo" title="Último cambio${m.capturado_el ? ' el ' + fechaCapturaKardex(m.capturado_el) : ''}">Capturó: ${escKardex(m.capturado_por)}${m.capturado_el ? ' · ' + fechaCapturaKardex(m.capturado_el) : ''}</span>`
+                    : '';
                 htmlMaterias += `
                     <tr data-materia-id="${m.idMateria}" data-nivel="${p.idNivel}"
                         data-is-equivalencia="${isEquiv ? 'true' : 'false'}"
@@ -55,7 +59,7 @@
                         data-bgne="${isBti ? '0' : '1'}">
                         <td class="px-2 py-1 align-middle text-uppercase fw-semibold" style="font-size: 0.78rem; border-color: #cbd5e1;">
                             <div class="d-flex align-items-center justify-content-between gap-2">
-                                <span>${m.nombreMateria}</span>
+                                <span>${m.nombreMateria}${capturo}</span>
                                 ${editable ? `<button type="button" class="btn-kardex-equiv" onclick="marcarEquivKardex(this.closest('tr'))"
                                     title="Marcar o quitar la equivalencia (alumno que viene de otra escuela)">${isEquiv ? 'Quitar equiv.' : 'Equiv.'}</button>` : ''}
                             </div>
@@ -175,6 +179,15 @@
         calcularPromediosKardex();
     };
 
+    // "2026-12-23 14:05" -> "23/12/2026 14:05"
+    window.fechaCapturaKardex = function(v) {
+        const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ' ' + m[4] : ''}` : String(v || '');
+    };
+    window.escKardex = function(v) {
+        return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    };
+
     (function estilosEquivKardex() {
         if (document.getElementById('estilosEquivKardex')) return;
         const st = document.createElement('style');
@@ -182,7 +195,9 @@
         st.textContent = `.btn-kardex-equiv { flex-shrink: 0; border: 1px solid #f59e0b; background: #fffbeb; color: #b45309;
             font-size: 0.65rem; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 3px; text-transform: none; }
             .btn-kardex-equiv:hover { background: #fef3c7; }
-            .btn-kardex-equiv:focus-visible { outline: 2px solid #b45309; outline-offset: 1px; }`;
+            .btn-kardex-equiv:focus-visible { outline: 2px solid #b45309; outline-offset: 1px; }
+            .kardex-capturo { display: block; font-size: 0.62rem; font-weight: 400; color: #94a3b8; text-transform: none; line-height: 1.2; margin-top: 1px; }
+            @media print { .kardex-capturo { display: none !important; } }`;
         document.head.appendChild(st);
     })();
 
