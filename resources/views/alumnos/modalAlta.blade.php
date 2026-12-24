@@ -348,9 +348,6 @@
                             <label class="form-check-label fw-bold text-dark mb-0" for="chkRegistroHistorico" style="font-size: 0.875rem; cursor: pointer;">
                                 <i class="ti ti-forms me-1" style="color: #D97706;"></i> Omitir campos obligatorios
                             </label>
-                            <small class="text-muted d-block mt-0.5" style="font-size: 0.8125rem;">
-                                Permite guardar al alumno aunque falten datos obligatorios, por ejemplo alumnos de ciclos anteriores. También deja elegir cualquier grupo, incluso inactivos o terminados.
-                            </small>
                         </div>
                     </div>
                 </div>
