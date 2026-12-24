@@ -53,7 +53,10 @@
     .login-left {
         width: 50%;
 
+        /* Textura: cuadrícula fina muy tenue (tipo papel milimétrico) */
         background:
+            linear-gradient(rgba(38, 104, 123, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+            linear-gradient(90deg, rgba(38, 104, 123, .045) 1px, transparent 1px) 0 0 / 28px 28px,
             linear-gradient(135deg,
                 #ffffff 0%,
                 #f7fbfd 100%);
@@ -69,38 +72,7 @@
         padding: 50px;
 
         position: relative;
-    }
-
-
-    .login-left::before {
-        content: "";
-        position: absolute;
-
-        width: 280px;
-        height: 280px;
-
-        border-radius:0;
-
-        background: rgba(107, 199, 232, .12);
-
-        top: -120px;
-        left: -120px;
-    }
-
-
-    .login-left::after {
-        content: "";
-        position: absolute;
-
-        width: 250px;
-        height: 250px;
-
-        border-radius:0;
-
-        background: rgba(49, 125, 146, .08);
-
-        bottom: -120px;
-        right: -100px;
+        overflow: hidden;
     }
 
 
@@ -153,9 +125,10 @@
 
     .login-right {
         width: 50%;
+        /* Textura: líneas diagonales finas muy tenues */
         background:
-            linear-gradient(135deg,
-                rgb(38, 104, 123));
+            repeating-linear-gradient(135deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 14px),
+            rgb(38, 104, 123);
         color: white;
         display: flex;
         flex-direction: column;
@@ -302,6 +275,62 @@
         transform: translateY(0);
     }
 
+    /* Empresa: protagonista del panel; SIGEA va debajo, más chico */
+    .empresa {
+        position: relative;
+        z-index: 2;
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .empresa img {
+        height: 160px;
+        width: auto;
+    }
+
+    .empresa__nombre {
+        font-size: 1.4rem;
+        font-weight: 700;
+        line-height: 1.3;
+        color: #0F2D35;
+        text-align: center;
+    }
+
+    /* SIGEA debajo de la empresa, separado por una línea */
+    .login-left .logo-container {
+        width: 100%;
+        max-width: 340px;
+        margin-top: 34px;
+        padding-top: 30px;
+        border-top: 1px solid #E2E8F0;
+    }
+
+    .login-left .logo-container img {
+        width: 220px;
+    }
+
+    @media (max-width: 900px) {
+        .empresa img {
+            height: 110px;
+        }
+
+        .empresa__nombre {
+            font-size: 1.15rem;
+        }
+
+        .login-left .logo-container {
+            margin-top: 22px;
+            padding-top: 20px;
+        }
+
+        .login-left .logo-container img {
+            width: 180px;
+        }
+    }
+
     .footer-text {
         text-align: center;
 
@@ -403,8 +432,12 @@
 <body>
     <div class="login-container">
         <div class="login-left">
+            <div class="empresa">
+                <img src="{{ asset('img/logo-ice.png') }}" alt="Informática y Computación Empresarial S.C.">
+                <span class="empresa__nombre">Informática y Computación<br>Empresarial S.C.</span>
+            </div>
             <div class="logo-container">
-                <img src="{{ asset('img/sigea-principal.png') }}" alt="SIGEA, Sistema Integral de Gestión Escolar y Académica">
+                <img src="{{ asset('img/sigea-principal-escuela.svg') }}" alt="SIGEA, Sistema Integral de Gestión Escolar y Académica">
             </div>
         </div>
         <div class="login-right">
@@ -457,7 +490,7 @@
             </form>
             <div class="footer-text">
                 © {{ date('Y') }}
-                Bachillerato Tecnológico Interamericano
+                Informática y Computación Empresarial S.C.
             </div>
         </div>
     </div>

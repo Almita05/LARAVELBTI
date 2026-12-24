@@ -17,7 +17,7 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
             {{-- Logo SIGEA (blanco, fondo transparente). Ya trae el nombre; con el menú
                  colapsado el contenedor recorta a 40px y solo queda visible el símbolo. --}}
             <span class="tw:inline-flex tw:h-10 tw:shrink-0 tw:items-center tw:overflow-hidden tw:sb-collapsed:w-10">
-                <img src="{{ asset('img/sigea-principal-blanco.png') }}" alt="SIGEA" class="tw:h-10 tw:w-auto tw:max-w-none tw:bg-transparent">
+                <img src="{{ asset('img/sigea-principal-escuela-blanco.svg') }}" alt="SIGEA" class="tw:h-10 tw:w-auto tw:max-w-none tw:bg-transparent">
             </span>
         </a>
     </div>
