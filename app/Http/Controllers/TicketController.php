@@ -117,17 +117,20 @@ class TicketController extends Controller
     {
         $request->validate([
             'titulo' => 'required|string|max:150',
+            'pasos' => 'required|string|max:5000',
+            'esperado' => 'nullable|string|max:5000',
             'descripcion' => 'required|string|max:5000',
             'modulo' => 'required|string|max:30',
             'prioridad' => 'required|string|max:10',
             'afectado' => 'nullable|string|max:150',
         ], [
             'titulo.required' => 'Escribe el título.',
-            'descripcion.required' => 'Describe el error.',
+            'pasos.required' => 'Escribe los pasos para reproducir el error.',
+            'descripcion.required' => 'Escribe qué pasó.',
             'modulo.required' => 'Elige el módulo.',
         ]);
         $imagenes = $this->guardarImagenes($request);
-        $datos = $this->conNombre($request->only(['titulo', 'descripcion', 'modulo', 'prioridad', 'afectado']) + ['imagenes' => $imagenes]);
+        $datos = $this->conNombre($request->only(['titulo', 'pasos', 'esperado', 'descripcion', 'modulo', 'prioridad', 'afectado']) + ['imagenes' => $imagenes]);
         return $this->limpiarSiFallo($this->llamar('post', '/tickets', $datos), $imagenes);
     }
 

@@ -181,16 +181,20 @@
     async function enviarNuevo(e) {
         e.preventDefault();
         const form = e.target;
-        const titulo = form.titulo.value.trim(), descripcion = form.descripcion.value.trim();
+        const titulo = form.titulo.value.trim(), pasos = form.pasos.value.trim();
+        const esperado = form.esperado.value.trim(), descripcion = form.descripcion.value.trim();
         if (!titulo) return aviso('warning', 'Falta el título', 'Escribe un título corto del error.');
         if (!form.modulo.value) return aviso('warning', 'Falta el módulo', 'Elige en qué parte del sistema ocurre.');
-        if (!descripcion) return aviso('warning', 'Falta la descripción', 'Describe qué hiciste y qué pasó.');
+        if (!pasos) return aviso('warning', 'Faltan los pasos', 'Escribe qué hiciste para que saliera el error.');
+        if (!descripcion) return aviso('warning', 'Falta qué pasó', 'Escribe qué pasó en realidad.');
 
         const fd = new FormData();
         fd.append('titulo', titulo);
         fd.append('modulo', form.modulo.value);
         fd.append('afectado', form.afectado.value.trim());
         fd.append('prioridad', form.prioridad.value || 'MEDIA');
+        fd.append('pasos', pasos);
+        fd.append('esperado', esperado);
         fd.append('descripcion', descripcion);
         zonaNuevo.agregarA(fd);
 
@@ -321,8 +325,15 @@
             </div>
             <div class="row g-3">
                 <div class="col-lg-7">
-                    <div class="tk-seccion mt-0">Descripción</div>
-                    <div class="tk-descripcion">${esc(t.descripcion)}</div>
+                    ${t.pasos ? `
+                        <div class="tk-seccion mt-0">Pasos para reproducirlo</div>
+                        <div class="tk-descripcion">${esc(t.pasos)}</div>
+                        ${t.esperado ? `<div class="tk-apartado">Qué esperaba</div><div class="tk-descripcion">${esc(t.esperado)}</div>` : ''}
+                        <div class="tk-apartado">Qué pasó</div>
+                        <div class="tk-descripcion">${esc(t.descripcion)}</div>`
+                    : `
+                        <div class="tk-seccion mt-0">Descripción</div>
+                        <div class="tk-descripcion">${esc(t.descripcion)}</div>`}
                     ${t.imagenes.length ? `<div class="tk-seccion">Capturas</div>${galeria(t.imagenes.map(i => i.id))}` : ''}
                     ${acciones}
                     ${comentar}

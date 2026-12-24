@@ -102,9 +102,19 @@
                         </div>
                     </div>
                     <div class="col-12">
-                        <label class="tk-label" for="tkDescripcion">¿Qué pasó? <span class="req">*</span></label>
-                        <textarea class="tk-campo" id="tkDescripcion" name="descripcion" maxlength="5000" required
-                                  placeholder="1. Qué hiciste (pasos)&#10;2. Qué esperabas que pasara&#10;3. Qué pasó en realidad"></textarea>
+                        <label class="tk-label" for="tkPasos">Pasos para reproducirlo <span class="req">*</span></label>
+                        <textarea class="tk-campo tk-campo-corto" id="tkPasos" name="pasos" maxlength="5000" required
+                                  placeholder="1. Entré a Alumnos&#10;2. Busqué al alumno y di clic en Editar&#10;3. Cambié la fecha y guardé"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="tk-label" for="tkEsperado">Qué esperabas que pasara</label>
+                        <textarea class="tk-campo tk-campo-corto" id="tkEsperado" name="esperado" maxlength="5000"
+                                  placeholder="Que se guardara la fecha que puse"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="tk-label" for="tkDescripcion">Qué pasó en realidad <span class="req">*</span></label>
+                        <textarea class="tk-campo tk-campo-corto" id="tkDescripcion" name="descripcion" maxlength="5000" required
+                                  placeholder="Se guardó un día antes"></textarea>
                     </div>
                     <div class="col-12">
                         <span class="tk-label">Capturas de pantalla</span>
