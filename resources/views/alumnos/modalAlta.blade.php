@@ -646,69 +646,6 @@
                                     <span>Seleccione primero un <strong>CCT</strong> para cargar los periodos y grupos compatibles.</span>
                                 </div>
 
-                                <!-- ======================================================== -->
-                                <!-- BLOQUE MODALIDAD DE ESTUDIO (PRESENCIAL / ONLINE)        -->
-                                <!-- ======================================================== -->
-                                <div class="moodle-subcontainer mb-2">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <i class="ti ti-device-laptop" style="color: #26687B; font-size: 17px;"></i>
-                                            <span style="font-size: 0.8125rem; font-weight: 600; color: #0F172A;">Modalidad de Estudio y Aula Moodle</span>
-                                        </div>
-                                        <span id="badgeModalidadEstado" class="badge-moodle-soft">PRESENCIAL</span>
-                                    </div>
-
-                                    <div class="row g-2 align-items-end">
-                                        <div class="col-md-6">
-                                            <label class="form-label">Modalidad del Alumno:</label>
-                                            <select name="modalidad_estudio" id="selectModalidadEstudioForm" class="form-select form-select-premium" onchange="toggleModalidadForm(this.value)">
-                                                <option value="PRESENCIAL">Modalidad Presencial</option>
-                                                <option value="ONLINE">Modalidad En Línea (Moodle)</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-6" id="boxDiaPagoForm" style="display: none;">
-                                            <label class="form-label">
-                                                <i class="ti ti-calendar me-1" style="color: #26687B;"></i> Día de Cobro Semanal:
-                                            </label>
-                                            <select name="dia_pago" id="selectDiaPagoForm" class="form-select form-select-premium">
-                                                <option value="SABADO">Cada Sábado (Fin de semana)</option>
-                                                <option value="DOMINGO">Cada Domingo (Fin de semana)</option>
-                                                <option value="LUNES">Cada Lunes (Semanal)</option>
-                                                <option value="VIERNES">Cada Viernes</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <!-- DETALLES DE MOODLE Y ACCIONES RÁPIDAS (VISIBLE SI ESTÁ EN LÍNEA) -->
-                                    <div id="panelDetallesOnlineForm" class="mt-3 p-3 bg-white rounded-3 border" style="display: none; border-color: #E2E8F0 !important; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);">
-                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                            <div>
-                                                <div class="small fw-bold text-dark mb-1 d-flex align-items-center gap-1">
-                                                    <i class="ti ti-user-circle" style="color: #26687B; font-size: 16px;"></i> Usuario Moodle: 
-                                                    <span class="font-monospace fw-bold" style="color: #26687B;" id="txtMoodleUsernameDisplay">Sin asignar</span>
-                                                </div>
-                                                <div class="text-muted" style="font-size: 0.8rem;">
-                                                    Semana actual pagada: <strong class="text-success" id="txtSemanaPagadaDisplay">Semana 0</strong> 
-                                                    <span class="me-1">,</span> próximo cobro: <span class="fw-semibold text-secondary" id="txtProximoPagoDisplay">-</span>
-                                                </div>
-                                            </div>
-                                            <div class="d-flex gap-2">
-                                                <button type="button" class="btn btn-sm btn-success text-white shadow-sm d-inline-flex align-items-center gap-1" onclick="abrirModalPagoDesdeEditar()" style="border-radius: 0; font-weight: 500; padding: 0.45rem 0.9rem;" title="Registrar Pago y Folio de Ticket">
-                                                    <i class="ti ti-receipt"></i> Registrar Pago / Tickets
-                                                </button>
-                                                <button type="button" class="btn btn-sm text-white shadow-sm d-inline-flex align-items-center gap-1" onclick="abrirModalOnlineDesdeEditar()" style="background-color: #26687B; border: none; border-radius: 0; font-weight: 500; padding: 0.45rem 0.9rem;" title="Configurar Acceso en Moodle">
-                                                    <i class="ti ti-device-laptop"></i> Configurar Moodle
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- ALERTA INFORMATIVA SI NO TIENE GRUPO ASIGNADO -->
-                                    <div id="alertaGrupoOnlineForm" class="alert alert-danger py-2 px-3 mt-2 mb-0 d-flex align-items-center gap-2" style="display: none; font-size: 0.83rem; border-radius: 0;">
-                                        <i class="ti ti-alert-triangle"></i>
-                                        <div><strong>Grupo Obligatorio:</strong> Para que el alumno pueda estar en modalidad en línea debe tener un grupo asignado arriba.</div>
-                                    </div>
-                                </div>
 
                             </div>
                         </div>

@@ -253,9 +253,12 @@ public function update(Request $request, $id)
         "fecha_entrega_certificado" => $request->fechaEntregaCertificado ?: ($request->fechaEntregaDocumentos ?: null),
         "trae_boleta" => $request->traeBoleta ?: 'SI',
         "estado_pago_equivalencia" => $request->estadoPagoEquivalencia ?: 'PENDIENTE',
-        "modalidad_estudio" => $request->modalidad_estudio ?: null,
-        "dia_pago" => $request->dia_pago ?: null
-    ]));
+    ], $request->filled('modalidad_estudio') ? [
+        // El formulario del alumno ya no trae la modalidad (se cambia en Alumnos online). Si no viene,
+        // no se manda, para que la API conserve la que tiene y no regrese al alumno a presencial.
+        "modalidad_estudio" => $request->modalidad_estudio,
+        "dia_pago" => $request->dia_pago ?: null,
+    ] : []));
 
     if ($response->failed()) {
         // 400: dato no válido (fecha, etc.); se muestra el mensaje de la API tal cual

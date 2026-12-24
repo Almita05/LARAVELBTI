@@ -1378,7 +1378,8 @@ function elegirGrupoFinal(idGrupo, claveGrupo, modalidad, fechaInicio, modalidad
     actualizarResumenYSemaforo();
 }
 
-// Grupo online con un alumno que no está en modalidad en línea: solo se avisa (la integración a Moodle es aparte)
+// Grupo online con un alumno que no está en modalidad en línea: solo se avisa. El alta deja al alumno presencial;
+// el paso a online (Moodle, día de cobro, pagos) se hace en el módulo Alumnos online.
 function actualizarAvisoGrupoOnline(form) {
     form = form || document.getElementById('formAlumno');
     if (!form) return;
@@ -1391,12 +1392,13 @@ function actualizarAvisoGrupoOnline(form) {
         aviso.id = 'avisoGrupoOnline';
         aviso.className = 'alert py-2 mt-2 mb-0';
         aviso.style.cssText = 'display: none; font-size: 0.82rem; border-radius: 0; background: #FFFBEB; border-color: #FCD34D; color: #92400E;';
-        aviso.innerHTML = '<i class="ti ti-device-laptop me-1"></i> Este grupo es <b>online</b>: todos sus alumnos cursan en línea. Pon al alumno en modalidad en línea en "Modalidad de Estudio y Aula Moodle".';
+        aviso.innerHTML = '<i class="ti ti-device-laptop me-1"></i> Este grupo es <b>online</b>. Después de guardar, integra al alumno a Moodle desde <a href="{{ route('alumnos.online') }}" style="color: inherit; font-weight: 600;">Alumnos online</a>.';
         badge.insertAdjacentElement('afterend', aviso);
     }
-    const selMod = form.querySelector('#selectModalidadEstudioForm');
+    const al = window.alumnoEditandoActual;
+    const yaOnline = !!(idAlumnoActual && al && String(al.idAlumno) === String(idAlumnoActual) && al.modalidad_estudio === 'ONLINE');
     const grupoOnline = !!(inputGrupo && inputGrupo.value && inputGrupo.dataset.modalidadEstudio === 'ONLINE');
-    aviso.style.display = grupoOnline && (!selMod || selMod.value !== 'ONLINE') ? 'block' : 'none';
+    aviso.style.display = grupoOnline && !yaOnline ? 'block' : 'none';
 }
 
 // Delegación global de eventos para el modal dinámico
