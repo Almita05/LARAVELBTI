@@ -299,29 +299,35 @@
         text-align: center;
     }
 
-    /* SIGEA (versión blanca) arriba del saludo, en el panel verde */
-    .logo-sigea {
-        display: flex;
-        justify-content: center;
-        margin-bottom: 28px;
+    /* SIGEA debajo de la empresa, separado por una línea */
+    .login-left .logo-container {
+        width: 100%;
+        max-width: 340px;
+        margin-top: 34px;
+        padding-top: 30px;
+        border-top: 1px solid #E2E8F0;
     }
 
-    .logo-sigea img {
-        width: 230px;
-        height: auto;
+    .login-left .logo-container img {
+        width: 160px;
     }
 
     @media (max-width: 900px) {
-        .logo-sigea img {
-            width: 180px;
-        }
-
         .empresa img {
             height: 110px;
         }
 
         .empresa__nombre {
             font-size: 1.15rem;
+        }
+
+        .login-left .logo-container {
+            margin-top: 22px;
+            padding-top: 20px;
+        }
+
+        .login-left .logo-container img {
+            width: 140px;
         }
     }
 
@@ -430,12 +436,11 @@
                 <img src="{{ asset('img/logo-ice.png') }}" alt="Informática y Computación Empresarial S.C.">
                 <span class="empresa__nombre">Informática y Computación<br>Empresarial S.C.</span>
             </div>
+            <div class="logo-container">
+                <img src="{{ asset('img/sigea-principal-escuela.svg') }}" alt="SIGEA, Sistema Integral de Gestión Escolar y Académica">
+            </div>
         </div>
         <div class="login-right">
-            {{-- Mismo logo blanco de SIGEA que el menú lateral, sobre el panel verde --}}
-            <div class="logo-sigea">
-                <img src="{{ asset('img/sigea-principal-escuela-blanco.svg') }}" alt="SIGEA, Sistema Integral de Gestión Escolar y Académica">
-            </div>
             <div class="login-header">
                 <h2>
                     ¡Bienvenido!
