@@ -889,6 +889,13 @@
                     <div style="font-size: 0.875rem; color: #64748B;">Selecciona un grupo del panel izquierdo para ver y gestionar su horario.</div>
                 </div>
 
+                <!-- Grupo con modalidad de estudio ONLINE: estudia en Moodle, no lleva horario de clases -->
+                <div id="calendarOnlineState" class="empty-state-message" style="display: none;">
+                    <i class="ti ti-world" style="font-size: 36px; color: #7C3AED;"></i>
+                    <div style="font-size: 0.9375rem; font-weight: 600; color: #0F172A;">Grupo en línea</div>
+                    <div style="font-size: 0.875rem; color: #64748B; max-width: 420px;">Este grupo tiene modalidad de estudio online: sus alumnos estudian en Moodle, así que no lleva horario de clases.</div>
+                </div>
+
                 <table class="calendar-table" id="calendarTable" style="display: none;">
                     <thead id="calendarHeader">
                         <!-- Generado dinámicamente -->
@@ -1791,10 +1798,18 @@ document.addEventListener("DOMContentLoaded", function() {
         generateCalendarGridHTML(dayNames);
 
         calendarEmptyState.style.display = "none";
-        calendarTable.style.display = "table";
-
         clearForm();
-        renderActiveGroupClasses();
+
+        // Grupo online: no se arma horario. Se sigue mostrando el trimestre y el calendario de periodos.
+        const onlineState = document.getElementById("calendarOnlineState");
+        if (esGrupoOnline(group)) {
+            calendarTable.style.display = "none";
+            onlineState.style.display = "flex";
+        } else {
+            onlineState.style.display = "none";
+            calendarTable.style.display = "table";
+            renderActiveGroupClasses();
+        }
 
         // Cargar detalles extendidos para el Trimestre y Barra de Progreso
         fetch(`/grupos/${group.id}`)
@@ -1885,6 +1900,10 @@ document.addEventListener("DOMContentLoaded", function() {
             .catch(err => {
                 console.error("Error al obtener progreso de nivel:", err);
             });
+    }
+
+    function esGrupoOnline(group) {
+        return String((group && group.modalidad_estudio) || "").toUpperCase() === "ONLINE";
     }
 
     function esGrupoBti(group, gDetails) {
@@ -2568,7 +2587,7 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function handleCellClick(day, timeIdx, element) {
-        if (!activeGroup) return;
+        if (!activeGroup || esGrupoOnline(activeGroup)) return;
 
         // Re-populate dropdowns dynamically to apply level-based filters
         populateDropdowns();
