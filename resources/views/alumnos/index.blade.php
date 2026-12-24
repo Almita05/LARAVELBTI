@@ -757,7 +757,9 @@ function calcularEdadExacta(fechaNacStr) {
     if (parts.length !== 3) return null;
     const nac = new Date(parts[0], parts[1] - 1, parts[2]);
     const hoy = new Date();
-    
+    // Fecha futura o inválida: no hay edad que calcular (evita "-24 años")
+    if (isNaN(nac.getTime()) || nac > hoy) return null;
+
     let anos = hoy.getFullYear() - nac.getFullYear();
     let meses = hoy.getMonth() - nac.getMonth();
     let dias = hoy.getDate() - nac.getDate();
@@ -791,7 +793,17 @@ function verificarEdadBGNE() {
     const txtDetalleEdad = form.querySelector('#txtDetalleEdadBGNE');
 
     if (!inputFechaNac || !inputFechaNac.value) {
+        if (inputFechaNac) inputFechaNac.classList.remove('is-invalid');
         if (txtEdad) txtEdad.textContent = '';
+        if (alertaBGNE) alertaBGNE.style.display = 'none';
+        return;
+    }
+
+    // Fecha fuera de rango: se marca el campo y no se calcula edad ni avisos de BGNE
+    const errorNac = window.mensajeFechaNacimiento ? window.mensajeFechaNacimiento(inputFechaNac.value) : null;
+    inputFechaNac.classList.toggle('is-invalid', !!errorNac);
+    if (errorNac) {
+        if (txtEdad) txtEdad.innerHTML = `<span class="text-danger"><i class="ti ti-alert-circle me-1"></i>${errorNac}</span>`;
         if (alertaBGNE) alertaBGNE.style.display = 'none';
         return;
     }
@@ -3136,13 +3148,84 @@ document.addEventListener("DOMContentLoaded", function() {
 
     document.addEventListener('input', function(e) {
         const el = e.target;
-        if (!el.closest || !el.closest('#formAlumno') || !el.matches(SELECTOR_MAYUSCULAS_ALUMNO)) return;
+        if (!el.closest || !el.closest('#formAlumno')) return;
+        // Fecha escrita a mano: se revisa al momento (no hasta guardar)
+        if (el.name === 'fechaNacimiento') { verificarEdadBGNE(); return; }
+        if (!el.matches(SELECTOR_MAYUSCULAS_ALUMNO)) return;
         const mayus = el.value.toUpperCase();
-        if (mayus === el.value) return;
-        const ini = el.selectionStart, fin = el.selectionEnd;
-        el.value = mayus;
-        try { el.setSelectionRange(ini, fin); } catch (_) {}
+        if (mayus !== el.value) {
+            const ini = el.selectionStart, fin = el.selectionEnd;
+            el.value = mayus;
+            try { el.setSelectionRange(ini, fin); } catch (_) {}
+        }
+        if (el.name === 'curp') procesarCurpAlumno(el.closest('#formAlumno'));
     });
+
+    // CURP: 4 letras, AAMMDD, sexo (H, M o X), estado, 3 consonantes, homoclave y dígito. La API usa la misma regla.
+    const RX_CURP_ALUMNO = /^[A-Z][AEIOUX][A-Z]{2}\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[HMX](AS|BC|BS|CC|CL|CM|CS|CH|DF|DG|GT|GR|HG|JC|MC|MN|MS|NT|NL|OC|PL|QT|QR|SP|SL|SR|TC|TS|TL|VZ|YN|ZS|NE)[B-DF-HJ-NP-TV-Z]{3}[A-Z\d]\d$/;
+
+    // Fecha de nacimiento que trae la CURP ('AAAA-MM-DD'), o null. Carácter 17: dígito = 1900, letra = 2000.
+    function fechaDesdeCurpAlumno(curp) {
+        curp = String(curp || '').trim().toUpperCase();
+        if (!RX_CURP_ALUMNO.test(curp)) return null;
+        const anio = (/[A-Z]/.test(curp[16]) ? 2000 : 1900) + parseInt(curp.slice(4, 6), 10);
+        const mes = parseInt(curp.slice(6, 8), 10), dia = parseInt(curp.slice(8, 10), 10);
+        const d = new Date(anio, mes - 1, dia);
+        if (d.getFullYear() !== anio || d.getMonth() !== mes - 1 || d.getDate() !== dia) return null; // p. ej. 31 de febrero
+        return isoFechaAlumno(d);
+    }
+
+    // Con la CURP completa y válida se llena la fecha de nacimiento (y con ella la edad)
+    function procesarCurpAlumno(form) {
+        if (!form) return;
+        const inCurp = form.querySelector('[name="curp"]');
+        const inNac = form.querySelector('[name="fechaNacimiento"]');
+        const ayuda = form.querySelector('#txtCurpAyuda');
+        const curp = (inCurp.value || '').trim();
+        const pinta = (cls, txt) => { if (ayuda) { ayuda.className = `d-block mt-1 ${cls}`; ayuda.textContent = txt; } };
+        inCurp.classList.remove('is-invalid');
+        if (!curp) return pinta('', '');
+        if (curp.length < 18) return pinta('text-muted', `${curp.length}/18 caracteres`);
+        const fecha = fechaDesdeCurpAlumno(curp);
+        if (!fecha) {
+            inCurp.classList.add('is-invalid');
+            return pinta('text-danger', 'CURP no válida. Revisa los 18 caracteres.');
+        }
+        const errNac = mensajeFechaNacimiento(fecha);
+        if (errNac) {
+            inCurp.classList.add('is-invalid');
+            return pinta('text-danger', `La fecha de la CURP (${dmyFechaAlumno(fecha)}) no es válida: ${errNac}`);
+        }
+        if (inNac && inNac.value !== fecha) {
+            inNac.value = fecha;
+            inNac.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        pinta('text-success', `Fecha de nacimiento tomada de la CURP: ${dmyFechaAlumno(fecha)}`);
+    }
+
+    // Mensaje de error de la fecha de nacimiento, o null si es válida
+    function mensajeFechaNacimiento(valor) {
+        const r = rangoFechasAlumno().fechaNacimiento;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(valor || '')) return 'La fecha de nacimiento no es una fecha válida.';
+        if (valor > r.max) return r.despues;
+        if (valor < r.min) return r.antes.replace('{min}', dmyFechaAlumno(r.min));
+        return null;
+    }
+    window.mensajeFechaNacimiento = mensajeFechaNacimiento; // la usa verificarEdadBGNE (fuera de este bloque)
+
+    // Al guardar: la CURP, si viene, debe ser válida y coincidir con la fecha de nacimiento
+    function errorCurpAlumno(form) {
+        const inCurp = form.querySelector('[name="curp"]');
+        const inNac = form.querySelector('[name="fechaNacimiento"]');
+        const curp = inCurp ? inCurp.value.trim() : '';
+        if (!curp) return null;
+        const fecha = fechaDesdeCurpAlumno(curp);
+        if (!fecha) return { el: inCurp, msg: 'La CURP no es válida. Revisa que tenga 18 caracteres y el formato oficial.' };
+        if (inNac && inNac.value && inNac.value !== fecha) {
+            return { el: inNac, msg: `La fecha de nacimiento no coincide con la CURP (${dmyFechaAlumno(fecha)}). Corrige la CURP o la fecha.` };
+        }
+        return null;
+    }
 
     // Fechas válidas: nacimiento entre hace 100 años y hoy; las de certificado/documentos entre 1950 y dentro de 2 años
     const isoFechaAlumno = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -3198,14 +3281,14 @@ document.addEventListener("DOMContentLoaded", function() {
         });
 
         aplicarRangoFechasAlumno(e.target);
-        const errFecha = errorFechasAlumno(e.target);
+        const errFecha = errorCurpAlumno(e.target) || errorFechasAlumno(e.target);
         if (errFecha) {
             const collapseFecha = errFecha.el.closest('.accordion-collapse');
             if (collapseFecha && !collapseFecha.classList.contains('show')) {
                 const btnFecha = document.querySelector(`[data-bs-target="#${collapseFecha.id}"]`);
                 if (btnFecha) btnFecha.click();
             }
-            Swal.fire({ icon: 'warning', title: 'Fecha no válida', text: errFecha.msg, confirmButtonColor: 'rgb(38, 104, 123)' })
+            Swal.fire({ icon: 'warning', title: errFecha.el.name === 'curp' ? 'CURP no válida' : 'Fecha no válida', text: errFecha.msg, confirmButtonColor: 'rgb(38, 104, 123)' })
                 .then(() => errFecha.el.focus());
             return;
         }

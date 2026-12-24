@@ -383,13 +383,14 @@
                                         <input type="text" name="apMaterno" class="form-control form-control-premium" placeholder="Ej. López">
                                     </div>
                                     <div class="col-md-4 mb-3">
-                                        <label class="form-label">Fecha de nacimiento <span class="text-danger requerido-normal">*</span></label>
-                                        <input type="date" name="fechaNacimiento" id="inputFechaNacimiento" class="form-control form-control-premium" required>
-                                        <small id="txtEdadCalculada" class="text-muted d-block mt-1" style="font-size:0.78rem;"></small>
+                                        <label class="form-label" for="inputCurp">CURP</label>
+                                        <input type="text" name="curp" id="inputCurp" class="form-control form-control-premium" placeholder="18 caracteres" maxlength="18" autocomplete="off">
+                                        <small id="txtCurpAyuda" class="d-block mt-1" style="font-size:0.78rem;"></small>
                                     </div>
                                     <div class="col-md-4 mb-3">
-                                        <label class="form-label">CURP</label>
-                                        <input type="text" name="curp" class="form-control form-control-premium" placeholder="18 caracteres" maxlength="18">
+                                        <label class="form-label" for="inputFechaNacimiento">Fecha de nacimiento <span class="text-danger requerido-normal">*</span></label>
+                                        <input type="date" name="fechaNacimiento" id="inputFechaNacimiento" class="form-control form-control-premium" required>
+                                        <small id="txtEdadCalculada" class="text-muted d-block mt-1" style="font-size:0.78rem;"></small>
                                     </div>
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Número de Control</label>
