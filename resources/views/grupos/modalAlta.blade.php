@@ -213,6 +213,18 @@
                         </select>
                     </div>
 
+                    <!-- Modalidad de estudio (solo BGNE): ONLINE = todos los alumnos del grupo cursan en línea -->
+                    <div class="col-md-6" id="divModalidadEstudioGrupo" style="display: none;">
+                        <label class="form-label" for="selectModalidadEstudioGrupo">Modalidad de estudio <span class="text-danger">*</span></label>
+                        <select name="modalidad_estudio" id="selectModalidadEstudioGrupo" class="form-select form-select-premium">
+                            <option value="PRESENCIAL">PRESENCIAL</option>
+                            <option value="ONLINE">ONLINE</option>
+                        </select>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.76rem; line-height: 1.2;">
+                            Online: todos los alumnos del grupo cursan en línea (Moodle y pagos por semana).
+                        </small>
+                    </div>
+
                     <!-- Estatus del Grupo -->
                     <div class="col-md-6">
                         <label class="form-label">Estatus del grupo <span class="text-danger">*</span></label>

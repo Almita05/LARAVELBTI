@@ -1319,7 +1319,7 @@ function buscarYRecomendarGrupos() {
                 const btnRec = form.querySelector('#btnElegirRecomendado');
                 if (btnRec) {
                     btnRec.onclick = function() {
-                        elegirGrupoFinal(recomendado.id, recomendado.clave, recomendado.modalidadHorario, recomendado.fechaInicio);
+                        elegirGrupoFinal(recomendado.id, recomendado.clave, recomendado.modalidadHorario, recomendado.fechaInicio, recomendado.modalidad_estudio);
                     };
                 }
             } else if (boxRecomendado) {
@@ -1334,12 +1334,12 @@ function buscarYRecomendarGrupos() {
                     htmlRows += `
                         <tr>
                             <td class="fw-bold text-primary">${g.clave}</td>
-                            <td>${g.modalidadHorario || 'Regular'}</td>
+                            <td>${g.modalidadHorario || 'Regular'}${g.modalidad_estudio === 'ONLINE' ? ' <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">Online</span>' : ''}</td>
                             <td>${g.nombre_nivel || 'N/A'}</td>
                             <td>${formatearFechaDisplay(g.fechaInicioNivelStr)}</td>
                             <td class="text-end">
                                 <button type="button" class="btn btn-xs btn-outline-primary py-1 px-2 btn-elegir-grupo-tabla" 
-                                    data-id="${g.id}" data-clave="${g.clave}" data-modalidad="${g.modalidadHorario || ''}" data-fecha-inicio="${g.fechaInicio || ''}">
+                                    data-id="${g.id}" data-clave="${g.clave}" data-modalidad="${g.modalidadHorario || ''}" data-fecha-inicio="${g.fechaInicio || ''}" data-modalidad-estudio="${g.modalidad_estudio || ''}">
                                     Seleccionar
                                 </button>
                             </td>
@@ -1358,7 +1358,7 @@ function buscarYRecomendarGrupos() {
         });
 }
 
-function elegirGrupoFinal(idGrupo, claveGrupo, modalidad, fechaInicio) {
+function elegirGrupoFinal(idGrupo, claveGrupo, modalidad, fechaInicio, modalidadEstudio) {
     const form = document.getElementById('formAlumno');
     if (!form) return;
     const inputGrupo = form.querySelector('#inputGrupoSeleccionado');
@@ -1369,11 +1369,34 @@ function elegirGrupoFinal(idGrupo, claveGrupo, modalidad, fechaInicio) {
         inputGrupo.value = idGrupo;
         inputGrupo.dataset.modalidad = modalidad || '';
         inputGrupo.dataset.fechaInicio = fechaInicio || '';
+        inputGrupo.dataset.modalidadEstudio = modalidadEstudio || '';
     }
     if (txtElegido) txtElegido.textContent = claveGrupo;
     if (badgeElegido) badgeElegido.style.display = 'block';
 
+    actualizarAvisoGrupoOnline(form);
     actualizarResumenYSemaforo();
+}
+
+// Grupo online con un alumno que no está en modalidad en línea: solo se avisa (la integración a Moodle es aparte)
+function actualizarAvisoGrupoOnline(form) {
+    form = form || document.getElementById('formAlumno');
+    if (!form) return;
+    const inputGrupo = form.querySelector('#inputGrupoSeleccionado');
+    const badge = form.querySelector('#badgeGrupoElegidoFinal');
+    if (!badge) return;
+    let aviso = form.querySelector('#avisoGrupoOnline');
+    if (!aviso) {
+        aviso = document.createElement('div');
+        aviso.id = 'avisoGrupoOnline';
+        aviso.className = 'alert py-2 mt-2 mb-0';
+        aviso.style.cssText = 'display: none; font-size: 0.82rem; border-radius: 0; background: #FFFBEB; border-color: #FCD34D; color: #92400E;';
+        aviso.innerHTML = '<i class="ti ti-device-laptop me-1"></i> Este grupo es <b>online</b>: todos sus alumnos cursan en línea. Pon al alumno en modalidad en línea en "Modalidad de Estudio y Aula Moodle".';
+        badge.insertAdjacentElement('afterend', aviso);
+    }
+    const selMod = form.querySelector('#selectModalidadEstudioForm');
+    const grupoOnline = !!(inputGrupo && inputGrupo.value && inputGrupo.dataset.modalidadEstudio === 'ONLINE');
+    aviso.style.display = grupoOnline && (!selMod || selMod.value !== 'ONLINE') ? 'block' : 'none';
 }
 
 // Delegación global de eventos para el modal dinámico
@@ -1400,6 +1423,7 @@ document.addEventListener('change', function(e) {
                 inputGrupo.value = selectGrupoHistorico.value;
                 inputGrupo.dataset.modalidad = opt.dataset.modalidad || '';
                 inputGrupo.dataset.fechaInicio = opt.dataset.fechaInicio || '';
+                inputGrupo.dataset.modalidadEstudio = opt.dataset.modalidadEstudio || '';
             }
             if (txtElegido) {
                 txtElegido.textContent = opt.text.split(' - ')[0];
@@ -1410,10 +1434,12 @@ document.addEventListener('change', function(e) {
                 inputGrupo.value = '';
                 inputGrupo.dataset.modalidad = '';
                 inputGrupo.dataset.fechaInicio = '';
+                inputGrupo.dataset.modalidadEstudio = '';
             }
             if (txtElegido) txtElegido.textContent = 'Ninguno';
             if (badgeElegido) badgeElegido.style.display = 'none';
         }
+        actualizarAvisoGrupoOnline(form);
         actualizarResumenYSemaforo();
     }
 
@@ -1819,6 +1845,7 @@ function cargarGruposHistoricos(form) {
                     opt.textContent = `${g.clave} - ${g.nombre_nivel || ''} (${g.modalidadHorario || 'General'}) [${g.statusGrupo || 'ACTIVO'}]`;
                     opt.dataset.modalidad = g.modalidadHorario || '';
                     opt.dataset.fechaInicio = g.fechaInicio || '';
+                    opt.dataset.modalidadEstudio = g.modalidad_estudio || '';
                     if (valorActual && String(g.id) === String(valorActual)) {
                         opt.selected = true;
                     }
@@ -2086,7 +2113,7 @@ document.addEventListener('click', function(e) {
     // Seleccionar grupo de la tabla
     if (e.target.classList.contains('btn-elegir-grupo-tabla') || e.target.closest('.btn-elegir-grupo-tabla')) {
         const btn = e.target.classList.contains('btn-elegir-grupo-tabla') ? e.target : e.target.closest('.btn-elegir-grupo-tabla');
-        elegirGrupoFinal(btn.dataset.id, btn.dataset.clave, btn.dataset.modalidad, btn.dataset.fechaInicio);
+        elegirGrupoFinal(btn.dataset.id, btn.dataset.clave, btn.dataset.modalidad, btn.dataset.fechaInicio, btn.dataset.modalidadEstudio);
     }
 
     // Quitar grupo seleccionado
@@ -4237,6 +4264,7 @@ window.toggleModalidadForm = function(val) {
     const form = document.getElementById('formAlumno');
     const inputGrupo = form ? (form.querySelector('#inputGrupoSeleccionado') || form.querySelector('input[name="id_Grupo"]')) : null;
     const grupoId = inputGrupo ? inputGrupo.value : null;
+    if (typeof actualizarAvisoGrupoOnline === 'function') actualizarAvisoGrupoOnline(form);
 
     if (val === 'ONLINE') {
         if (boxDiaPago) boxDiaPago.style.display = 'block';

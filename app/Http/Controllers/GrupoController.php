@@ -339,7 +339,7 @@ class GrupoController extends Controller
             'id_nivel_academico' => $request->id_nivel_academico,
             'statusGrupo' => $request->statusGrupo ?? 'ACTIVO',
             'diasClase' => $diasClase,
-        ]);
+        ] + ($request->has('modalidad_estudio') ? ['modalidad_estudio' => $request->modalidad_estudio] : []));
 
         if ($response->failed()) {
             $errData = $response->json();
@@ -399,7 +399,7 @@ class GrupoController extends Controller
             'id_nivel_academico' => $request->id_nivel_academico,
             'statusGrupo' => $request->statusGrupo ?? 'ACTIVO',
             'diasClase' => $diasClase,
-        ]);
+        ] + ($request->has('modalidad_estudio') ? ['modalidad_estudio' => $request->modalidad_estudio] : []));
 
         if ($response->failed()) {
             $errData = $response->json();

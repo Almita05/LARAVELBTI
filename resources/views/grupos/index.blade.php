@@ -175,6 +175,7 @@ function setFormDisabled(disabled) {
     if (form.id_nivel_academico) form.id_nivel_academico.disabled = disabled;
     if (form.modalidadHorario) form.modalidadHorario.disabled = disabled;
     if (form.statusGrupo) form.statusGrupo.disabled = disabled;
+    if (form.modalidad_estudio) form.modalidad_estudio.disabled = disabled;
     const tipoInf = document.getElementById('selectTipoHorarioInf');
     if (tipoInf) tipoInf.disabled = disabled;
     const chk = document.getElementById('chkCalcularSemanas');
@@ -335,6 +336,11 @@ function initializeModalEvents(initialNivelId = null, selectedModalidad = null) 
             inputFin.readOnly = false;
             selectPeriodo.disabled = false;
         }
+
+        // Modalidad de estudio: online solo existe en BGNE; los demás grupos son presenciales
+        const divModEstudio = document.getElementById('divModalidadEstudioGrupo');
+        if (divModEstudio) divModEstudio.style.display = isBgne ? '' : 'none';
+        if (!isBgne && form.modalidad_estudio) form.modalidad_estudio.value = 'PRESENCIAL';
 
         // Cargar dinámicamente las modalidades del horario
         const valActual = selectedModalidad || (form.modalidadHorario ? form.modalidadHorario.value : null);
@@ -801,7 +807,7 @@ document.addEventListener("DOMContentLoaded", function() {
             html += `
                 <tr>
                     <td><span class="clave-mono">${grupo.clave}</span></td>
-                    <td>${cctBadge}</td>
+                    <td>${cctBadge}${grupo.modalidad_estudio === 'ONLINE' ? ' <span class="badge-soft badge-online" title="Todos los alumnos de este grupo cursan en línea">Online</span>' : ''}</td>
                     <td><span class="badge-soft badge-soft-inf">${nivelNombre}</span></td>
                     <td>${progresoHtml}</td>
                     ${isDocente
@@ -846,6 +852,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             form.id_tipoPeriodo.value = g.id_tipoPeriodo || '';
                             form.modalidadHorario.value = g.modalidadHorario || '';
                             if (form.statusGrupo) form.statusGrupo.value = g.statusGrupo || 'ACTIVO';
+                            if (form.modalidad_estudio) form.modalidad_estudio.value = g.modalidad_estudio || 'PRESENCIAL';
 
                             initializeModalEvents(g.id_nivel_academico, g.modalidadHorario);
 
@@ -897,6 +904,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             form.id_tipoPeriodo.value = g.id_tipoPeriodo || '';
                             form.modalidadHorario.value = g.modalidadHorario || '';
                             if (form.statusGrupo) form.statusGrupo.value = g.statusGrupo || 'ACTIVO';
+                            if (form.modalidad_estudio) form.modalidad_estudio.value = g.modalidad_estudio || 'PRESENCIAL';
 
                             initializeModalEvents(g.id_nivel_academico, g.modalidadHorario);
                             setFormDisabled(true);
