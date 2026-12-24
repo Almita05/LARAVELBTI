@@ -512,7 +512,7 @@
             </button>
         @endif
         <div class="tw:flex tw:min-w-0 tw:flex-col tw:leading-tight">
-            <span class="tw:truncate tw:text-[0.95rem] tw:font-semibold tw:tracking-tight tw:text-slate-900">Bachillerato Tecnológico Interamericano</span>
+            <span class="tw:truncate tw:text-[0.95rem] tw:font-semibold tw:tracking-tight tw:text-slate-900">INFORMÁTICA Y COMPUTACIÓN EMPRESARIAL S.C.</span>
             <span class="tw:truncate tw:text-xs tw:font-medium tw:text-slate-500">Ciclo Escolar {{ $cicloEscolar }}</span>
         </div>
 
