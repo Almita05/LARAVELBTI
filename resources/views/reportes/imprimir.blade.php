@@ -1592,27 +1592,27 @@
     // Configuración de Submódulos autorizados por CCT
     const submodulosPorCCT = {
         'BTI': [
-            { id: 'constancia', nombre: 'Constancia de estudios', icon: 'file-badge' },
-            { id: 'kardex', nombre: 'Kárdex académico', icon: 'scroll-text' },
-            { id: 'boleta', nombre: 'Boleta de calificaciones', icon: 'file-spreadsheet' },
-            { id: 'reporte_indisciplina', nombre: 'Reportes de indisciplina', icon: 'shield-alert' },
-            { id: 'credencial', nombre: 'Credencial escolar', icon: 'id-card' },
-            { id: 'extraordinario', nombre: 'Examen extraordinario', icon: 'file-pen' },
-            { id: 'asistencias', nombre: 'Lista de asistencias', icon: 'calendar-check' },
-            { id: 'actas_ordinario', nombre: 'Actas ordinario', icon: 'clipboard-list' }
+            { id: 'constancia', nombre: 'Constancia de estudios' },
+            { id: 'kardex', nombre: 'Kárdex académico' },
+            { id: 'boleta', nombre: 'Boleta de calificaciones' },
+            { id: 'reporte_indisciplina', nombre: 'Reportes de indisciplina' },
+            { id: 'credencial', nombre: 'Credencial escolar' },
+            { id: 'extraordinario', nombre: 'Examen extraordinario' },
+            { id: 'asistencias', nombre: 'Lista de asistencias' },
+            { id: 'actas_ordinario', nombre: 'Actas ordinario' }
         ],
         'BGNE': [
-            { id: 'constancia', nombre: 'Constancia de estudios', icon: 'file-badge' },
-            { id: 'kardex', nombre: 'Kárdex académico', icon: 'scroll-text' },
-            { id: 'credencial', nombre: 'Credencial escolar', icon: 'id-card' },
-            { id: 'extraordinario', nombre: 'Examen extraordinario', icon: 'file-pen' },
-            { id: 'asistencias', nombre: 'Lista de asistencias', icon: 'calendar-check' },
-            { id: 'actas_bgne', nombre: 'Actas ordinario', icon: 'clipboard-list' }
+            { id: 'constancia', nombre: 'Constancia de estudios' },
+            { id: 'kardex', nombre: 'Kárdex académico' },
+            { id: 'credencial', nombre: 'Credencial escolar' },
+            { id: 'extraordinario', nombre: 'Examen extraordinario' },
+            { id: 'asistencias', nombre: 'Lista de asistencias' },
+            { id: 'actas_bgne', nombre: 'Actas ordinario' }
         ],
         'INF': [
-            { id: 'credencial', nombre: 'Credencial escolar', icon: 'id-card' },
-            { id: 'constancia', nombre: 'Constancia de estudios', icon: 'file-badge' },
-            { id: 'certificado_inf', nombre: 'Certificado', icon: 'award' }
+            { id: 'credencial', nombre: 'Credencial escolar' },
+            { id: 'constancia', nombre: 'Constancia de estudios' },
+            { id: 'certificado_inf', nombre: 'Certificado' }
         ]
     };
 
@@ -1825,7 +1825,7 @@
             button.setAttribute('data-bs-target', `#pane-${sub.id}`);
             button.setAttribute('type', 'button');
             button.setAttribute('role', 'tab');
-            button.innerHTML = `<i data-lucide="${sub.icon}" class="tw:size-[18px] tw:shrink-0"></i><span class="tw:truncate">${sub.nombre}</span>`;
+            button.innerHTML = `<span class="tw:truncate">${sub.nombre}</span>`;
             
             button.addEventListener('click', (e) => {
                 if (window.bootstrap && bootstrap.Tab) {
