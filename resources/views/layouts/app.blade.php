@@ -495,11 +495,6 @@
             ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
             ->implode('');
         $rolUsuario = ucfirst(mb_strtolower((string) session('rol')));
-
-        // Ciclo escolar vigente (agosto–julio): nov 2026 → 2026-2027, mar 2027 → 2026-2027
-        $hoy = now();
-        $inicioCiclo = $hoy->month >= 8 ? $hoy->year : $hoy->year - 1;
-        $cicloEscolar = $inicioCiclo . '-' . ($inicioCiclo + 1);
     @endphp
 
     @include('components.sidebar')
@@ -513,7 +508,6 @@
         @endif
         <div class="tw:flex tw:min-w-0 tw:flex-col tw:leading-tight">
             <span class="tw:truncate tw:text-[0.95rem] tw:font-semibold tw:tracking-tight tw:text-slate-900">INFORMÁTICA Y COMPUTACIÓN EMPRESARIAL S.C.</span>
-            <span class="tw:truncate tw:text-xs tw:font-medium tw:text-slate-500">Ciclo Escolar {{ $cicloEscolar }}</span>
         </div>
 
         <div class="dropdown tw:ml-auto tw:shrink-0">

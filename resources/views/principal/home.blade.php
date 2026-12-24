@@ -35,14 +35,7 @@
     {{-- ===================== ENCABEZADO ===================== --}}
     <section class="tw:flex tw:flex-col tw:gap-4 tw:lg:flex-row tw:lg:items-end tw:lg:justify-between">
         <div class="tw:min-w-0">
-            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2.5">
-                <span class="{{ $chip }} tw:bg-success-100 tw:text-success-700 tw:ring-1 tw:ring-success-200">
-                    <span class="tw:size-1.5 tw:rounded-full tw:bg-success-700 tw:animate-pulse-dot"></span>
-                    Sistema en línea
-                </span>
-                <span class="tw:text-xs tw:font-medium tw:text-slate-400">Panel de Control Escolar</span>
-            </div>
-            <h1 id="greeting-title" class="tw:mt-2 tw:mb-0 tw:text-[1.625rem] tw:font-bold tw:tracking-tight tw:text-slate-900">
+            <h1 id="greeting-title" class="tw:m-0 tw:text-[1.625rem] tw:font-bold tw:tracking-tight tw:text-slate-900">
                 ¡Bienvenido, {{ session('nombre') }}!
             </h1>
             <p class="tw:m-0 tw:mt-1 tw:text-sm tw:text-slate-500">Monitoreo en tiempo real de indicadores académicos y matrícula.</p>
