@@ -947,6 +947,10 @@
                                                     <td class="text-muted w-25 px-3 py-2">Nombre Completo:</td>
                                                     <td colspan="3" class="px-3 py-2"><strong id="sumNombreAlumno" class="text-dark text-uppercase">—</strong></td>
                                                 </tr>
+                                                <tr>
+                                                    <td class="text-muted w-25 px-3 py-2">Registrado por:</td>
+                                                    <td colspan="3" class="px-3 py-2"><strong id="sumRegistradoPor" class="text-dark">—</strong></td>
+                                                </tr>
 
                                                 <!-- Sección 1: Datos Académicos y SEP -->
                                                 <tr class="table-light">

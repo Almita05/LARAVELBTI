@@ -726,6 +726,40 @@
 <script>
 let modoAlumno = 'crear';
 let idAlumnoActual = null;
+// Usuario de la sesión: es quien queda como "Registrado por" al dar de alta (lo manda AlumnoController@store)
+const USUARIO_ACTUAL_ALUMNOS = @json(session('nombre') ?: session('usuario') ?: '');
+
+// 'AAAA-MM-DD' a partir de lo que mande la API ('2026-12-26', '2026-12-26 00:00:00' o 'Sat, 26 Dec 2026 00:00:00 GMT')
+function fechaIsoGrupo(valor) {
+    if (!valor) return '';
+    const s = String(valor);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return '';
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+// Fechas de inicio y fin de un grupo, pedidas una sola vez a /grupos/{id}. Mientras llegan regresa null
+// y al llegar vuelve a pintar la ficha.
+const _fechasGrupoCache = {};
+function fechasGrupoAlumno(idGrupo) {
+    const k = String(idGrupo);
+    if (_fechasGrupoCache[k] && _fechasGrupoCache[k] !== 'cargando') return _fechasGrupoCache[k];
+    if (_fechasGrupoCache[k] !== 'cargando') {
+        _fechasGrupoCache[k] = 'cargando';
+        fetch(`/grupos/${encodeURIComponent(k)}`, { headers: { 'Accept': 'application/json' } })
+            .then(r => r.json())
+            .then(resp => {
+                let g = resp && resp.data !== undefined ? resp.data : resp;
+                if (g && g.data !== undefined) g = g.data;
+                if (Array.isArray(g)) g = g[0];
+                _fechasGrupoCache[k] = { inicio: fechaIsoGrupo(g && g.fechaInicio), fin: fechaIsoGrupo(g && g.fechaFin) };
+            })
+            .catch(() => { _fechasGrupoCache[k] = { inicio: '', fin: '' }; })
+            .then(() => { if (typeof actualizarResumenYSemaforo === 'function') actualizarResumenYSemaforo(); });
+    }
+    return null;
+}
 let grupoId = @json($grupoId ?? null);
 const canCreateAlumno = @json(has_perm('alumnos_list', 'crear'));
 const canEditAlumno = @json(has_perm('alumnos_list', 'crear'));
@@ -951,32 +985,29 @@ function actualizarResumenYSemaforo() {
     const sumFechaInicioGrupo = form.querySelector('#sumFechaInicioGrupo');
     const sumFechaFinTentativa = form.querySelector('#sumFechaFinTentativa');
     if (sumFechaInicioGrupo && sumFechaFinTentativa) {
+        // Las fechas salen del propio grupo (inicio y fin guardados), no de una cuenta de semanas
         const inputGrupo = form.querySelector('#inputGrupoSeleccionado');
-        const fechaInicioStr = inputGrupo ? inputGrupo.dataset.fechaInicio : '';
-        
-        if (fechaInicioStr) {
-            sumFechaInicioGrupo.textContent = formatearFechaDisplay(fechaInicioStr);
-            
-            // Calcular término tentativo
-            const parts = fechaInicioStr.split('-');
-            const baseDate = new Date(parts[0], parts[1] - 1, parts[2]);
-            baseDate.setHours(0, 0, 0, 0);
-            
-            const optNivel = selectNivel && selectNivel.selectedIndex >= 0 ? selectNivel.options[selectNivel.selectedIndex] : null;
-            const tipoNivel = optNivel ? (optNivel.dataset.tipo || 'TRIMESTRE') : 'TRIMESTRE';
-            const semanasPorPeriodo = (tipoNivel === 'SEMESTRE') ? 28 : 13;
-            const totalSemanas = 6 * semanasPorPeriodo;
-            
-            const endDate = new Date(baseDate);
-            endDate.setDate(baseDate.getDate() + (totalSemanas * 7));
-            
-            const yyyy = endDate.getFullYear();
-            const mm = String(endDate.getMonth() + 1).padStart(2, '0');
-            const dd = String(endDate.getDate()).padStart(2, '0');
-            sumFechaFinTentativa.textContent = `${dd}/${mm}/${yyyy}`;
+        const idGrupo = inputGrupo ? inputGrupo.value : '';
+        if (idGrupo) {
+            const f = fechasGrupoAlumno(idGrupo);
+            const inicio = (f && f.inicio) || fechaIsoGrupo(inputGrupo.dataset.fechaInicio);
+            sumFechaInicioGrupo.textContent = inicio ? formatearFechaDisplay(inicio) : '—';
+            sumFechaFinTentativa.textContent = !f ? 'Cargando...' : (f.fin ? formatearFechaDisplay(f.fin) : 'Sin fecha de fin');
         } else {
             sumFechaInicioGrupo.textContent = '—';
             sumFechaFinTentativa.textContent = '—';
+        }
+    }
+
+    // 3.2 Quién registró al alumno (al dar de alta: el usuario actual)
+    const sumRegistradoPor = form.querySelector('#sumRegistradoPor');
+    if (sumRegistradoPor) {
+        const al = window.alumnoEditandoActual;
+        if (idAlumnoActual && al && String(al.idAlumno) === String(idAlumnoActual)) {
+            const cuando = al.registradoEl ? ` · ${formatearFechaDisplay(al.registradoEl.slice(0, 10))} ${al.registradoEl.slice(11, 16)}` : '';
+            sumRegistradoPor.textContent = al.registradoPor ? `${al.registradoPor}${cuando}` : 'Sin dato';
+        } else {
+            sumRegistradoPor.textContent = USUARIO_ACTUAL_ALUMNOS ? `${USUARIO_ACTUAL_ALUMNOS} (al guardar)` : '—';
         }
     }
 
@@ -3628,6 +3659,10 @@ window.imprimirFichaInscripcion = function() {
     const sumEquivalencia = form.querySelector('#sumEquivalencia')?.textContent || 'No requiere';
     const sumMateriasPend = form.querySelector('#sumMateriasPend')?.textContent || '0';
     const listaPendientes = form.querySelector('#listaPendientesControlEscolar')?.innerHTML || 'Sin observaciones.';
+    const sumFechaInicioGrupo = form.querySelector('#sumFechaInicioGrupo')?.textContent || '—';
+    const sumFechaFinTentativa = form.querySelector('#sumFechaFinTentativa')?.textContent || '—';
+    const sumRegistradoPor = form.querySelector('#sumRegistradoPor')?.textContent || '—';
+    const escFicha = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     const win = window.open('', '', 'height=850,width=850');
     win.document.write(`
@@ -3733,30 +3768,40 @@ window.imprimirFichaInscripcion = function() {
                         <tr>
                             <td class="label-col">Nombre Completo:</td>
                             <td colspan="3" class="val-col" style="font-size: 11pt; font-weight: bold; text-transform: uppercase;">
-                                \${alumnoNombre}
+                                ${escFicha(alumnoNombre)}
                             </td>
                         </tr>
-                        
+                        <tr>
+                            <td class="label-col">Registrado por:</td>
+                            <td colspan="3" class="val-col">${escFicha(sumRegistradoPor)}</td>
+                        </tr>
+
                         <tr class="section-header">
                             <th colspan="4">1. Programa Académico y Registro SEP</th>
                         </tr>
                         <tr>
                             <td class="label-col">CCT Administrativo (SEP):</td>
-                            <td class="val-col">\${sumCCT}</td>
+                            <td class="val-col">${escFicha(sumCCT)}</td>
                             <td class="label-col">Grupo Oficial SEP:</td>
-                            <td class="val-col">\${sumGrupo}</td>
+                            <td class="val-col">${escFicha(sumGrupo)}</td>
                         </tr>
                         <tr>
                             <td class="label-col">Periodo / Nivel:</td>
-                            <td class="val-col">\${sumPeriodo}</td>
+                            <td class="val-col">${escFicha(sumPeriodo)}</td>
                             <td class="label-col">Generación SEP:</td>
-                            <td class="val-col">\${sumGeneracion}</td>
+                            <td class="val-col">${escFicha(sumGeneracion)}</td>
                         </tr>
                         <tr>
                             <td class="label-col">Turno / Asistencia:</td>
-                            <td class="val-col">\${sumDiaJornada}</td>
+                            <td class="val-col">${escFicha(sumDiaJornada)}</td>
                             <td class="label-col">Estatus Registro SEP:</td>
-                            <td class="val-col">\${sumEstadoSEP}</td>
+                            <td class="val-col">${escFicha(sumEstadoSEP)}</td>
+                        </tr>
+                        <tr>
+                            <td class="label-col">Inicio del Grupo:</td>
+                            <td class="val-col">${escFicha(sumFechaInicioGrupo)}</td>
+                            <td class="label-col">Término Tentativo:</td>
+                            <td class="val-col">${escFicha(sumFechaFinTentativa)}</td>
                         </tr>
 
                         <tr class="section-header">
@@ -3764,9 +3809,9 @@ window.imprimirFichaInscripcion = function() {
                         </tr>
                         <tr>
                             <td class="label-col">Modalidad de Asistencia:</td>
-                            <td class="val-col">\${sumAsistePresencialTexto}</td>
+                            <td class="val-col">${escFicha(sumAsistePresencialTexto)}</td>
                             <td class="label-col">Plantel y Grupo Presencial:</td>
-                            <td class="val-col">\${sumDetalleTrayectoria}</td>
+                            <td class="val-col">${escFicha(sumDetalleTrayectoria)}</td>
                         </tr>
 
                         <tr class="section-header">
@@ -3774,9 +3819,9 @@ window.imprimirFichaInscripcion = function() {
                         </tr>
                         <tr>
                             <td class="label-col">Trámite de Equivalencia:</td>
-                            <td class="val-col">\${sumEquivalencia}</td>
+                            <td class="val-col">${escFicha(sumEquivalencia)}</td>
                             <td class="label-col">Materias Pendientes:</td>
-                            <td class="val-col">\${sumMateriasPend}</td>
+                            <td class="val-col">${escFicha(sumMateriasPend)}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -3785,11 +3830,11 @@ window.imprimirFichaInscripcion = function() {
                     4. Observaciones y Pendientes de Control Escolar
                 </div>
                 <div class="obs-box">
-                    \${listaPendientes}
+                    ${listaPendientes}
                 </div>
 
                 <div class="footer-doc">
-                    Documento informativo generado el \${new Date().toLocaleDateString('es-MX')} a las \${new Date().toLocaleTimeString('es-MX')}.<br>
+                    Documento informativo generado el ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}.<br>
                     Bachillerato Interamericano - Excelencia educativa a su servicio.
                 </div>
             </body>
