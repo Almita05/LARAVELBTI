@@ -891,9 +891,8 @@
 
                 <!-- Grupo con modalidad de estudio ONLINE: estudia en Moodle, no lleva horario de clases -->
                 <div id="calendarOnlineState" class="empty-state-message" style="display: none;">
-                    <i class="ti ti-world" style="font-size: 36px; color: #7C3AED;"></i>
-                    <div style="font-size: 0.9375rem; font-weight: 600; color: #0F172A;">Grupo en línea</div>
-                    <div style="font-size: 0.875rem; color: #64748B; max-width: 420px;">Este grupo tiene modalidad de estudio online: sus alumnos estudian en Moodle, así que no lleva horario de clases.</div>
+                    <i class="ti ti-calendar-off" style="font-size: 36px; color: #CBD5E1;"></i>
+                    <div style="font-size: 0.875rem; color: #64748B;">Grupo online. No lleva horario de clases.</div>
                 </div>
 
                 <table class="calendar-table" id="calendarTable" style="display: none;">
