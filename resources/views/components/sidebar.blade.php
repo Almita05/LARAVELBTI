@@ -159,11 +159,12 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
 
     {{-- Menú Unificado: Otros --}}
     @if($rol=='ADMIN' || has_perm('planes_bti', 'ver') || has_perm('planes_bgne', 'ver') ||
-    has_perm('generaciones', 'ver') || has_perm('busqueda_grupos', 'ver') || has_perm('alumnos_calificaciones', 'ver'))
+    has_perm('generaciones', 'ver') || has_perm('busqueda_grupos', 'ver') || has_perm('alumnos_calificaciones', 'ver') ||
+    has_perm('tickets', 'ver'))
         <p class="tw:mx-3 tw:mt-4 tw:mb-1 tw:text-[0.8125rem] tw:font-medium tw:text-white/60 tw:sb-collapsed:hidden">Administración</p>
 
         <x-sidebar.group id="Otros" icon="layers" label="Otros"
-            :active="$is('planesBTI', 'planesBGNE', 'generaciones', 'busqueda_grupos', 'boletas_bti', 'personal')">
+            :active="$is('planesBTI', 'planesBGNE', 'generaciones', 'busqueda_grupos', 'boletas_bti', 'personal', 'tickets')">
             @if($rol=='ADMIN' || has_perm('planes_bti', 'ver') || has_perm('planes_bgne', 'ver'))
             <span class="tw:px-3 tw:pt-1 tw:pb-0.5 tw:text-[0.8125rem] tw:font-medium tw:text-white/60">Planes de Estudio</span>
             @if($rol=='ADMIN' || has_perm('planes_bti', 'ver'))
@@ -186,6 +187,9 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
             @endif
             @if($rol=='ADMIN')
             <x-sidebar.link :href="route('personal')" :active="$is('personal')">Personal</x-sidebar.link>
+            @endif
+            @if(has_perm('tickets', 'ver'))
+            <x-sidebar.link :href="route('tickets')" :active="$is('tickets')">Tickets</x-sidebar.link>
             @endif
         </x-sidebar.group>
 

@@ -88,5 +88,13 @@ return [
                 'generaciones' => 'Generaciones',
             ],
         ],
+        [
+            'titulo' => 'SOPORTE',
+            'icono' => 'fa-solid fa-bug me-1 text-warning',
+            'modulos' => [
+                // Ver: consultar tickets · Crear/Editar: reportar, comentar y verificar (estatus y prioridad: solo ADMIN)
+                'tickets' => 'Tickets (reporte de errores)',
+            ],
+        ],
     ],
 ];

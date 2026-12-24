@@ -95,6 +95,21 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::post('/notificaciones/limpiar', [NotificacionController::class, 'limpiar'])->name('notificaciones.limpiar');
     });
 
+    // Tickets de errores: con el permiso "tickets" se reporta, comenta y verifica; estatus y prioridad solo ADMIN
+    Route::middleware(['sin.docente', 'permiso:tickets'])->group(function () {
+        Route::get('/tickets', [\App\Http\Controllers\TicketController::class, 'index'])->name('tickets');
+        Route::get('/tickets/listar', [\App\Http\Controllers\TicketController::class, 'listar']);
+        Route::get('/tickets/imagen/{id}', [\App\Http\Controllers\TicketController::class, 'imagen'])->where('id', '[0-9]+')->name('tickets.imagen');
+        Route::get('/tickets/{id}', [\App\Http\Controllers\TicketController::class, 'detalle'])->where('id', '[0-9]+');
+        Route::post('/tickets', [\App\Http\Controllers\TicketController::class, 'crear']);
+        Route::post('/tickets/{id}/comentarios', [\App\Http\Controllers\TicketController::class, 'comentar'])->where('id', '[0-9]+');
+        Route::post('/tickets/{id}/verificar', [\App\Http\Controllers\TicketController::class, 'verificar'])->where('id', '[0-9]+');
+        Route::middleware('solo.admin')->group(function () {
+            Route::post('/tickets/{id}/estatus', [\App\Http\Controllers\TicketController::class, 'estatus'])->where('id', '[0-9]+');
+            Route::post('/tickets/{id}/prioridad', [\App\Http\Controllers\TicketController::class, 'prioridad'])->where('id', '[0-9]+');
+        });
+    });
+
     // Analizador de Estados de Cuenta QRP (el POST solo analiza un archivo: requiere "ver")
     Route::middleware(['sin.docente', 'permiso:planes_bti,ver'])->group(function () {
         Route::get('/analizar-estado-cuenta', [QrpController::class, 'index'])->name('analizar-estado-cuenta');
