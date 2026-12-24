@@ -1127,7 +1127,7 @@ function actualizarResumenYSemaforo() {
         const esHistorico = chkHistorico && chkHistorico.checked;
 
         if (esHistorico) {
-            listaPendientes.innerHTML = '<div class="text-success fw-bold">• Registro Histórico. Sin validaciones obligatorias requeridas.</div>';
+            listaPendientes.innerHTML = '<div class="text-success fw-bold">• Campos obligatorios omitidos.</div>';
             if (badgeEstadoGeneral) {
                 badgeEstadoGeneral.className = 'badge bg-success';
                 badgeEstadoGeneral.textContent = 'HISTÓRICO';

@@ -346,10 +346,10 @@
                         <input class="form-check-input mt-1" type="checkbox" id="chkRegistroHistorico" name="registro_historico" value="1">
                         <div>
                             <label class="form-check-label fw-bold text-dark mb-0" for="chkRegistroHistorico" style="font-size: 0.875rem; cursor: pointer;">
-                                <i class="ti ti-history me-1" style="color: #D97706;"></i> Registro de Alumno Histórico
+                                <i class="ti ti-forms me-1" style="color: #D97706;"></i> Omitir campos obligatorios
                             </label>
                             <small class="text-muted d-block mt-0.5" style="font-size: 0.8125rem;">
-                                Active esta opción si está registrando un alumno de ciclos anteriores con información incompleta. Se relajarán las validaciones y se permitirá seleccionar cualquier grupo (incluso inactivos o terminados).
+                                Permite guardar al alumno aunque falten datos obligatorios, por ejemplo alumnos de ciclos anteriores. También deja elegir cualquier grupo, incluso inactivos o terminados.
                             </small>
                         </div>
                     </div>
