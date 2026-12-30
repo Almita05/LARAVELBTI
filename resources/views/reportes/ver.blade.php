@@ -9,7 +9,7 @@
     $input = 'tw:h-10 tw:w-full tw:border tw:border-slate-200 tw:bg-white tw:px-3 tw:text-sm tw:text-slate-900 tw:shadow-xs tw:outline-none tw:transition tw:focus:border-brand-500 tw:focus:ring-4 tw:focus:ring-brand-500/10';
     $seg   = 'tw:h-10 tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-5 tw:text-sm tw:font-medium tw:text-slate-600 tw:transition tw:aria-pressed:bg-brand-700 tw:aria-pressed:text-white tw:aria-pressed:font-semibold';
     $btn   = 'tw:h-10 tw:cursor-pointer tw:border tw:px-4 tw:text-sm tw:font-medium tw:transition';
-    $th    = 'tw:sticky tw:top-0 tw:z-10 tw:cursor-pointer tw:select-none tw:whitespace-nowrap tw:border-b tw:border-slate-200 tw:bg-slate-50 tw:px-3 tw:py-2.5 tw:text-left tw:text-[0.6875rem] tw:font-semibold tw:uppercase tw:tracking-[0.06em] tw:text-slate-500';
+    $th    = 'tw:sticky tw:top-0 tw:z-10 tw:cursor-pointer tw:select-none tw:border-b tw:border-slate-200 tw:bg-slate-50 tw:px-3 tw:py-2.5 tw:align-bottom tw:leading-tight tw:text-left tw:text-[0.6875rem] tw:font-semibold tw:uppercase tw:tracking-[0.06em] tw:text-slate-500';
 @endphp
 
 <div class="tw:mx-auto tw:max-w-[1400px] tw:px-4 tw:py-6 tw:sm:px-6">
@@ -221,8 +221,12 @@
                 <div class="tw:mt-1 tw:text-lg tw:font-bold tw:text-slate-900">${esc(r.valor)}</div>
             </div>`).join('');
         $('repAvisos').innerHTML = (datos.avisos || []).map(a => `<p class="tw:m-0 tw:mb-1">${esc(a)}</p>`).join('');
-        $('repCabecera').innerHTML = datos.columnas.map(c =>
-            `<th class="${TH}${c.tipo === 'numero' || c.tipo === 'porcentaje' ? ' tw:text-right' : ''}" data-clave="${esc(c.clave)}" aria-sort="none">${esc(c.titulo)}<span class="flecha"></span></th>`).join('');
+        // Números: cabecera en varias líneas con ancho fijo (nombres de materia largos). Texto: una sola línea.
+        $('repCabecera').innerHTML = datos.columnas.map(c => {
+            const num = c.tipo === 'numero' || c.tipo === 'porcentaje';
+            const clase = num ? ' tw:text-right tw:min-w-[5.5rem] tw:max-w-[8rem]' : ' tw:whitespace-nowrap';
+            return `<th class="${TH}${clase}" title="${esc(c.titulo)}" data-clave="${esc(c.clave)}" aria-sort="none">${esc(c.titulo)}<span class="flecha"></span></th>`;
+        }).join('');
         pintarFilas();
     }
 
@@ -246,7 +250,8 @@
             const v = f[c.clave];
             const der = c.tipo === 'numero' || c.tipo === 'porcentaje';
             const rojo = limite != null && typeof v === 'number' && c.tipo === 'numero' && c.clave.startsWith('m') && v < limite;
-            return `<td class="tw:px-3 tw:py-2${der ? ' tw:text-right tw:tabular-nums' : ''}${rojo ? ' tw:font-semibold tw:text-danger-600' : ' tw:text-slate-700'}">${fmt(v, c.tipo)}</td>`;
+            const unaLinea = ['alumno', 'docente', 'grupo', 'usuario'].includes(c.clave);
+            return `<td class="tw:px-3 tw:py-2${der ? ' tw:text-right tw:tabular-nums' : ''}${unaLinea ? ' tw:whitespace-nowrap' : ''}${rojo ? ' tw:font-semibold tw:text-danger-600' : ' tw:text-slate-700'}">${fmt(v, c.tipo)}</td>`;
         }).join('') + '</tr>').join('')
             : `<tr><td colspan="${cols.length}" class="tw:px-3 tw:py-6 tw:text-center tw:text-slate-500">${q ? 'Nada coincide con la búsqueda.' : 'Sin datos para estos filtros.'}</td></tr>`;
         $('repConteo').textContent = `${filas.length} de ${datos.filas.length} ${datos.filas.length === 1 ? 'fila' : 'filas'}`;
