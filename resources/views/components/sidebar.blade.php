@@ -29,10 +29,6 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
         <x-sidebar.item :href="route('home')" icon="layout-dashboard" label="Dashboard" :active="$is('home')" />
     @endif
 
-    @if($rol=='ADMIN')
-        <x-sidebar.item :href="route('metricas')" icon="chart-line" label="Métricas" :active="$is('metricas')" />
-    @endif
-
     @if($rol=='ADMIN' || $rol=='PERSONAL')
         @if(has_perm('notificaciones', 'ver'))
         <x-sidebar.item :href="route('notificaciones')" icon="bell" label="Avisos y Pendientes" :active="$is('notificaciones')">
@@ -45,9 +41,9 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
 
         <p class="tw:mx-3 tw:mt-4 tw:mb-1 tw:text-[0.8125rem] tw:font-medium tw:text-white/60 tw:sb-collapsed:hidden">Académico</p>
 
-        @if(has_perm('alumnos_list', 'ver') || has_perm('alumnos_asistencias', 'ver') || has_perm('alumnos_reporte_asistencias', 'ver'))
+        @if(has_perm('alumnos_list', 'ver') || has_perm('alumnos_asistencias', 'ver'))
         <x-sidebar.group id="Alumnos" icon="graduation-cap" label="Alumnos"
-            :active="$is('alumnos', 'alumnos.online*', 'asistencias_alumnos', 'reportes.asistencias', 'reportes_indisciplina.index_view')">
+            :active="$is('alumnos', 'alumnos.online*', 'asistencias_alumnos', 'reportes_indisciplina.index_view')">
             @if(has_perm('alumnos_list', 'ver'))
             <x-sidebar.link :href="route('alumnos')" :active="$is('alumnos')">Listado de Alumnos</x-sidebar.link>
             @endif
@@ -56,9 +52,6 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
             @endif
             @if(has_perm('alumnos_asistencias', 'ver'))
             <x-sidebar.link :href="route('asistencias_alumnos')" :active="$is('asistencias_alumnos')">Asistencia de Alumnos</x-sidebar.link>
-            @endif
-            @if(has_perm('alumnos_reporte_asistencias', 'ver'))
-            <x-sidebar.link :href="route('reportes.asistencias')" :active="$is('reportes.asistencias')">Reporte de Asistencias</x-sidebar.link>
             @endif
             @if(has_perm('alumnos_list', 'ver'))
             <x-sidebar.link :href="route('reportes_indisciplina.index_view')" :active="$is('reportes_indisciplina.index_view')">Reportes de Indisciplina</x-sidebar.link>
@@ -102,6 +95,11 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
         @if(has_perm('materias', 'ver'))
         <x-sidebar.item :href="route('materias')" icon="book-open" label="Materias" :active="$is('materias')" />
         @endif
+
+        {{-- Reportes reúne asistencia de alumnos, métricas y los demás reportes (config/reportes.php) --}}
+        @if(\App\Http\Controllers\ReportesController::seccionesVisibles())
+        <x-sidebar.item :href="route('reportes.index')" icon="chart-column" label="Reportes" :active="$is('reportes.index', 'reportes.proximamente', 'reportes.asistencias', 'metricas')" />
+        @endif
     @endif
 
     @if($rol=='DOCENTE')
@@ -127,10 +125,6 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
 
     @if($rol=='ADMIN' || $rol=='PERSONAL')
         <p class="tw:mx-3 tw:mt-4 tw:mb-1 tw:text-[0.8125rem] tw:font-medium tw:text-white/60 tw:sb-collapsed:hidden">Documentos</p>
-
-        @if(\App\Http\Controllers\ReportesController::seccionesVisibles())
-        <x-sidebar.item :href="route('reportes.index')" icon="chart-column" label="Reportes" :active="$is('reportes.index', 'reportes.proximamente')" />
-        @endif
 
         @if($rol=='ADMIN' || has_perm('formatos_boletas_bti', 'ver') || has_perm('formatos_kardex_bgne', 'ver') ||
             has_perm('formatos_actas_extraordinarios', 'ver') || has_perm('formatos_listas_asistencia', 'ver') || has_perm('formatos_actas_ordinarios', 'ver'))
