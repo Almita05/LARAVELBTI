@@ -3,16 +3,17 @@
 /*
 | Catálogo único de permisos de la matriz de "Gestión de personal".
 | Lo usan las dos tablas de permisos (alta y edición). Cada módulo admite las acciones:
-| ver · crear (crear/editar) · eliminar · consultar. Las rutas lo validan con el middleware "permiso".
+| ver (entrar al módulo) · crear (crear y editar) · eliminar · consultar (ver detalles).
+| Las rutas lo validan con el middleware "permiso". Sin "ver" las demás no sirven: no se puede abrir el módulo.
 | Al agregar un módulo nuevo: añadirlo aquí y proteger sus rutas con ->middleware('permiso:<modulo>').
 */
 
 return [
     'acciones' => [
-        'ver' => 'Ver',
-        'crear' => 'Crear/Editar',
+        'ver' => 'Entrar al módulo',
+        'crear' => 'Crear y editar',
         'eliminar' => 'Eliminar',
-        'consultar' => 'Consultar',
+        'consultar' => 'Ver detalles',
     ],
 
     'grupos' => [

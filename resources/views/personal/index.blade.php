@@ -169,8 +169,7 @@
                             @include('personal.partials.filas-permisos')
                         </div>
                         <p class="{{ $hint }} tw:mt-2">
-                            <strong class="tw:font-semibold tw:text-slate-600">Ver</strong> abre la pantalla, <strong class="tw:font-semibold tw:text-slate-600">Crear/Editar</strong> guarda cambios ·
-                            <strong class="tw:font-semibold tw:text-slate-600">Eliminar</strong> borra registros, <strong class="tw:font-semibold tw:text-slate-600">Consultar</strong> muestra detalles.
+                            Sin <strong class="tw:font-semibold tw:text-slate-600">Entrar al módulo</strong> la persona no puede abrirlo; al marcar otra acción se marca sola.
                             "Listado de alumnos" incluye reportes de indisciplina y alumnos online; cualquier permiso de "Imprimir formatos" da acceso al módulo de impresión.
                         </p>
                     </div>
@@ -343,12 +342,32 @@ document.addEventListener('DOMContentLoaded', function () {
         form.querySelectorAll('[data-grupo-toggle]').forEach(t => estadoDe([...form.querySelectorAll(`tbody[data-grupo="${t.dataset.grupoToggle}"] .js-permiso`)], t));
     }
 
+    /**
+     * "Entrar al módulo" (ver) es la llave del módulo: sin ella el servidor no deja abrirlo.
+     * Marcar cualquier otra acción marca también "Entrar"; quitar "Entrar" limpia la fila.
+     */
+    const moduloDe = (c) => c.value.split(':')[0];
+    function coherenciaAcceso(quitoAcceso) {
+        const filas = {};
+        permisos().forEach(c => { (filas[moduloDe(c)] ??= {})[c.dataset.accion] = c; });
+        Object.values(filas).forEach(f => {
+            if (!f.ver) return;
+            const otras = Object.entries(f).filter(([a]) => a !== 'ver').map(([, c]) => c);
+            if (quitoAcceso && !f.ver.checked) otras.forEach(c => c.checked = false);
+            else if (otras.some(c => c.checked)) f.ver.checked = true;
+        });
+    }
+
     form.addEventListener('change', (e) => {
         const t = e.target;
         if (t.dataset.colToggle) permisos().filter(c => c.dataset.accion === t.dataset.colToggle).forEach(c => c.checked = t.checked);
         if (t.dataset.grupoToggle) form.querySelectorAll(`tbody[data-grupo="${t.dataset.grupoToggle}"] .js-permiso`).forEach(c => c.checked = t.checked);
         if (t.id === 'campoRol') campo('campoServicioSocial').checked = t.value === 'Servicio Social';
-        if (t.matches('.js-permiso, [data-col-toggle], [data-grupo-toggle]')) sincronizarMatriz();
+        if (t.matches('.js-permiso, [data-col-toggle], [data-grupo-toggle]')) {
+            const accion = t.dataset.accion || t.dataset.colToggle;
+            coherenciaAcceso(accion === 'ver' && !t.checked);
+            sincronizarMatriz();
+        }
     });
 
     document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
