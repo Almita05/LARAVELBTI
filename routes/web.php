@@ -272,6 +272,13 @@ Route::middleware(['auth.session', 'docente.admin'])->group(function () use ($FO
 */
 Route::middleware('auth.session')->group(function () use ($FORMATOS) {
 
+    // Módulo Reportes: catálogo en config/reportes.php; cada reporte valida su permiso en el controlador.
+    Route::middleware('sin.docente')->group(function () {
+        Route::get('/reportes', [\App\Http\Controllers\ReportesController::class, 'index'])->name('reportes.index');
+        Route::get('/reportes/proximamente/{clave}', [\App\Http\Controllers\ReportesController::class, 'proximamente'])
+            ->where('clave', '[a-z_]+')->name('reportes.proximamente');
+    });
+
     // Métricas del plantel (solo Administración)
     Route::middleware('solo.admin')->group(function () {
         Route::get('/metricas', [\App\Http\Controllers\MetricasController::class, 'index'])->name('metricas');

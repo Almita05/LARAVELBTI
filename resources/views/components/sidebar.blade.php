@@ -128,6 +128,10 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
     @if($rol=='ADMIN' || $rol=='PERSONAL')
         <p class="tw:mx-3 tw:mt-4 tw:mb-1 tw:text-[0.8125rem] tw:font-medium tw:text-white/60 tw:sb-collapsed:hidden">Documentos</p>
 
+        @if(\App\Http\Controllers\ReportesController::seccionesVisibles())
+        <x-sidebar.item :href="route('reportes.index')" icon="chart-column" label="Reportes" :active="$is('reportes.index', 'reportes.proximamente')" />
+        @endif
+
         @if($rol=='ADMIN' || has_perm('formatos_boletas_bti', 'ver') || has_perm('formatos_kardex_bgne', 'ver') ||
             has_perm('formatos_actas_extraordinarios', 'ver') || has_perm('formatos_listas_asistencia', 'ver') || has_perm('formatos_actas_ordinarios', 'ver'))
         <x-sidebar.item :href="route('reportes.imprimir')" icon="printer" label="Imprimir" :active="$is('reportes.imprimir')" />

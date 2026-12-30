@@ -83,6 +83,17 @@ return [
             ],
         ],
         [
+            // "Asistencia de alumnos" usa la clave alumnos_reporte_asistencias (está en ALUMNOS) para no romper permisos guardados.
+            'titulo' => 'REPORTES',
+            'icono' => 'fa-solid fa-chart-column me-1 text-primary',
+            'modulos' => [
+                'reportes_alumnos' => 'Reportes de Alumnos',
+                'reportes_grupos' => 'Reportes de Grupos',
+                'reportes_docentes' => 'Reportes de Docentes',
+                'reportes_online' => 'Reportes de Alumnos Online',
+            ],
+        ],
+        [
             'titulo' => 'GENERACIONES',
             'icono' => 'fa-solid fa-graduation-cap me-1 text-dark',
             'modulos' => [
