@@ -9,14 +9,12 @@
     .table-responsive-online { overflow: visible !important; min-height: 280px; }
     .dropdown-menu { z-index: 1060 !important; }
 
-    /* Semáforo de atraso */
-    .sem { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: 0.75rem; font-weight: 600; border: 1px solid; white-space: nowrap; }
-    .sem::before { content: ""; width: 8px; height: 8px; background: currentColor; }
-    .sem-VERDE { color: #15803D; background: #F0FDF4; border-color: #BBF7D0; }
-    .sem-AMARILLO { color: #A16207; background: #FEFCE8; border-color: #FDE68A; }
-    .sem-NARANJA { color: #C2410C; background: #FFF7ED; border-color: #FED7AA; }
-    .sem-ROJO { color: #B91C1C; background: #FEF2F2; border-color: #FECACA; }
-    .sem-GRIS { color: #475569; background: #F8FAFC; border-color: #E2E8F0; }
+    /* Estado de pago: sin cajas de color. Solo el atraso va en rojo (el número de semanas dice qué tan grave es) */
+    .sem { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; color: #475569; }
+    .sem-AMARILLO, .sem-NARANJA, .sem-ROJO { color: #B91C1C; }
+    .sem-AMARILLO::before, .sem-NARANJA::before, .sem-ROJO::before { content: ""; width: 7px; height: 7px; background: currentColor; }
+    .sem-VERDE { color: #475569; font-weight: 500; }
+    .sem-GRIS { color: #94A3B8; font-weight: 500; }
 
     .filtros-sem { display: flex; flex-wrap: wrap; gap: 6px; }
     .filtro-sem { border: 1px solid #E2E8F0; background: #FFFFFF; color: #334155; font-size: 0.78rem; font-weight: 600; padding: 6px 10px; cursor: pointer; }
@@ -158,7 +156,7 @@
     .mig-est.hecha { color: #15803D; }
     .mig-est.ahora { color: #26687B; }
     .mig-est.despues { color: #94A3B8; font-weight: 600; }
-    .etiqueta-especial { display: inline-block; font-size: 0.625rem; font-weight: 700; color: #6D28D9; background: #F5F3FF; border: 1px solid #DDD6FE; padding: 0 5px; margin-left: 4px; }
+    .etiqueta-especial { display: inline-block; font-size: 0.625rem; font-weight: 700; color: #475569; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 0 5px; margin-left: 4px; }
     .especial .pg-u.grupo::before, .especial .det-col.grupo::before { content: "Le toca"; }
     .pg-u.grupo::before { content: "Su grupo"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #FFFFFF; font-size: 0.6rem; font-weight: 700; padding: 1px 5px; white-space: nowrap; }
     .pg-u.pagada.error { background: #FFFBEB; border-color: #FCD34D; }
