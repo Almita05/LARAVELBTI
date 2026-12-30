@@ -98,7 +98,7 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
 
         {{-- Reportes reúne asistencia de alumnos, métricas y los demás reportes (config/reportes.php) --}}
         @if(\App\Http\Controllers\ReportesController::seccionesVisibles())
-        <x-sidebar.item :href="route('reportes.index')" icon="chart-column" label="Reportes" :active="$is('reportes.index', 'reportes.proximamente', 'reportes.asistencias', 'metricas')" />
+        <x-sidebar.item :href="route('reportes.index')" icon="chart-column" label="Reportes" :active="$is('reportes.index', 'reportes.proximamente', 'reportes.ver', 'reportes.asistencias', 'metricas')" />
         @endif
     @endif
 

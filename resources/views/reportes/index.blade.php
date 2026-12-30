@@ -17,8 +17,12 @@
             <h2 id="sec-{{ $claveSeccion }}" class="tw:m-0 tw:mb-3 tw:text-[0.8125rem] tw:font-semibold tw:uppercase tw:tracking-[0.06em] tw:text-slate-500">{{ $seccion['titulo'] }}</h2>
             <div class="tw:grid tw:grid-cols-1 tw:gap-3 tw:sm:grid-cols-2 tw:xl:grid-cols-3">
                 @foreach($seccion['reportes'] as $clave => $r)
-                    @php $listo = !empty($r['ruta']); @endphp
-                    <a href="{{ $listo ? route($r['ruta']) : route('reportes.proximamente', $clave) }}"
+                    @php
+                        $listo = !empty($r['ruta']) || !empty($r['generico']);
+                        $href = !empty($r['ruta']) ? route($r['ruta'])
+                            : (!empty($r['generico']) ? route('reportes.ver', $clave) : route('reportes.proximamente', $clave));
+                    @endphp
+                    <a href="{{ $href }}"
                        @class([$card, 'tw:hover:border-brand-500' => $listo, 'tw:hover:border-slate-300' => !$listo])>
                         <div class="tw:flex tw:items-start tw:justify-between tw:gap-3">
                             <span @class(['tw:text-[0.9375rem] tw:font-semibold', 'tw:text-slate-900' => $listo, 'tw:text-slate-500' => !$listo])>{{ $r['titulo'] }}</span>

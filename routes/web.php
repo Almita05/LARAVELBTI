@@ -277,6 +277,13 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::get('/reportes', [\App\Http\Controllers\ReportesController::class, 'index'])->name('reportes.index');
         Route::get('/reportes/proximamente/{clave}', [\App\Http\Controllers\ReportesController::class, 'proximamente'])
             ->where('clave', '[a-z_]+')->name('reportes.proximamente');
+        Route::get('/reportes/opciones', [\App\Http\Controllers\ReportesController::class, 'opciones'])->name('reportes.opciones');
+        Route::get('/reportes/r/{clave}', [\App\Http\Controllers\ReportesController::class, 'ver'])
+            ->where('clave', '[a-z_]+')->name('reportes.ver');
+        Route::get('/reportes/r/{clave}/datos', [\App\Http\Controllers\ReportesController::class, 'datos'])
+            ->where('clave', '[a-z_]+')->name('reportes.datos');
+        Route::get('/reportes/r/{clave}/excel', [\App\Http\Controllers\ReportesController::class, 'excel'])
+            ->where('clave', '[a-z_]+')->name('reportes.excel');
     });
 
     // Métricas del plantel (solo Administración)

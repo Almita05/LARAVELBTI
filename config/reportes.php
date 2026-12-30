@@ -3,9 +3,12 @@
 /*
  * Catálogo del módulo Reportes. La página /reportes se arma con esta lista.
  * - permiso: submódulo de config/permisos.php que da acceso ('solo_admin' = solo Administración).
- * - ruta: nombre de la ruta del reporte cuando ya existe; null = aún no está (se muestra "Próximamente").
+ * - ruta: nombre de la ruta de un reporte con pantalla propia.
+ * - generico: true = se pinta con la pantalla común reportes.ver (datos de la API /reportes/datos/<clave>).
+ * - filtros (genéricos): plantel, grupo, fechas, periodo, docente, terminados.
+ * - Sin ruta ni generico se muestra "Próximamente".
  * - nota: aviso corto opcional (por ejemplo, qué plantel ya funciona).
- * Para agregar un reporte: añadirlo aquí, crear su ruta y ponerla en 'ruta'.
+ * Para agregar un reporte genérico: crearlo en la API (app/services/reportes_service.py) y añadirlo aquí con generico.
  */
 return [
     'secciones' => [
@@ -29,13 +32,15 @@ return [
                     'titulo' => 'Alumnos en riesgo',
                     'descripcion' => 'Alumnos con baja asistencia o materias reprobadas.',
                     'permiso' => 'reportes_alumnos',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => ['plantel', 'grupo'],
                 ],
                 'altas_bajas' => [
                     'titulo' => 'Altas y bajas',
-                    'descripcion' => 'Inscripciones, bajas temporales y definitivas por periodo.',
+                    'descripcion' => 'Altas, bajas, reingresos y egresos por periodo.',
                     'permiso' => 'reportes_alumnos',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => ['plantel', 'fechas'],
                 ],
             ],
         ],
@@ -44,21 +49,24 @@ return [
             'reportes' => [
                 'calificaciones_grupo' => [
                     'titulo' => 'Calificaciones por grupo',
-                    'descripcion' => 'Calificaciones por parcial o trimestre, promedios y reprobados.',
+                    'descripcion' => 'Calificaciones por parcial o final, promedios y reprobadas.',
                     'permiso' => 'reportes_grupos',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => ['grupo', 'periodo'],
                 ],
                 'avance_captura' => [
                     'titulo' => 'Avance de captura',
                     'descripcion' => 'Qué materias ya tienen calificaciones capturadas y cuáles faltan.',
                     'permiso' => 'reportes_grupos',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => ['plantel', 'periodo'],
                 ],
                 'matricula' => [
                     'titulo' => 'Matrícula por grupo',
-                    'descripcion' => 'Alumnos activos e inactivos por grupo, plantel y generación.',
+                    'descripcion' => 'Alumnos activos, online, inactivos y certificados por grupo.',
                     'permiso' => 'reportes_grupos',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => ['plantel', 'terminados'],
                 ],
             ],
         ],
@@ -69,19 +77,22 @@ return [
                     'titulo' => 'Asistencia docente',
                     'descripcion' => 'Entradas, salidas, retardos y faltas del checador.',
                     'permiso' => 'reportes_docentes',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => ['fechas', 'docente'],
                 ],
                 'pase_lista_docente' => [
                     'titulo' => 'Pase de lista docente',
                     'descripcion' => 'Clases con pase de lista contra las programadas, por docente.',
                     'permiso' => 'reportes_docentes',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => ['plantel', 'fechas'],
                 ],
                 'entrega_calificaciones' => [
                     'titulo' => 'Entrega de calificaciones',
-                    'descripcion' => 'Qué docentes entregaron a tiempo, tarde o tienen pendientes.',
+                    'descripcion' => 'Materias completas, en proceso y vencidas por docente.',
                     'permiso' => 'reportes_docentes',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => ['plantel', 'periodo'],
                 ],
             ],
         ],
@@ -90,15 +101,17 @@ return [
             'reportes' => [
                 'adeudos_online' => [
                     'titulo' => 'Adeudos y pagos',
-                    'descripcion' => 'Alumnos al corriente y con adeudo, semanas pagadas por grupo.',
+                    'descripcion' => 'Alumnos al corriente y con adeudo, unidades pagadas y próximo pago.',
                     'permiso' => 'reportes_online',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => [],
                 ],
                 'avance_online' => [
                     'titulo' => 'Avance por bloque',
                     'descripcion' => 'En qué trimestre y bloque va cada alumno online.',
                     'permiso' => 'reportes_online',
-                    'ruta' => null,
+                    'generico' => true,
+                    'filtros' => [],
                 ],
             ],
         ],
