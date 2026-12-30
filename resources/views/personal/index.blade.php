@@ -21,7 +21,9 @@
     $tab  = 'tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-1.5 tw:border-0 tw:bg-transparent tw:px-3 tw:py-1.5 tw:text-[0.8125rem] tw:font-medium tw:text-slate-600 tw:transition tw:hover:text-slate-900 tw:aria-pressed:bg-white tw:aria-pressed:font-semibold tw:aria-pressed:text-slate-900 tw:aria-pressed:shadow-xs';
     $sectionTitle = 'tw:m-0 tw:mb-4 tw:text-[0.6875rem] tw:font-semibold tw:uppercase tw:tracking-[0.08em] tw:text-slate-400';
 
-    $roles = ['Control Escolar', 'Administrativo', 'Subdirector', 'Director', 'Prefecto', 'Servicio Social'];
+    // Roles de personal (solo etiqueta: lo que puede hacer cada cuenta lo da la matriz de permisos).
+    // Las cuentas con un rol retirado (Administrativo, Subdirector, Prefecto) lo conservan; el JS lo muestra al editarlas.
+    $roles = ['Control Escolar', 'Director', 'Servicio Social'];
 
     // Etiquetas legibles de cada módulo (para el resumen de permisos en la tabla)
     $modulosCatalogo = collect(config('permisos.grupos'))->flatMap(fn ($g) => $g['modulos'])->all();
@@ -400,10 +402,20 @@ document.addEventListener('DOMContentLoaded', function () {
         campo('campoPassword').required = !editar;
         campo('bloqueEstatus').hidden = !editar;
 
+        // Rol retirado (Administrativo, Subdirector, Prefecto…): se agrega solo para esta cuenta
+        // para no perderlo al guardar. Las cuentas nuevas no lo ven.
+        const selRol = campo('campoRol');
+        selRol.querySelectorAll('option[data-rol-anterior]').forEach(o => o.remove());
+        if (editar && cuenta.rol && ![...selRol.options].some(o => o.value === cuenta.rol)) {
+            const opt = new Option(`${cuenta.rol} (rol anterior)`, cuenta.rol);
+            opt.dataset.rolAnterior = '1';
+            selRol.add(opt);
+        }
+
         if (editar) {
             campo('campoNombre').value = cuenta.nombre || '';
             campo('campoUsuario').value = cuenta.usuario || '';
-            campo('campoRol').value = cuenta.rol || '';
+            selRol.value = cuenta.rol || '';
             campo('campoBiometrico').value = cuenta.idBiometrico || '';
             campo('campoServicioSocial').checked = cuenta.es_servicio_social == 1 || cuenta.rol === 'Servicio Social';
             form.querySelector(`input[name="status"][value="${cuenta.status === 'INACTIVO' ? 'INACTIVO' : 'ACTIVO'}"]`).checked = true;
