@@ -289,8 +289,8 @@
                             <select class="tk-campo" id="tkNuevoEstatus">${opcionesEstatus}</select>
                         </div>
                         <div class="col-md-8">
-                            <label class="tk-label" for="tkTextoEstatus">Qué se hizo / nota para QA</label>
-                            <input type="text" class="tk-campo" id="tkTextoEstatus" maxlength="5000" placeholder="Obligatorio al marcar Resuelto o No procede">
+                            <label class="tk-label" for="tkTextoEstatus">Nota para QA (opcional)</label>
+                            <input type="text" class="tk-campo" id="tkTextoEstatus" maxlength="5000" placeholder="Qué se hizo, si quieres dejarlo anotado">
                         </div>
                         <div class="col-12 d-flex flex-wrap gap-2 justify-content-between">
                             <button type="button" class="tk-btn tk-btn-primary" onclick="cambiarEstatus()"><i class="ti ti-check"></i> Guardar estatus</button>
@@ -392,9 +392,6 @@
     window.cambiarEstatus = async function () {
         const estatus = $('tkNuevoEstatus').value;
         const texto = $('tkTextoEstatus').value.trim();
-        if (['RESUELTO', 'NO_PROCEDE'].includes(estatus) && !texto) {
-            return aviso('warning', 'Falta la nota', 'Escribe qué se hizo (o por qué no procede), para que QA sepa qué revisar.');
-        }
         const r = await api(`/tickets/${ticketActual.id}/estatus`, { method: 'POST', body: { estatus, texto } });
         if (!r.ok) return aviso('error', 'No se guardó', msg(r, 'Intenta de nuevo.'));
         recargarDetalle(r.data.message || 'Estatus actualizado');
