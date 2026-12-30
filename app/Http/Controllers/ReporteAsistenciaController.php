@@ -11,16 +11,25 @@ class ReporteAsistenciaController extends Controller
     {
         $baseApiUrl = config('services.api.base_url');
         
-        // Obtener listado de grupos activos a través de la API
-        $response = Http::get($baseApiUrl . '/grupos', [
-            'limit' => 1000,
-            'status_grupo' => 'ACTIVO'
-        ]);
-
+        // Todos los grupos (activos primero): también se consultan semestres ya terminados
         $grupos = [];
-        if ($response->successful()) {
-            $data = $response->json();
-            $grupos = $data['data'] ?? [];
+        try {
+            $response = Http::timeout(10)->get($baseApiUrl . '/grupos', ['limit' => 2000]);
+            if ($response->successful()) {
+                $grupos = collect($response->json('data') ?? [])
+                    ->map(fn ($g) => [
+                        'id' => $g['id'],
+                        'clave' => (string) ($g['clave'] ?? ''),
+                        'id_centroTrabajo' => (int) ($g['id_centroTrabajo'] ?? 0),
+                        'modalidad' => (string) ($g['modalidadHorario'] ?? ''),
+                        'activo' => strtoupper((string) ($g['statusGrupo'] ?? 'ACTIVO')) === 'ACTIVO',
+                    ])
+                    ->sortBy([['activo', 'desc'], ['clave', 'asc']])
+                    ->values()
+                    ->all();
+            }
+        } catch (\Throwable $e) {
+            // Sin grupos: la vista muestra el aviso
         }
 
         return view('alumnos.reportes_asistencias', compact('grupos'));
@@ -69,6 +78,32 @@ class ReporteAsistenciaController extends Controller
             $request,
             'Error al obtener el reporte BTI del alumno'
         );
+    }
+
+    /** Excel del reporte BTI del grupo (lo arma la API); mismos filtros que el reporte. */
+    public function excelBtiGrupo(Request $request, $id_grupo)
+    {
+        $validados = $request->validate([
+            'desde' => 'nullable|date_format:Y-m-d',
+            'hasta' => 'nullable|date_format:Y-m-d',
+            'parcial' => 'nullable|integer|between:1,3',
+        ]);
+        try {
+            $res = Http::timeout(60)->get(
+                config('services.api.base_url') . "/reportes/asistencias/bti/grupo/{$id_grupo}/excel",
+                array_filter($validados)
+            );
+        } catch (\Throwable $e) {
+            return response()->json(['error' => 'No hubo conexión con el servidor de la API.'], 502);
+        }
+        if (!$res->successful()) {
+            return response()->json(['error' => $res->json('error') ?: 'No se pudo generar el Excel.'], $res->status() ?: 502);
+        }
+        return response($res->body(), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => $res->header('Content-Disposition') ?: 'attachment; filename="asistencias.xlsx"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function proxyReporte(string $ruta, Request $request, string $mensajeError)

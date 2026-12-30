@@ -79,8 +79,8 @@
                             <th class="{{ $th }} tw:text-right">Alumnos</th>
                             <th class="{{ $th }} tw:min-w-[180px]">Asistencia</th>
                             <th class="{{ $th }} tw:text-right">Retardos</th>
-                            <th class="{{ $th }} tw:text-right">Faltas sin justificar</th>
-                            <th class="{{ $th }} tw:text-right">Justificadas</th>
+                            <th class="{{ $th }} tw:text-right">Faltas</th>
+                            <th class="{{ $th }} tw:text-right">Justificantes</th>
                             <th class="{{ $th }} tw:text-right" title="Días con pase de lista general / días de clase">Días con pase</th>
                         </tr>
                     </thead>
@@ -175,8 +175,8 @@
         $('kpis').innerHTML = [
             kpi('Asistencia', pct(k.porcentaje_asistencia), `${num(k.asistencias)} asistencias`),
             kpi('Retardos', num(k.retardos), 'Cuentan como asistencia'),
-            kpi('Faltas sin justificar', num(k.faltas_sin_justificar)),
-            kpi('Faltas justificadas', num(k.faltas_justificadas)),
+            kpi('Faltas', num(k.faltas_sin_justificar)),
+            kpi('Justificantes', num(k.faltas_justificadas)),
             kpi('Alumnos en riesgo', num(k.alumnos_en_riesgo), `de ${num(k.alumnos)} alumnos`),
             kpi('Días con pase general', pct(k.cobertura_pase), `${num(k.grupos)} grupos`),
         ].join('');
@@ -242,7 +242,7 @@
         const vacio = (n, txt) => `<tr><td colspan="${n}" class="tw:px-4 tw:py-8 tw:text-center tw:text-slate-500">${txt}</td></tr>`;
         $('tablaRiesgo').innerHTML = d.riesgo.length ? d.riesgo.map(a => fila(a, `
             <td class="tw:px-4 tw:py-2 tw:text-right tw:tabular-nums tw:font-semibold tw:text-slate-900">${pct(a.porcentaje_asistencia)}</td>
-            <td class="tw:px-4 tw:py-2 tw:text-right tw:tabular-nums">${num(a.faltas_sin_justificar)}${a.faltas_justificadas ? `<span class="tw:text-xs tw:text-slate-500"> (+${a.faltas_justificadas} just.)</span>` : ''}</td>
+            <td class="tw:px-4 tw:py-2 tw:text-right tw:tabular-nums">${num(a.faltas_sin_justificar)}</td>
             <td class="tw:px-4 tw:py-2 tw:text-right tw:tabular-nums">${num(a.retardos)}</td>`)).join('') : vacio(5, 'Ningún alumno en riesgo por asistencia.');
         $('tablaRetardos').innerHTML = d.retardos_top.length ? d.retardos_top.map(a => fila(a, `
             <td class="tw:px-4 tw:py-2 tw:text-right tw:tabular-nums tw:font-semibold tw:text-slate-900">${num(a.retardos)}</td>

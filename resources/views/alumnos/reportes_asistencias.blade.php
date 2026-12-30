@@ -7,32 +7,27 @@
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 
 <div class="page-container" style="min-height: 80vh;">
-    <!-- Encabezado de Página -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h3 class="page-title mb-1">
-                <i class="fa-solid fa-chart-pie me-2"></i>Reportes de Asistencia
-            </h3>
-            <p class="text-muted mb-0" style="font-size: 0.85rem;">Consulta porcentajes de asistencia por asignatura e historial detallado por alumno.</p>
-        </div>
-    </div>
+    {{-- Encabezado --}}
+    <header class="tw:mb-5">
+        <h1 class="tw:m-0 tw:text-[1.5rem] tw:font-bold tw:tracking-tight tw:text-slate-900">Reportes de asistencia</h1>
+        <p class="tw:m-0 tw:mt-1 tw:text-sm tw:text-slate-500">Asistencia del grupo y de cada alumno.</p>
+    </header>
 
-    <!-- Barra de Selección de Grupo -->
-    <div class="card border-0 mb-4 shadow-sm" style="border-radius: 0; background: rgba(255, 255, 255, 0.25); border: 1px solid rgba(49, 125, 146, 0.12) !important; position: relative; z-index: 100;">
-        <div class="card-body p-4 d-flex flex-column flex-md-row align-items-center gap-3">
-            <div class="d-flex align-items-center gap-2 flex-grow-1 w-100">
-                <label class="text-muted fw-semibold mb-0" style="font-size: 0.88rem; min-width: 140px;">Seleccionar Grupo:</label>
-                <div class="flex-grow-1">
-                    <select id="select-grupo" class="form-select border-0" onchange="cargarReportesGrupo(this.value)">
-                        <option value="">-- Seleccione un grupo activo --</option>
-                        @foreach($grupos as $g)
-                            <option value="{{ $g['id'] }}">
-                                {{ $g['clave'] }} - {{ $g['nombreCentroTrabajo'] ?? ($g['id_centroTrabajo'] == 2 ? 'BTI' : 'BGNE') }} ({{ $g['modalidadHorario'] ?? '' }})
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
+    {{-- Plantel y grupo --}}
+    <div class="ra-barra">
+        <div class="ra-planteles" role="group" aria-label="Plantel">
+            <button type="button" class="ra-plantel active" data-cct="2" onclick="raElegirPlantel(2)">BTI</button>
+            <button type="button" class="ra-plantel" data-cct="3" onclick="raElegirPlantel(3)">BGNE</button>
+        </div>
+        <div class="ra-combo">
+            <i class="ti ti-users ra-combo-icono"></i>
+            <input type="text" id="raGrupoInput" class="ra-input" placeholder="Clave del grupo o nombre del alumno…" autocomplete="off"
+                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="raGrupoLista"
+                oninput="raBuscar(this.value)" onfocus="raBuscar(this.value)" onkeydown="raTeclado(event)" onblur="setTimeout(raCerrar, 150)">
+            <button type="button" id="raGrupoLimpiar" class="ra-limpiar" onclick="raLimpiar()" aria-label="Limpiar grupo" hidden>
+                <i class="ti ti-x"></i>
+            </button>
+            <div id="raGrupoLista" class="ra-lista" role="listbox" hidden></div>
         </div>
     </div>
 
@@ -100,9 +95,7 @@
 
     <!-- Estado Inicial Vacío -->
     <div class="text-center py-5 text-muted" id="mensaje-vacio-grupo">
-        <i class="fa-solid fa-chart-line mb-3" style="font-size: 3.5rem; color: rgba(49, 125, 146, 0.3);"></i>
-        <h4 class="text-dark">Consulta de Asistencias</h4>
-        <p class="text-muted small">Selecciona un grupo del dropdown superior para comenzar a visualizar los reportes estadísticos.</p>
+        <p class="tw:m-0 tw:text-sm tw:text-slate-500">Elige el plantel y busca el grupo, por su clave o por el nombre de un alumno.</p>
     </div>
 </div>
 
@@ -199,6 +192,28 @@
         border: 2px solid white;
     }
 
+    /* Plantel y grupo */
+    .ra-barra { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E2E8F0; padding: 14px 16px; margin-bottom: 20px; position: relative; z-index: 100; }
+    .ra-planteles { display: inline-flex; background: #F1F5F9; padding: 4px; gap: 2px; }
+    .ra-plantel { border: 0; background: transparent; padding: 6px 16px; font-size: 0.8125rem; font-weight: 600; color: #475569; cursor: pointer; }
+    .ra-plantel.active { background: #26687B; color: #FFFFFF; }
+    .ra-combo { position: relative; flex: 1; min-width: 260px; }
+    .ra-combo-icono { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #94A3B8; }
+    .ra-input { width: 100%; height: 40px; border: 1px solid #E2E8F0; padding: 0 36px 0 34px; font-size: 0.875rem; color: #0F172A; outline: none; }
+    .ra-input:focus { border-color: #26687B; box-shadow: 0 0 0 4px rgba(38, 104, 123, 0.1); }
+    .ra-limpiar { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: #94A3B8; padding: 4px 6px; cursor: pointer; }
+    .ra-limpiar[hidden], .ra-lista[hidden] { display: none; }
+    .ra-lista { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 340px; overflow-y: auto; background: #FFFFFF; border: 1px solid #E2E8F0; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); z-index: 1060; }
+    .ra-seccion { padding: 8px 12px 4px; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #94A3B8; }
+    .ra-opcion { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; border: 0; background: transparent; padding: 8px 12px; text-align: left; cursor: pointer; }
+    .ra-opcion:hover, .ra-opcion.activa { background: #EFF6F7; }
+    .ra-opcion:disabled { cursor: not-allowed; opacity: 0.6; background: transparent; }
+    .ra-opcion b { font-size: 0.8125rem; color: #0F172A; }
+    .ra-opcion .ra-clave { font-family: 'JetBrains Mono', monospace; }
+    .ra-opcion small { display: block; font-size: 0.75rem; color: #64748B; }
+    .ra-tag { font-size: 0.6875rem; font-weight: 600; color: #475569; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 0 6px; white-space: nowrap; }
+    .ra-vacio { padding: 12px; text-align: center; font-size: 0.8125rem; color: #64748B; }
+
     /* Asegurar que el menú de TomSelect siempre esté al frente */
     .ts-dropdown {
         z-index: 1050 !important;
@@ -208,15 +223,9 @@
 <script>
     let activeGroupId = null;
     let selectedTab = 'MATERIAS'; // 'MATERIAS' o 'ALUMNOS'
-    let tomSelectGrupo = null;
     let tomSelectAlumno = null;
 
     document.addEventListener("DOMContentLoaded", function() {
-        tomSelectGrupo = new TomSelect("#select-grupo", {
-            create: false,
-            placeholder: "Buscar y seleccionar grupo..."
-        });
-        
         tomSelectAlumno = new TomSelect("#select-alumno", {
             create: false,
             placeholder: "Seleccione un alumno del grupo..."
@@ -244,6 +253,137 @@
     // Centro de trabajo por grupo: BTI (2) y BGNE (3) manejan las asistencias distinto
     const CCT_BTI = 2;
     const cctPorGrupo = @json(collect($grupos)->mapWithKeys(fn ($g) => [$g['id'] => (int) ($g['id_centroTrabajo'] ?? 0)]));
+
+    // ===================== Plantel y grupo (clave o nombre de alumno) =====================
+    const RA_GRUPOS = @json($grupos);
+    const RA_GRUPO_POR_ID = new Map(RA_GRUPOS.map(g => [String(g.id), g]));
+    let raPlantel = 2;
+    let raOpciones = [], raActiva = -1, raAlumnos = [], raAlumnosTexto = '', raAlumnosReq = 0, raTimer = null, raBuscando = false;
+    const raNorm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const raEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function raElegirPlantel(cct) {
+        if (raPlantel === cct) return;
+        raPlantel = cct;
+        document.querySelectorAll('.ra-plantel').forEach(b => b.classList.toggle('active', Number(b.dataset.cct) === cct));
+        raLimpiar();
+        raAlumnosTexto = '';
+    }
+
+    function raLimpiar() {
+        document.getElementById('raGrupoInput').value = '';
+        document.getElementById('raGrupoLimpiar').hidden = true;
+        raCerrar();
+        cargarReportesGrupo('');
+    }
+
+    function raCerrar() {
+        document.getElementById('raGrupoLista').hidden = true;
+        document.getElementById('raGrupoInput').setAttribute('aria-expanded', 'false');
+        raActiva = -1;
+    }
+
+    function raBuscarAlumnos(texto) {
+        clearTimeout(raTimer);
+        const req = ++raAlumnosReq;
+        if (texto.length < 3) { raAlumnos = []; raAlumnosTexto = ''; raBuscando = false; return; }
+        if (texto === raAlumnosTexto) return;
+        raBuscando = true;
+        raTimer = setTimeout(async () => {
+            let data = null;
+            try {
+                const params = new URLSearchParams({ search: texto, limit: 12, page: 1 });
+                data = await fetch(`/alumnos/lista?${params}`, { headers: { Accept: 'application/json' } }).then(r => r.json());
+            } catch (e) { data = null; }
+            if (req !== raAlumnosReq) return;
+            raBuscando = false;
+            raAlumnosTexto = texto;
+            raAlumnos = (data?.data || []).map(al => {
+                const idGrupo = al.idGrupo ?? al.id_grupo;
+                const g = idGrupo != null ? RA_GRUPO_POR_ID.get(String(idGrupo)) : null;
+                const nombre = `${al.apPaterno || ''} ${al.apMaterno || ''} ${al.nombre || ''}`.replace(/\s+/g, ' ').trim().toUpperCase();
+                const matricula = al.numeroControl ? `, ${al.numeroControl}` : '';
+                let sub, ok = false;
+                if (!g) sub = `Sin grupo asignado${matricula}`;
+                else if (g.id_centroTrabajo !== raPlantel) sub = `Grupo ${g.clave} (otro plantel)${matricula}`;
+                else { sub = `Grupo ${g.clave}${matricula}`; ok = true; }
+                return { alumno: true, id: g ? String(g.id) : '', clave: g?.clave || '', titulo: nombre, sub, deshabilitado: !ok };
+            }).sort((a, b) => Number(a.deshabilitado) - Number(b.deshabilitado));
+            const input = document.getElementById('raGrupoInput');
+            if (document.activeElement === input) raBuscar(input.value, true);
+        }, 300);
+    }
+
+    function raBuscar(texto, desdeAlumnos = false) {
+        const q = raNorm(texto);
+        document.getElementById('raGrupoLimpiar').hidden = !texto;
+        const grupos = RA_GRUPOS.filter(g => g.id_centroTrabajo === raPlantel)
+            .filter(g => !q || raNorm(g.clave).includes(q) || raNorm(g.modalidad).includes(q))
+            .sort((a, b) => (q ? Number(!raNorm(a.clave).startsWith(q)) - Number(!raNorm(b.clave).startsWith(q)) : 0))
+            .slice(0, 60);
+        if (!desdeAlumnos) raBuscarAlumnos(q ? texto.trim() : '');
+        raOpciones = [...grupos, ...(q ? raAlumnos : [])];
+        raActiva = raOpciones.findIndex(o => !o.deshabilitado);
+        if (!q) raActiva = -1;
+        raPintar(texto);
+    }
+
+    function raPintar(texto) {
+        const lista = document.getElementById('raGrupoLista');
+        const sec = t => `<div class="ra-seccion">${t}</div>`;
+        let html = '';
+        const hayAlumnos = raOpciones.some(o => o.alumno);
+        raOpciones.forEach((o, i) => {
+            const prev = raOpciones[i - 1];
+            if (hayAlumnos && i === 0 && !o.alumno) html += sec('Grupos');
+            if (o.alumno && (!prev || !prev.alumno)) html += sec('Alumnos');
+            const cls = `ra-opcion${i === raActiva ? ' activa' : ''}`;
+            html += o.alumno
+                ? `<button type="button" class="${cls}" data-i="${i}" ${o.deshabilitado ? 'disabled' : ''}><span><b>${raEsc(o.titulo)}</b><small>${raEsc(o.sub)}</small></span></button>`
+                : `<button type="button" class="${cls}" data-i="${i}"><span><b class="ra-clave">${raEsc(o.clave)}</b>${o.modalidad ? `<small>${raEsc(o.modalidad)}</small>` : ''}</span>${o.activo ? '' : '<span class="ra-tag">Terminado</span>'}</button>`;
+        });
+        if (raBuscando) html += `<div class="ra-vacio">Buscando alumnos…</div>`;
+        if (!html) html = `<div class="ra-vacio">${RA_GRUPOS.some(g => g.id_centroTrabajo === raPlantel) ? `Ningún grupo ni alumno coincide con “${raEsc(texto.trim())}”` : 'No hay grupos de este plantel'}</div>`;
+        lista.innerHTML = html;
+        lista.hidden = false;
+        document.getElementById('raGrupoInput').setAttribute('aria-expanded', 'true');
+        lista.querySelectorAll('.ra-opcion[data-i]:not([disabled])').forEach(b => {
+            b.addEventListener('mousedown', e => { e.preventDefault(); raElegir(raOpciones[Number(b.dataset.i)]); });
+        });
+        lista.querySelector('.ra-opcion.activa')?.scrollIntoView({ block: 'nearest' });
+    }
+
+    function raElegir(o) {
+        if (!o || o.deshabilitado || !o.id) return;
+        const g = RA_GRUPO_POR_ID.get(String(o.id));
+        document.getElementById('raGrupoInput').value = g ? g.clave : o.clave;
+        document.getElementById('raGrupoLimpiar').hidden = false;
+        raCerrar();
+        document.getElementById('raGrupoInput').blur();
+        cargarReportesGrupo(String(o.id));
+    }
+
+    function raTeclado(e) {
+        const lista = document.getElementById('raGrupoLista');
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (lista.hidden) return raBuscar(e.target.value);
+            const n = raOpciones.length;
+            if (!n) return;
+            let i = raActiva;
+            for (let k = 0; k < n; k++) {
+                i = e.key === 'ArrowDown' ? (i + 1 + n) % n : (i - 1 + n) % n;
+                if (!raOpciones[i].deshabilitado) break;
+            }
+            raActiva = i;
+            raPintar(e.target.value);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            raElegir(raOpciones[raActiva >= 0 ? raActiva : raOpciones.findIndex(o => !o.deshabilitado)]);
+        } else if (e.key === 'Escape') {
+            raCerrar();
+        }
+    }
 
     function cargarReportesGrupo(idGrupo) {
         document.getElementById('seccion-reporte').classList.add('d-none');

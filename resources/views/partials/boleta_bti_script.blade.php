@@ -5,8 +5,8 @@
       - Calificaciones: la tabla completa (1er, 2do, 3er parcial, semestral, extraordinario y final).
         En la boleta del parcial N se llenan los parciales 1..N; semestral, extraordinario y final desde el 3er parcial y en la FINAL.
       - Asistencia por parcial, calculada del pase de lista diario dentro de las fechas de cada parcial
-        (Horarios > Fechas de Periodos de Evaluación): clases impartidas (días con pase), asistencias (A + R),
-        retardos, faltas (F + J) y faltas justificadas, de cada parcial hasta el N.
+        (Horarios > Fechas de Periodos de Evaluación): clases impartidas (días con pase), asistencias (A + R + J),
+        retardos, faltas (F) y justificantes (dentro de asistencias), de cada parcial hasta el N.
         Si un parcial no tiene pase de lista se usa la captura provisional de Captura de Calificaciones.
       - Fechas de faltas, justificantes y retardos del parcial que se entrega.
       - Observaciones: descripción de los reportes de indisciplina del parcial que se entrega
@@ -245,7 +245,7 @@
     }
 
     // Asistencia de un parcial. Fuente: pase de lista diario dentro de las fechas del parcial
-    // (días con pase, asistencias = A + R, retardos, faltas = F + J y justificadas).
+    // (días con pase, asistencias = A + R + J, retardos, faltas = F y justificantes, que van dentro de asistencias).
     // Solo si el parcial no tiene pase de lista se usa la captura provisional de Captura de Calificaciones,
     // que no trae retardos ni justificantes (se dejan vacíos, no en cero).
     function asistenciaDeParcial(data, idNivel, k, pase) {
@@ -375,7 +375,7 @@
                     ${fila('Asistencias', 'asi')}
                     ${fila('Retardos', 'ret')}
                     ${fila('Faltas', 'fal')}
-                    ${fila('Faltas justificadas', 'jus')}
+                    ${fila('Justificantes', 'jus')}
                     ${haySinRegistro ? fila('Sin registro', 'sinr') : ''}
                     <tr class="total"><td class="et">Asistencia</td>${P.map(x => `<td class="n fin">${pctTxt(x.asi, x.base)}</td>`).join('')}<td class="n fin">${pctTxt(S.asi, S.base)}</td></tr>
                     ` : asistenciaAnterior(materias, esFinal)}
@@ -409,7 +409,7 @@
                 const lista = arr => arr.length ? arr.map(h => fechaCorta(h.fecha)).join(', ') : 'Ninguna';
                 cuerpo = `
                     <div><b>Faltas</b>${lista(de('F'))}</div>
-                    <div><b>Faltas justificadas</b>${lista(de('J'))}</div>
+                    <div><b>Justificantes</b>${lista(de('J'))}</div>
                     <div><b>Retardos</b>${lista(de('R')).replace('Ninguna', 'Ninguno')}</div>
                     ${hist.some(h => h.en_linea) ? `<div><b>Clases en línea</b>${lista(hist.filter(h => h.en_linea))}</div>` : ''}`;
             }

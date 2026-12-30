@@ -1,29 +1,35 @@
 {{--
     Reporte de asistencias BTI (unidad = día de clase; pase de lista diario de Administración).
-    Reglas: retardo = asistencia (se reporta aparte); justificante = falta justificada (no es asistencia).
-    Consume: GET /reportes/asistencias/bti/grupo/{id} y /reportes/asistencias/bti/grupo/{id}/alumno/{id}
+    Reglas: retardo y justificante cuentan como asistencia (se reportan aparte); falta = solo F.
+    Consume: GET /reportes/asistencias/bti/grupo/{id}[/excel] y /reportes/asistencias/bti/grupo/{id}/alumno/{id}
+    Periodo: ?parcial=1..3 (fechas de Horarios) o ?desde&hasta; sin filtro = todo el semestre.
 --}}
 <div id="seccion-reporte-bti" class="d-none">
 
-    {{-- Filtro de periodo --}}
+    {{-- Periodo: parcial (fechas de Horarios), semestre completo o fechas a mano --}}
     <div class="bti-panel bti-filtros">
-        <div class="bti-filtro-campo">
-            <label for="bti-desde">Desde</label>
-            <input type="date" id="bti-desde" class="bti-input">
+        <div class="bti-periodos" role="group" aria-label="Periodo">
+            <button type="button" class="bti-periodo-btn" data-periodo="1" onclick="btiElegirPeriodo('1')">1er parcial</button>
+            <button type="button" class="bti-periodo-btn" data-periodo="2" onclick="btiElegirPeriodo('2')">2do parcial</button>
+            <button type="button" class="bti-periodo-btn" data-periodo="3" onclick="btiElegirPeriodo('3')">3er parcial</button>
+            <button type="button" class="bti-periodo-btn active" data-periodo="" onclick="btiElegirPeriodo('')">Semestre</button>
+            <button type="button" class="bti-periodo-btn" data-periodo="FECHAS" onclick="btiElegirPeriodo('FECHAS')">Fechas</button>
         </div>
-        <div class="bti-filtro-campo">
-            <label for="bti-hasta">Hasta</label>
-            <input type="date" id="bti-hasta" class="bti-input">
-        </div>
-        <div class="bti-filtro-acciones">
-            <button type="button" class="bti-btn bti-btn-primario" onclick="btiAplicarFiltro()">
-                <i class="ti ti-filter"></i>Aplicar
-            </button>
-            <button type="button" class="bti-btn" onclick="btiSemestreCompleto()">
-                <i class="ti ti-calendar"></i>Todo el semestre
-            </button>
+        <div id="bti-fechas" class="bti-fechas" hidden>
+            <div class="bti-filtro-campo">
+                <label for="bti-desde">Desde</label>
+                <input type="date" id="bti-desde" class="bti-input">
+            </div>
+            <div class="bti-filtro-campo">
+                <label for="bti-hasta">Hasta</label>
+                <input type="date" id="bti-hasta" class="bti-input">
+            </div>
+            <button type="button" class="bti-btn bti-btn-primario" onclick="btiAplicarFiltro()">Aplicar</button>
         </div>
         <div class="bti-periodo" id="bti-periodo-label"></div>
+        <button type="button" class="bti-btn" id="bti-btn-excel" onclick="btiExcel()">
+            <i class="ti ti-file-spreadsheet"></i>Exportar a Excel
+        </button>
     </div>
 
     {{-- ===================== VISTA GRUPO ===================== --}}
@@ -56,9 +62,8 @@
                             <th data-orden="dias_registrados">Días</th>
                             <th data-orden="asistencias">Asistencias</th>
                             <th data-orden="retardos">Retardos</th>
+                            <th data-orden="justificadas">Justificantes</th>
                             <th data-orden="faltas">Faltas</th>
-                            <th data-orden="faltas_justificadas">Justificadas</th>
-                            <th data-orden="faltas_sin_justificar">Sin justificar</th>
                             <th data-orden="porcentaje_asistencia" class="bti-col-pct">% Asistencia</th>
                         </tr>
                     </thead>
@@ -75,8 +80,8 @@
                             <th class="text-start">Fecha</th>
                             <th>Asistencias</th>
                             <th>Retardos</th>
+                            <th>Justificantes</th>
                             <th>Faltas</th>
-                            <th>Justificadas</th>
                             <th>Sin marca</th>
                             <th class="bti-col-pct">% Asistencia</th>
                         </tr>
@@ -105,10 +110,10 @@
         --bti-texto: #0F172A;
         --bti-texto-2: #475569;
         --bti-texto-3: #64748B;
-        --bti-ok: #15803D;      --bti-ok-bg: #DCFCE7;   --bti-ok-borde: #BBF7D0;
-        --bti-ret: #B45309;     --bti-ret-bg: #FEF3C7;  --bti-ret-borde: #FDE68A;
+        --bti-ok: #26687B;      --bti-ok-bg: #EFF6F7;   --bti-ok-borde: #BBDBE1;
+        --bti-ret: #475569;     --bti-ret-bg: #F1F5F9;  --bti-ret-borde: #CBD5E1;
         --bti-falta: #B91C1C;   --bti-falta-bg: #FEE2E2; --bti-falta-borde: #FECACA;
-        --bti-just: #1D4ED8;    --bti-just-bg: #DBEAFE; --bti-just-borde: #BFDBFE;
+        --bti-just: #1F5565;    --bti-just-bg: #FFFFFF; --bti-just-borde: #26687B;
         --bti-neutro: #64748B;  --bti-neutro-bg: #F1F5F9; --bti-neutro-borde: #E2E8F0;
     }
     #seccion-reporte-bti * { border-radius: 0; }
@@ -187,9 +192,16 @@
         font-variant-numeric: tabular-nums;
     }
     .bti-kpi-sub { font-size: 0.75rem; color: var(--bti-texto-3); margin-top: 2px; }
-    .bti-kpi.ret   { border-top-color: var(--bti-ret); }
+    .bti-kpi.ret   { border-top-color: var(--bti-borde); }
     .bti-kpi.falta { border-top-color: var(--bti-falta); }
-    .bti-kpi.just  { border-top-color: var(--bti-just); }
+    .bti-kpi.just  { border-top-color: var(--bti-borde); }
+    .bti-periodos { display: inline-flex; background: #F1F5F9; padding: 4px; gap: 2px; flex-wrap: wrap; }
+    .bti-periodo-btn { border: 0; background: transparent; padding: 6px 12px; font-size: 0.8125rem; font-weight: 500; color: var(--bti-texto-2); cursor: pointer; }
+    .bti-periodo-btn:hover { color: var(--bti-texto); }
+    .bti-periodo-btn.active { background: #FFFFFF; color: var(--bti-brand); font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+    .bti-fechas { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+    .bti-fechas[hidden] { display: none; }
+    #bti-btn-excel { margin-left: auto; }
     .bti-kpi.neutro { border-top-color: var(--bti-neutro); }
 
     .bti-aviso {
@@ -298,13 +310,14 @@
         orden: { campo: 'nombreCompleto', asc: true },
         desde: '',
         hasta: '',
+        parcial: '',   // '1'..'3' = parcial; '' = semestre (o fechas a mano si hay desde/hasta)
     };
 
     const BTI_ESTATUS = {
         A: { label: 'Asistencia', icon: 'ti-circle-check' },
         R: { label: 'Retardo', icon: 'ti-clock-exclamation' },
         F: { label: 'Falta', icon: 'ti-circle-x' },
-        J: { label: 'Justificada', icon: 'ti-file-certificate' },
+        J: { label: 'Justificante', icon: 'ti-file-certificate' },
         SIN_REGISTRO: { label: 'Sin marca', icon: 'ti-minus' },
         SIN_PASE: { label: 'Sin pase de lista', icon: 'ti-calendar-off' },
     };
@@ -354,6 +367,10 @@
 
     function btiQuery() {
         const p = new URLSearchParams();
+        if (btiEstado.parcial) {
+            p.set('parcial', btiEstado.parcial);
+            return `?${p}`;
+        }
         if (btiEstado.desde) p.set('desde', btiEstado.desde);
         if (btiEstado.hasta) p.set('hasta', btiEstado.hasta);
         const s = p.toString();
@@ -365,6 +382,8 @@
         if (btiEstado.idGrupo !== idGrupo) {
             btiEstado.desde = '';
             btiEstado.hasta = '';
+            btiEstado.parcial = '';
+            btiMarcarPeriodo('');
             document.getElementById('bti-desde').value = '';
             document.getElementById('bti-hasta').value = '';
             document.getElementById('bti-buscar-alumno').value = '';
@@ -388,8 +407,57 @@
             })
             .catch(err => {
                 Swal.close();
-                Swal.fire({ icon: 'error', title: 'Error de consulta', text: err.message || 'No se pudo cargar el reporte del grupo.' });
+                // Un parcial sin fechas configuradas: se regresa al periodo anterior
+                if (btiEstado.anterior) {
+                    Object.assign(btiEstado, btiEstado.anterior);
+                    btiMarcarPeriodo(btiEstado.parcial || ((btiEstado.desde || btiEstado.hasta) ? 'FECHAS' : ''));
+                }
+                Swal.fire({ icon: 'error', title: 'No se pudo cargar el reporte', text: err.message || 'No se pudo cargar el reporte del grupo.', confirmButtonColor: '#26687B' });
+            })
+            .finally(() => { btiEstado.anterior = null; });
+    }
+
+    function btiMarcarPeriodo(periodo) {
+        document.querySelectorAll('.bti-periodo-btn').forEach(b => b.classList.toggle('active', b.dataset.periodo === periodo));
+        document.getElementById('bti-fechas').hidden = periodo !== 'FECHAS';
+    }
+
+    /** Parcial ('1'..'3'), semestre ('') o fechas a mano ('FECHAS': solo muestra los campos). */
+    function btiElegirPeriodo(periodo) {
+        btiMarcarPeriodo(periodo);
+        if (periodo === 'FECHAS' || !btiEstado.idGrupo) return;
+        btiEstado.anterior = { parcial: btiEstado.parcial, desde: btiEstado.desde, hasta: btiEstado.hasta };
+        btiEstado.parcial = periodo;
+        btiEstado.desde = '';
+        btiEstado.hasta = '';
+        cargarReporteBti(btiEstado.idGrupo);
+    }
+
+    async function btiExcel() {
+        if (!btiEstado.idGrupo) return;
+        const btn = document.getElementById('bti-btn-excel');
+        btn.disabled = true;
+        try {
+            const res = await fetch(`/reportes/asistencias/bti/grupo/${encodeURIComponent(btiEstado.idGrupo)}/excel${btiQuery()}`, {
+                headers: { 'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json', 'X-Requested-With': 'XMLHttpRequest' },
             });
+            if (!res.ok) {
+                const data = await res.json().catch(() => null);
+                throw new Error((data && (data.error || data.message)) || `Error del servidor (${res.status})`);
+            }
+            const blob = await res.blob();
+            const nombre = (res.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/)?.[1] || 'asistencias.xlsx';
+            const url = URL.createObjectURL(blob);
+            const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) {
+            Swal.fire({ icon: 'error', title: 'No se pudo exportar', text: e.message, confirmButtonColor: '#26687B' });
+        } finally {
+            btn.disabled = false;
+        }
     }
 
     function btiAplicarFiltro() {
@@ -399,14 +467,10 @@
             Swal.fire({ icon: 'warning', title: 'Rango inválido', text: 'La fecha "Desde" no puede ser posterior a "Hasta".' });
             return;
         }
+        btiEstado.anterior = { parcial: btiEstado.parcial, desde: btiEstado.desde, hasta: btiEstado.hasta };
+        btiEstado.parcial = '';
         btiEstado.desde = desde;
         btiEstado.hasta = hasta;
-        cargarReporteBti(btiEstado.idGrupo);
-    }
-
-    function btiSemestreCompleto() {
-        btiEstado.desde = '';
-        btiEstado.hasta = '';
         cargarReporteBti(btiEstado.idGrupo);
     }
 
@@ -422,14 +486,15 @@
         const r = d.resumen;
         const cob = d.cobertura;
 
+        const parcial = d.rango.parcial ? `${d.rango.parcial.numero}° parcial: ` : '';
         document.getElementById('bti-periodo-label').innerHTML =
-            `Periodo: <strong>${btiFecha(d.rango.desde)}</strong> al <strong>${btiFecha(d.rango.hasta)}</strong>`;
+            `${parcial}<strong>${btiFecha(d.rango.desde)}</strong> al <strong>${btiFecha(d.rango.hasta)}</strong>`;
 
         document.getElementById('bti-kpis').innerHTML = `
             <div class="bti-kpi">
                 <div class="bti-kpi-label">Asistencia del grupo</div>
                 <div class="bti-kpi-valor">${r.porcentaje_asistencia ?? 'Sin datos'}${r.porcentaje_asistencia !== null ? '%' : ''}</div>
-                <div class="bti-kpi-sub">${r.asistencias} asistencias de ${r.dias_registrados} registros</div>
+                <div class="bti-kpi-sub">${r.asistencias} asistencias de ${r.dias_registrados} registros (incluye retardos y justificantes)</div>
             </div>
             <div class="bti-kpi neutro">
                 <div class="bti-kpi-label">Días con pase de lista</div>
@@ -441,15 +506,15 @@
                 <div class="bti-kpi-valor">${r.retardos}</div>
                 <div class="bti-kpi-sub">Incluidos en asistencias</div>
             </div>
+            <div class="bti-kpi just">
+                <div class="bti-kpi-label">Justificantes</div>
+                <div class="bti-kpi-valor">${r.justificadas}</div>
+                <div class="bti-kpi-sub">Incluidos en asistencias</div>
+            </div>
             <div class="bti-kpi falta">
                 <div class="bti-kpi-label">Faltas</div>
                 <div class="bti-kpi-valor">${r.faltas}</div>
-                <div class="bti-kpi-sub">${r.faltas_sin_justificar} sin justificar</div>
-            </div>
-            <div class="bti-kpi just">
-                <div class="bti-kpi-label">Faltas justificadas</div>
-                <div class="bti-kpi-valor">${r.faltas_justificadas}</div>
-                <div class="bti-kpi-sub">${r.total_alumnos} alumnos en el grupo</div>
+                <div class="bti-kpi-sub">${r.total_alumnos} ${r.total_alumnos === 1 ? 'alumno' : 'alumnos'} en el grupo</div>
             </div>`;
 
         const aviso = document.getElementById('bti-aviso-cobertura');
@@ -492,11 +557,11 @@
         });
 
         if (d.alumnos.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" class="bti-vacio">Este grupo no tiene alumnos activos.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="bti-vacio">Este grupo no tiene alumnos activos.</td></tr>`;
             return;
         }
         if (lista.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" class="bti-vacio">Ningún alumno coincide con la búsqueda.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="bti-vacio">Ningún alumno coincide con la búsqueda.</td></tr>`;
             return;
         }
 
@@ -510,9 +575,8 @@
                 <td>${btiNum(a.dias_registrados)}</td>
                 <td>${btiNum(a.asistencias)}</td>
                 <td>${btiNum(a.retardos)}</td>
+                <td>${btiNum(a.justificadas)}</td>
                 <td>${btiNum(a.faltas)}</td>
-                <td>${btiNum(a.faltas_justificadas)}</td>
-                <td>${btiNum(a.faltas_sin_justificar)}</td>
                 <td>${btiBarra(a.porcentaje_asistencia)}</td>
             </tr>`).join('');
     }
@@ -529,8 +593,8 @@
                 <td class="text-start"><strong>${btiFecha(d.fecha)}</strong> <span class="bti-alumno-matricula">${btiEsc(d.dia_nombre)}</span></td>
                 <td>${btiNum(d.asistencias)}</td>
                 <td>${btiNum(d.retardos)}</td>
+                <td>${btiNum(d.justificadas)}</td>
                 <td>${btiNum(d.faltas)}</td>
-                <td>${btiNum(d.faltas_justificadas)}</td>
                 <td>${btiNum(d.sin_registro)}</td>
                 <td>${btiBarra(d.porcentaje_asistencia)}</td>
             </tr>`).join('');
@@ -579,20 +643,20 @@
         const r = data.resumen;
 
         const faltasHtml = data.faltas.length === 0
-            ? `<div class="bti-vacio">Sin faltas en este periodo.</div>`
+            ? `<div class="bti-vacio">Sin faltas ni justificantes en este periodo.</div>`
             : `<div class="table-responsive"><table class="bti-tabla">
                     <thead><tr>
-                        <th class="text-start">Fecha de la falta</th>
-                        <th>Estado</th>
-                        <th>Justificó</th>
+                        <th class="text-start">Fecha</th>
+                        <th>Tipo</th>
+                        <th>Origen</th>
                         <th class="text-start">Motivo</th>
-                        <th>Justificada el</th>
+                        <th>Registrado el</th>
                     </tr></thead>
                     <tbody>${data.faltas.map(f => `
                         <tr>
                             <td class="text-start"><strong>${btiFecha(f.fecha)}</strong> <span class="bti-alumno-matricula">${btiEsc(f.dia_nombre)}</span></td>
                             <td>${f.justificada ? btiBadge('J') : btiBadge('F')}</td>
-                            <td>${f.justificada ? (f.origen === 'ADMINISTRACION' ? 'Administración (justificante)' : 'Pase de lista') : '<span class="bti-cero">Pendiente</span>'}</td>
+                            <td>${f.justificada ? (f.origen === 'ADMINISTRACION' ? 'Administración' : 'Pase de lista') : '<span class="bti-cero">Sin justificante</span>'}</td>
                             <td class="text-start">${btiEsc(f.motivo) || '<span class="bti-cero">Sin motivo</span>'}</td>
                             <td>${f.justificada ? btiEsc(btiFechaHora(f.fecha_justificacion)) : ''}</td>
                         </tr>`).join('')}
@@ -617,7 +681,7 @@
                         <h4>${btiEsc(al.nombreCompleto)}</h4>
                         <div class="bti-alumno-matricula">Matrícula ${btiEsc(al.numeroControl || 'sin registrar')}, grupo ${btiEsc(data.grupo.clave)}</div>
                     </div>
-                    <div class="bti-periodo">Periodo: <strong>${btiFecha(data.rango.desde)}</strong> al <strong>${btiFecha(data.rango.hasta)}</strong></div>
+                    <div class="bti-periodo">${data.rango.parcial ? `${data.rango.parcial.numero}° parcial: ` : ''}<strong>${btiFecha(data.rango.desde)}</strong> al <strong>${btiFecha(data.rango.hasta)}</strong></div>
                 </div>
 
                 <div class="bti-boleta">
@@ -632,14 +696,14 @@
                         <div class="bti-boleta-sub">Contados como asistencia</div>
                     </div>
                     <div>
-                        <div class="bti-kpi-label">Faltas</div>
-                        <div class="bti-boleta-valor">${r.faltas}</div>
-                        <div class="bti-boleta-sub">${r.faltas_sin_justificar} sin justificar</div>
+                        <div class="bti-kpi-label">Justificantes</div>
+                        <div class="bti-boleta-valor">${r.justificadas}</div>
+                        <div class="bti-boleta-sub">Contados como asistencia</div>
                     </div>
                     <div>
-                        <div class="bti-kpi-label">Faltas justificadas</div>
-                        <div class="bti-boleta-valor">${r.faltas_justificadas}</div>
-                        <div class="bti-boleta-sub">No cuentan como asistencia</div>
+                        <div class="bti-kpi-label">Faltas</div>
+                        <div class="bti-boleta-valor">${r.faltas}</div>
+                        <div class="bti-boleta-sub">Sin justificante</div>
                     </div>
                     ${r.sin_registro ? `
                     <div>

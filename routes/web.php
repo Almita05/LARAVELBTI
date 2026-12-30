@@ -233,6 +233,7 @@ Route::middleware(['auth.session', 'docente.admin'])->group(function () use ($FO
         Route::get('/reportes/asistencias/grupo/{id_grupo}', [ReporteAsistenciaController::class, 'getGrupoReport'])->name('reportes.asistencias.grupo');
         Route::get('/reportes/asistencias/grupo/{id_grupo}/alumno/{id_alumno}', [ReporteAsistenciaController::class, 'getAlumnoHistorial'])->name('reportes.asistencias.alumno_historial');
         Route::get('/reportes/asistencias/bti/grupo/{id_grupo}', [ReporteAsistenciaController::class, 'getReporteBtiGrupo'])->whereNumber('id_grupo')->name('reportes.asistencias.bti.grupo');
+        Route::get('/reportes/asistencias/bti/grupo/{id_grupo}/excel', [ReporteAsistenciaController::class, 'excelBtiGrupo'])->whereNumber('id_grupo')->name('reportes.asistencias.bti.excel');
         Route::get('/reportes/asistencias/bti/grupo/{id_grupo}/alumno/{id_alumno}', [ReporteAsistenciaController::class, 'getReporteBtiAlumno'])->whereNumber(['id_grupo', 'id_alumno'])->name('reportes.asistencias.bti.alumno');
     });
 
