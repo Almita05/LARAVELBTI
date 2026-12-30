@@ -89,13 +89,7 @@ return [
                 'generaciones' => 'Generaciones',
             ],
         ],
-        [
-            'titulo' => 'SOPORTE',
-            'icono' => 'fa-solid fa-bug me-1 text-warning',
-            'modulos' => [
-                // Ver: consultar tickets · Crear/Editar: reportar, comentar y verificar (estatus y prioridad: solo ADMIN)
-                'tickets' => 'Tickets (reporte de errores)',
-            ],
-        ],
+        // Tickets de soporte no va en la matriz: toda cuenta salvo docentes los ve y los levanta
+        // (regla fija en has_perm, app/helpers.php). Estatus y prioridad: solo ADMIN.
     ],
 ];
