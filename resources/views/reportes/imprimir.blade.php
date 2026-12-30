@@ -936,7 +936,7 @@
 
                 {{-- ============ CONTROL DE EXTRAORDINARIOS (BGNE) ============ --}}
                 <div class="tab-pane fade" id="pane-control_extra_bgne" role="tabpanel">
-                    <x-imprimir.pane-header icon="clipboard-pen" title="Control de extraordinarios">
+                    <x-imprimir.pane-header icon="clipboard-pen" title="Examen extraordinario">
                         Formato de calificaciones extraordinarias. Se llenan la clave del grupo y el sistema (sábados o domingos); el docente escribe a mano los alumnos, la asignatura y las calificaciones.
                     </x-imprimir.pane-header>
 
@@ -1644,10 +1644,10 @@
             { id: 'constancia', nombre: 'Constancia de estudios' },
             { id: 'kardex', nombre: 'Kárdex académico' },
             { id: 'credencial', nombre: 'Credencial escolar' },
-            { id: 'extraordinario', nombre: 'Examen extraordinario' },
+            // BGNE usa su formato de control de calificaciones extraordinarias (el acta por alumno es de BTI)
+            { id: 'control_extra_bgne', nombre: 'Examen extraordinario' },
             { id: 'asistencias', nombre: 'Lista de asistencias' },
-            { id: 'actas_bgne', nombre: 'Actas ordinario' },
-            { id: 'control_extra_bgne', nombre: 'Control de extraordinarios' }
+            { id: 'actas_bgne', nombre: 'Actas ordinario' }
         ],
         'INF': [
             { id: 'credencial', nombre: 'Credencial escolar' },
