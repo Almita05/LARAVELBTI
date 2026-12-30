@@ -5,7 +5,7 @@
     <title>Control de calificaciones extraordinarias - {{ $grupo }}</title>
 @php
     /*
-     * Formato BGNE de extraordinarios. Carta horizontal.
+     * Formato de extraordinarios (BTI y BGNE). Carta horizontal.
      * Solo se llenan la clave del grupo y el sistema; lo demás lo escribe el docente a mano.
      */
     $altoFila = round(max(6.5, min(10, 110 / max(1, $renglones))), 2); // mm
@@ -62,7 +62,7 @@
 <body>
 
 @include('pdf.partials.encabezado', [
-    'titulo' => 'Bachillerato Interamericano',
+    'titulo' => $titulo,
     'subtitulo' => 'Control de calificaciones extraordinarias',
     'badge' => $grupo,
     'logo' => $logo,
@@ -80,7 +80,7 @@
         </td>
     </tr>
     <tr>
-        <td class="lbl">Módulo:</td>
+        <td class="lbl">{{ $periodo }}:</td>
         <td></td>
         <td class="lbl">Docente:</td>
         <td></td>

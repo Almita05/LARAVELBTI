@@ -171,8 +171,8 @@ Route::middleware(['auth.session', 'docente.admin'])->group(function () use ($FO
     });
 
     // Extraordinarios / Boletas
-    Route::get('/reportes/control-extraordinarios-bgne-pdf', [ListasAsistenciasController::class, 'generarPdfControlExtraBgne'])
-        ->middleware('permiso:formatos_actas_extraordinarios,ver')->name('reportes.control_extra_bgne_pdf');
+    Route::get('/reportes/control-extraordinarios-pdf', [ListasAsistenciasController::class, 'generarPdfControlExtra'])
+        ->middleware('permiso:formatos_actas_extraordinarios,ver')->name('reportes.control_extra_pdf');
     Route::get('/boleta_calificaciones_extraordinarios', [BoletasBGNEExtraController::class, 'index'])
         ->middleware('permiso:formatos_actas_extraordinarios')->name('boleta_calificaciones_extraordinarios');
     Route::get('/boletas_bti', [BoletasBtiController::class, 'boletasBTI'])

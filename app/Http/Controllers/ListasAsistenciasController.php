@@ -492,7 +492,7 @@ class ListasAsistenciasController extends Controller
         return $pdf->stream($archivo);
     }
 
-    /** Sistema del grupo BGNE según su modalidad: SÁBADOS / DOMINGOS (o la modalidad tal cual). */
+    /** Sistema del grupo según su modalidad: SÁBADOS / DOMINGOS (o la modalidad tal cual, p. ej. en BTI). */
     private function sistemaBgne(?object $grupo, $modalidadRespaldo = ''): string
     {
         $modalidad = mb_strtoupper(trim((string) ($grupo->modalidadHorario ?? $modalidadRespaldo)), 'UTF-8');
@@ -502,28 +502,33 @@ class ListasAsistenciasController extends Controller
     }
 
     /**
-     * Control de calificaciones extraordinarias (BGNE). Solo se llenan la clave del grupo y el sistema;
-     * el docente escribe a mano alumnos, asignatura, módulo y calificaciones.
+     * Control de calificaciones extraordinarias (BTI y BGNE, mismo formato). Solo se llenan la clave del grupo
+     * y el sistema; el docente escribe a mano alumnos, asignatura, módulo/semestre y calificaciones.
      */
-    public function generarPdfControlExtraBgne(Request $request)
+    public function generarPdfControlExtra(Request $request)
     {
         $request->validate([
             'id_grupo' => 'required',
+            'plantel' => 'nullable|in:BTI,BGNE',
             'renglones' => 'nullable|integer|between:1,30',
         ]);
+        $esBti = $request->get('plantel') === 'BTI';
 
         $idGrupo = $request->get('id_grupo');
         $grupo = $this->grupoPorId($idGrupo);
         $claveGrupo = mb_strtoupper(trim((string) ($grupo->clave ?? $request->get('clave_grupo', ''))), 'UTF-8');
 
-        $pdf = Pdf::loadView('actas_ordinario.pdf_control_extra_bgne', [
+        $pdf = Pdf::loadView('actas_ordinario.pdf_control_extra', [
             'grupo'     => $claveGrupo,
             'sistema'   => $this->sistemaBgne($grupo, $request->get('modalidad', '')),
             'renglones' => (int) ($request->get('renglones') ?: 10),
-            'logo'      => file_exists(public_path('img/logo_bgne.png')) ? 'img/logo_bgne.png' : 'img/logo.png',
+            'titulo'    => $esBti ? 'Bachillerato Tecnológico Interamericano' : 'Bachillerato Interamericano',
+            'periodo'   => $esBti ? 'Semestre' : 'Módulo',
+            // BTI: logo institucional por defecto (como su acta ordinaria); BGNE: el suyo si existe
+            'logo'      => $esBti ? null : (file_exists(public_path('img/logo_bgne.png')) ? 'img/logo_bgne.png' : 'img/logo.png'),
         ])->setPaper('letter', 'landscape');
 
-        $archivo = 'extraordinarios_bgne_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) ($claveGrupo ?: $idGrupo)) . '.pdf';
+        $archivo = 'extraordinarios_' . ($esBti ? 'bti_' : 'bgne_') . preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) ($claveGrupo ?: $idGrupo)) . '.pdf';
         return $pdf->stream($archivo);
     }
 

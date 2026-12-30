@@ -77,7 +77,7 @@
                 {{-- ============ CONSTANCIA DE ESTUDIOS ============ --}}
                 <div class="tab-pane fade" id="pane-constancia" role="tabpanel">
                     <x-imprimir.pane-header title="Constancia de estudios">
-                        Oficio que acredita que el alumno estudia en el plantel o, en BGNE, que ya concluyó su bachillerato.
+                        Oficio de estudios del alumno.
                     </x-imprimir.pane-header>
 
                     <div class="tw:grid tw:grid-cols-1 tw:gap-4 tw:md:grid-cols-3">
@@ -266,7 +266,7 @@
                 {{-- ============ KÁRDEX ============ --}}
                 <div class="tab-pane fade" id="pane-kardex" role="tabpanel">
                     <x-imprimir.pane-header icon="scroll-text" title="Kárdex académico">
-                        Historial completo de asignaturas, calificaciones oficiales y promedios por periodo.
+                        Historial de asignaturas y calificaciones.
                     </x-imprimir.pane-header>
 
                     <div class="tw:relative">
@@ -457,7 +457,7 @@
                 {{-- ============ REPORTES DE INDISCIPLINA ============ --}}
                 <div class="tab-pane fade" id="pane-reporte_indisciplina" role="tabpanel">
                     <x-imprimir.pane-header icon="shield-alert" title="Reportes de indisciplina">
-                        Registra incidencias y genera el formato oficial a doble talón (BTI).
+                        Incidencias del alumno (BTI).
                     </x-imprimir.pane-header>
 
                     <div class="tw:grid tw:grid-cols-1 tw:gap-6 tw:2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -546,7 +546,7 @@
                 {{-- ============ CREDENCIAL ============ --}}
                 <div class="tab-pane fade" id="pane-credencial" role="tabpanel">
                     <x-imprimir.pane-header icon="id-card" title="Credencial escolar" id="cred-descripcion-subtitulo">
-                        Emisión de credenciales oficiales institucionales en formato estándar PVC / Opalina (Sistema Escolarizado).
+                        Credencial del alumno.
                         <x-slot:aside>
                             <span class="{{ $chip }} tw:bg-brand-700 tw:px-3 tw:py-1 tw:text-white" id="cred-tipo-formato-badge">
                                 <i class="ti ti-award me-1"></i> Formato Oficial Escolarizado
@@ -810,7 +810,7 @@
                 {{-- ============ ACTAS ORDINARIO (BTI) ============ --}}
                 <div class="tab-pane fade" id="pane-actas_ordinario" role="tabpanel">
                     <x-imprimir.pane-header icon="clipboard-list" title="Actas ordinario">
-                        Genera el acta de calificaciones del grupo con la lista de sus alumnos. Las fechas son opcionales: si no las capturas, quedan en blanco para llenarlas a mano.
+                        Acta de calificaciones del grupo.
                     </x-imprimir.pane-header>
 
                     <div class="tw:grid tw:grid-cols-1 tw:gap-4 tw:md:grid-cols-3">
@@ -862,7 +862,7 @@
                 {{-- ============ ACTAS ORDINARIO (BGNE) ============ --}}
                 <div class="tab-pane fade" id="pane-actas_bgne" role="tabpanel">
                     <x-imprimir.pane-header icon="clipboard-list" title="Actas ordinario">
-                        Control de calificaciones finales por trimestre (módulo). Las fechas de inicio y fin se calculan con el inicio del grupo y puedes corregirlas; la fecha de entrega es opcional.
+                        Calificaciones finales del trimestre.
                     </x-imprimir.pane-header>
 
                     <div class="tw:grid tw:grid-cols-1 tw:gap-4 tw:md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -934,10 +934,10 @@
                     </div>
                 </div>
 
-                {{-- ============ CONTROL DE EXTRAORDINARIOS (BGNE) ============ --}}
-                <div class="tab-pane fade" id="pane-control_extra_bgne" role="tabpanel">
+                {{-- ============ EXAMEN EXTRAORDINARIO (BTI y BGNE): formato por grupo ============ --}}
+                <div class="tab-pane fade" id="pane-control_extra" role="tabpanel">
                     <x-imprimir.pane-header icon="clipboard-pen" title="Examen extraordinario">
-                        Formato de calificaciones extraordinarias. Se llenan la clave del grupo y el sistema (sábados o domingos); el docente escribe a mano los alumnos, la asignatura y las calificaciones.
+                        Formato del grupo para calificaciones extraordinarias.
                     </x-imprimir.pane-header>
 
                     <div class="tw:grid tw:grid-cols-1 tw:gap-4 tw:md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -976,7 +976,7 @@
                 {{-- ============ LISTA DE ASISTENCIAS ============ --}}
                 <div class="tab-pane fade" id="pane-asistencias" role="tabpanel">
                     <x-imprimir.pane-header icon="calendar-check" title="Lista de asistencias">
-                        Genera la lista de asistencia del grupo para el periodo correspondiente.
+                        Lista de asistencia del grupo.
                     </x-imprimir.pane-header>
 
                     <div class="tw:grid tw:grid-cols-1 tw:gap-4 tw:md:grid-cols-2 tw:xl:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,3fr)_minmax(0,2fr)]">
@@ -984,7 +984,7 @@
                             <label for="asistenciaGrupoInput" class="{{ $label }}">Grupo</label>
                             <div class="tw:relative">
                                 <i data-lucide="users-round" class="{{ $fieldIcon }}"></i>
-                                <input type="text" id="asistenciaGrupoInput" class="{{ $inputIcon }} tw:pr-10 tw:font-mono" placeholder="Escribe la clave o elige…" autocomplete="off"
+                                <input type="text" id="asistenciaGrupoInput" class="{{ $inputIcon }} tw:pr-10 tw:font-mono" placeholder="Clave del grupo o nombre del alumno…" autocomplete="off"
                                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="asistencia-grupo-sugerencia"
                                     oninput="onGrupoAsistenciaInput(this.value)" onfocus="buscarGruposAsistencia(this.value)" onkeydown="onGrupoAsistenciaKeydown(event)" onblur="onGrupoAsistenciaBlur()">
                                 <button type="button" id="btn-limpiar-asistencia-grupo" class="{{ $iconBtn }}" onclick="limpiarGrupoAsistencia()" style="display: none;" aria-label="Limpiar grupo" title="Limpiar grupo">
@@ -1636,7 +1636,8 @@
             { id: 'boleta', nombre: 'Boleta de calificaciones' },
             { id: 'reporte_indisciplina', nombre: 'Reportes de indisciplina' },
             { id: 'credencial', nombre: 'Credencial escolar' },
-            { id: 'extraordinario', nombre: 'Examen extraordinario' },
+            // Mismo formato de extraordinarios que BGNE (por grupo, llenado a mano)
+            { id: 'control_extra', nombre: 'Examen extraordinario' },
             { id: 'asistencias', nombre: 'Lista de asistencias' },
             { id: 'actas_ordinario', nombre: 'Actas ordinario' }
         ],
@@ -1644,8 +1645,7 @@
             { id: 'constancia', nombre: 'Constancia de estudios' },
             { id: 'kardex', nombre: 'Kárdex académico' },
             { id: 'credencial', nombre: 'Credencial escolar' },
-            // BGNE usa su formato de control de calificaciones extraordinarias (el acta por alumno es de BTI)
-            { id: 'control_extra_bgne', nombre: 'Examen extraordinario' },
+            { id: 'control_extra', nombre: 'Examen extraordinario' },
             { id: 'asistencias', nombre: 'Lista de asistencias' },
             { id: 'actas_bgne', nombre: 'Actas ordinario' }
         ],
@@ -1688,6 +1688,8 @@
 
         // Semestre (BTI) / Trimestre (BGNE) en Examen extraordinario
         configurarPeriodoExtraordinario(cct);
+        // El formato de extraordinarios es por grupo del plantel: al cambiar de plantel se limpia
+        if (typeof extraBgne !== 'undefined' && extraBgne.grupo) extraBgne.grupo.elegir(null);
 
         // Actualizar etiqueta de ciclo en Asistencia
         const label = document.getElementById('lbl-asistencia-ciclo-label');
@@ -2531,8 +2533,8 @@
         const descSubtituloEl = document.getElementById('cred-descripcion-subtitulo');
         if (descSubtituloEl) {
             descSubtituloEl.innerText = isBgne
-                ? 'Emisión de credenciales oficiales institucionales en formato estándar PVC / Opalina (Modalidad No Escolarizada).'
-                : 'Emisión de credenciales oficiales institucionales en formato estándar PVC / Opalina (Sistema Escolarizado).';
+                ? 'Credencial del alumno.'
+                : 'Credencial del alumno.';
         }
 
         // Anverso de la credencial: Escuela y CCT
@@ -5046,29 +5048,37 @@
      */
     function buscarAlumnosParaGrupo(idCentro) {
         const fn = async (texto) => {
-            const params = new URLSearchParams({ search: texto, limit: 8, page: 1, id_centro_trabajo: idCentro });
+            // Se busca en todos los planteles: si el grupo del alumno es de otro plantel (o no tiene grupo)
+            // se muestra deshabilitado con el motivo, en lugar de "Nada coincide".
+            const params = new URLSearchParams({ search: texto, limit: 12, page: 1 });
             const resp = await fetch(`/alumnos/lista?${params}`, { headers: { Accept: 'application/json' } }).then(r => r.json());
             const porId = new Map((window.gruposDb || []).map(g => [String(g.id), g]));
-            return (resp?.data || []).map(al => {
+            const centroDe = g => g ? (g.id_centroTrabajo ?? g.idCentroTrabajo ?? g.id_centro_trabajo) : null;
+            const items = (resp?.data || []).map(al => {
                 const nombre = `${al.apPaterno || ''} ${al.apMaterno || ''} ${al.nombre || ''}`.replace(/\s+/g, ' ').trim().toUpperCase();
                 const idGrupo = al.idGrupo ?? al.id_grupo;
                 const g = idGrupo != null ? porId.get(String(idGrupo)) : null;
                 const clave = g?.clave || al.nombreGrupoTexto || '';
                 const matricula = al.numeroControl ? `, ${al.numeroControl}` : '';
                 const activo = String(al.statusAlumno || 'ACTIVO').toUpperCase() === 'ACTIVO';
+                const tieneGrupo = idGrupo != null && !!clave;
+                const otroPlantel = tieneGrupo && g && centroDe(g) != idCentro;
+                const nota = !tieneGrupo ? '' : (otroPlantel ? ' (grupo de otro plantel)' : '');
                 return {
                     value: `al-${al.idAlumno}`,
                     titulo: nombre,
-                    sub: idGrupo != null && clave ? `Grupo ${clave}${matricula}` : `Sin grupo asignado${matricula}`,
-                    subHtml: idGrupo != null && clave
-                        ? `Grupo <span class="tw:font-mono tw:font-semibold tw:text-slate-700">${escGrupo(clave)}</span>${escGrupo(matricula)}`
+                    sub: tieneGrupo ? `Grupo ${clave}${nota}${matricula}` : `Sin grupo asignado${matricula}`,
+                    subHtml: tieneGrupo
+                        ? `Grupo <span class="tw:font-mono tw:font-semibold tw:text-slate-700">${escGrupo(clave)}</span>${escGrupo(nota)}${escGrupo(matricula)}`
                         : null,
                     tag: activo ? '' : al.statusAlumno,
                     tagTono: 'tw:bg-slate-100 tw:text-slate-600',
-                    deshabilitado: idGrupo == null || !clave,
+                    deshabilitado: !tieneGrupo || otroPlantel,
                     resolver: () => ({ value: String(idGrupo), label: clave, sub: g?.modalidadHorario || '', alumno: nombre }),
                 };
             });
+            // Primero los que se pueden elegir
+            return items.sort((x, y) => Number(x.deshabilitado) - Number(y.deshabilitado));
         };
         fn.tituloLocal = 'Grupos';
         fn.tituloRemoto = 'Alumnos';
@@ -5465,18 +5475,21 @@
     document.addEventListener('DOMContentLoaded', initActasBgne);
 
     // ==========================================
-    // CONTROL DE EXTRAORDINARIOS (BGNE): formato en blanco con clave y sistema del grupo
+    // EXAMEN EXTRAORDINARIO (BTI y BGNE): formato en blanco con clave y sistema del grupo
     // ==========================================
     const extraBgne = {};
 
     function initControlExtraBgne() {
         if (!document.getElementById('extraBgneGrupoInput')) return;
+        const centroExtra = () => cctSeleccionado === 'BTI' ? 2 : 3;
+        // La búsqueda por alumno usa el plantel elegido en ese momento
+        const remotoExtra = Object.assign((texto) => buscarAlumnosParaGrupo(centroExtra())(texto), buscarAlumnosParaGrupo(3));
         extraBgne.grupo = crearCombo({
             id: 'extraBgneGrupo',
             mono: true,
-            remoto: buscarAlumnosParaGrupo(3),
+            remoto: remotoExtra,
             getItems: () => (window.gruposDb || [])
-                .filter(g => (g.id_centroTrabajo ?? g.idCentroTrabajo ?? g.id_centro_trabajo) == 3)
+                .filter(g => (g.id_centroTrabajo ?? g.idCentroTrabajo ?? g.id_centro_trabajo) == centroExtra())
                 .map(g => ({ value: String(g.id), label: g.clave, sub: g.modalidadHorario || '' })),
             onChange: (item) => {
                 const resumen = document.getElementById('extraBgneResumen');
@@ -5500,9 +5513,10 @@
         const params = new URLSearchParams({
             id_grupo: grupo.value,
             clave_grupo: grupo.label,
+            plantel: cctSeleccionado === 'BTI' ? 'BTI' : 'BGNE',
             renglones: document.getElementById('extraBgneRenglonesSelect').value || '10',
         });
-        window.open(`/reportes/control-extraordinarios-bgne-pdf?${params}`, '_blank');
+        window.open(`/reportes/control-extraordinarios-pdf?${params}`, '_blank');
     }
 
     document.addEventListener('DOMContentLoaded', initControlExtraBgne);
@@ -5512,7 +5526,33 @@
     // El <select> oculto sigue siendo la fuente de verdad; este input solo lo controla.
     // ==========================================
     let grupoAsistenciaActivo = -1;   // índice resaltado con el teclado
-    let grupoAsistenciaOpciones = []; // [{ id, clave, modalidad, texto }]
+    let grupoAsistenciaOpciones = []; // [{ id, clave, modalidad, texto }] + alumnos: { alumno: true, titulo, sub, deshabilitado }
+    let asistAlumnos = [], asistAlumnosEstado = '', asistAlumnosTimer = null, asistAlumnosReq = 0, asistAlumnosTexto = '';
+
+    /** Busca alumnos (≥ 3 letras) y vuelve a pintar la lista con sus grupos. */
+    function buscarAlumnosAsistencia(texto) {
+        clearTimeout(asistAlumnosTimer);
+        const req = ++asistAlumnosReq;
+        if (texto.length < 3) { asistAlumnos = []; asistAlumnosEstado = ''; asistAlumnosTexto = ''; return; }
+        if (texto === asistAlumnosTexto) return; // ya se buscó
+        asistAlumnosEstado = 'buscando';
+        asistAlumnosTimer = setTimeout(async () => {
+            const centro = cctSeleccionado === 'BTI' ? 2 : (cctSeleccionado === 'BGNE' ? 3 : 1);
+            let res = null;
+            try { res = await buscarAlumnosParaGrupo(centro)(texto); } catch (e) { res = null; }
+            if (req !== asistAlumnosReq) return; // llegó una búsqueda más nueva
+            const ids = new Set(opcionesGrupoAsistencia().map(o => String(o.id)));
+            asistAlumnos = (res || []).map(it => {
+                const g = it.resolver ? it.resolver() : null;
+                const id = g ? String(g.value) : '';
+                return { alumno: true, id, clave: g?.label || '', titulo: it.titulo, sub: it.sub, deshabilitado: it.deshabilitado || !ids.has(id) };
+            });
+            asistAlumnosEstado = res === null ? 'error' : '';
+            asistAlumnosTexto = texto;
+            const input = document.getElementById('asistenciaGrupoInput');
+            if (input && document.activeElement === input) buscarGruposAsistencia(input.value, true);
+        }, 300);
+    }
 
     const normGrupo = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
     const escGrupo = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5547,7 +5587,7 @@
         grupoAsistenciaActivo = -1;
     }
 
-    function buscarGruposAsistencia(query = '') {
+    function buscarGruposAsistencia(query = '', desdeAlumnos = false) {
         const div = document.getElementById('asistencia-grupo-sugerencia');
         const input = document.getElementById('asistenciaGrupoInput');
         if (!div) return;
@@ -5568,18 +5608,26 @@
             if (normGrupo(o.texto).includes(filtro)) return 3;
             return -1;
         };
-        grupoAsistenciaOpciones = opcionesGrupoAsistencia()
+        const locales = opcionesGrupoAsistencia()
             .map(o => ({ ...o, r: rank(o) }))
             .filter(o => o.r >= 0)
-            .sort((a, b) => a.r - b.r || a.clave.localeCompare(b.clave, 'es', { numeric: true }));
+            .sort((a, b) => a.r - b.r || a.clave.localeCompare(b.clave, 'es', { numeric: true }))
+            .slice(0, 60);
+
+        // También por nombre de alumno (lleva a su grupo)
+        if (!desdeAlumnos) buscarAlumnosAsistencia(filtro ? query.trim() : '');
+        const alumnos = filtro ? asistAlumnos : [];
+        grupoAsistenciaOpciones = [...locales, ...alumnos];
 
         div.style.display = 'block';
         input?.setAttribute('aria-expanded', 'true');
 
         if (grupoAsistenciaOpciones.length === 0) {
             grupoAsistenciaActivo = -1;
+            const buscando = filtro && asistAlumnosEstado === 'buscando';
             div.innerHTML = `<div class="tw:px-3 tw:py-3 tw:text-center tw:text-[0.8125rem] tw:text-slate-500">${
-                opcionesGrupoAsistencia().length ? `Ningún grupo coincide con “${escGrupo(query.trim())}”` : 'No hay grupos para este plantel'}</div>`;
+                buscando ? 'Buscando alumnos…'
+                : (opcionesGrupoAsistencia().length ? `Ningún grupo ni alumno coincide con “${escGrupo(query.trim())}”` : 'No hay grupos para este plantel')}</div>`;
             return;
         }
 
@@ -5590,15 +5638,35 @@
     function renderSugerenciasGrupoAsistencia() {
         const div = document.getElementById('asistencia-grupo-sugerencia');
         const sel = document.getElementById('asistenciaGrupoSelect');
-        div.innerHTML = grupoAsistenciaOpciones.slice(0, 60).map((o, i) => `
+        const titulo = (t) => `<div class="tw:px-3 tw:pt-2 tw:pb-1 tw:text-[0.6875rem] tw:font-semibold tw:uppercase tw:tracking-[0.06em] tw:text-slate-400">${t}</div>`;
+        const hayAlumnos = grupoAsistenciaOpciones.some(o => o.alumno);
+        let html = '';
+        grupoAsistenciaOpciones.forEach((o, i) => {
+            const prev = grupoAsistenciaOpciones[i - 1];
+            if (hayAlumnos && i === 0 && !o.alumno) html += titulo('Grupos');
+            if (o.alumno && (!prev || !prev.alumno)) html += titulo('Alumnos');
+            const fondo = i === grupoAsistenciaActivo ? 'tw:bg-brand-50' : 'tw:bg-transparent tw:hover:bg-slate-50';
+            if (o.alumno) {
+                html += `
+            <button type="button" role="option" ${o.deshabilitado ? 'disabled aria-disabled="true"' : `data-id="${escGrupo(o.id)}"`} id="grupo-asist-opt-${i}" aria-selected="${i === grupoAsistenciaActivo}"
+                class="tw:block tw:w-full tw:border-0 tw:px-3 tw:py-2 tw:text-left tw:transition-colors ${o.deshabilitado ? 'tw:cursor-not-allowed tw:bg-transparent tw:opacity-60' : `tw:cursor-pointer ${fondo}`}">
+                <span class="tw:block tw:truncate tw:text-[0.8125rem] tw:font-semibold tw:text-slate-900">${escGrupo(o.titulo)}</span>
+                <span class="tw:block tw:truncate tw:text-[0.75rem] tw:text-slate-500">${escGrupo(o.sub)}</span>
+            </button>`;
+                return;
+            }
+            html += `
             <button type="button" role="option" data-id="${escGrupo(o.id)}" id="grupo-asist-opt-${i}" aria-selected="${i === grupoAsistenciaActivo}"
-                class="tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:justify-between tw:gap-3 tw:border-0 tw:px-3 tw:py-2 tw:text-left tw:transition-colors ${i === grupoAsistenciaActivo ? 'tw:bg-brand-50' : 'tw:bg-transparent tw:hover:bg-slate-50'}">
+                class="tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:justify-between tw:gap-3 tw:border-0 tw:px-3 tw:py-2 tw:text-left tw:transition-colors ${fondo}">
                 <span class="tw:font-mono tw:text-[0.8125rem] tw:font-semibold tw:text-slate-900">${escGrupo(o.clave)}</span>
                 <span class="tw:flex tw:items-center tw:gap-2">
                     ${o.modalidad ? `<span class="tw:truncate tw:text-[0.75rem] tw:text-slate-500">${escGrupo(o.modalidad)}</span>` : ''}
                     ${sel && sel.value == o.id ? '<i data-lucide="check" class="tw:size-4 tw:text-brand-700"></i>' : ''}
                 </span>
-            </button>`).join('');
+            </button>`;
+        });
+        if (asistAlumnosEstado === 'buscando' && grupoAsistenciaOpciones.length) html += `<div class="tw:px-3 tw:py-2 tw:text-[0.75rem] tw:text-slate-400">Buscando alumnos…</div>`;
+        div.innerHTML = html;
 
         // mousedown evita que el blur del input cierre la lista antes del click
         div.querySelectorAll('button[data-id]').forEach(b => {
@@ -5633,7 +5701,7 @@
     function onGrupoAsistenciaKeydown(e) {
         const div = document.getElementById('asistencia-grupo-sugerencia');
         const abierta = div && div.style.display !== 'none';
-        const n = Math.min(grupoAsistenciaOpciones.length, 60);
+        const n = grupoAsistenciaOpciones.length;
 
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
@@ -5647,12 +5715,12 @@
             if (!abierta) return;
             e.preventDefault();
             const o = grupoAsistenciaOpciones[grupoAsistenciaActivo >= 0 ? grupoAsistenciaActivo : 0];
-            if (o) seleccionarGrupoAsistencia(o.id);
+            if (o && !o.deshabilitado) seleccionarGrupoAsistencia(o.id);
         } else if (e.key === 'Escape') {
             cerrarSugerenciasGrupoAsistencia();
         } else if (e.key === 'Tab' && abierta && grupoAsistenciaActivo >= 0) {
             const o = grupoAsistenciaOpciones[grupoAsistenciaActivo];
-            if (o) seleccionarGrupoAsistencia(o.id);
+            if (o && !o.deshabilitado) seleccionarGrupoAsistencia(o.id);
         }
     }
 
