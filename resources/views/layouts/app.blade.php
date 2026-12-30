@@ -498,6 +498,10 @@
             ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
             ->implode('');
         $rolUsuario = ucfirst(mb_strtolower((string) session('rol')));
+        if (!array_key_exists('foto_v', session()->all())) {
+            \App\Http\Controllers\PerfilController::cargarFotoEnSesion(); // una vez por sesión
+        }
+        $fotoUsuario = session('foto_v') ? url('/perfil/foto') . '?v=' . session('foto_v') : null;
     @endphp
 
     @include('components.sidebar')
@@ -517,9 +521,13 @@
             {{-- Perfil como "pill" interactivo --}}
             <button type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de {{ $nombreUsuario }}"
                 class="tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-2.5 tw:border tw:border-slate-200 tw:bg-white tw:py-1 tw:pr-3 tw:pl-1 tw:transition-colors tw:duration-150 tw:hover:bg-slate-50 tw:aria-expanded:bg-slate-50 tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-brand-500">
-                <span class="tw:flex tw:size-8 tw:shrink-0 tw:items-center tw:justify-center tw:bg-brand-700 tw:text-[0.8125rem] tw:font-semibold tw:text-white">{{ $iniciales }}</span>
+                @if($fotoUsuario)
+                    <img src="{{ $fotoUsuario }}" alt="" class="tw:size-8 tw:shrink-0 tw:object-cover" data-avatar-usuario>
+                @else
+                    <span class="tw:flex tw:size-8 tw:shrink-0 tw:items-center tw:justify-center tw:bg-brand-700 tw:text-[0.8125rem] tw:font-semibold tw:text-white" data-avatar-usuario>{{ $iniciales }}</span>
+                @endif
                 <span class="tw:hidden tw:flex-col tw:text-left tw:leading-tight tw:sm:flex">
-                    <span class="tw:max-w-[200px] tw:truncate tw:text-[0.8125rem] tw:font-semibold tw:text-slate-900">{{ $nombreUsuario }}</span>
+                    <span class="tw:max-w-[200px] tw:truncate tw:text-[0.8125rem] tw:font-semibold tw:text-slate-900" data-nombre-usuario>{{ $nombreUsuario }}</span>
                     @if($rolUsuario)
                         <span class="tw:text-[0.6875rem] tw:font-medium tw:text-slate-500">{{ $rolUsuario }}</span>
                     @endif
@@ -530,7 +538,7 @@
             {{-- .dropdown-menu: Bootstrap controla display; no añadir utilidades de display --}}
             <ul class="dropdown-menu dropdown-menu-end tw:mt-2 tw:min-w-[220px] tw:border tw:border-slate-200 tw:p-1.5 tw:shadow-raised">
                 <li class="tw:px-3 tw:pt-2 tw:pb-2.5">
-                    <p class="tw:m-0 tw:truncate tw:text-[0.8125rem] tw:font-semibold tw:text-slate-900">{{ $nombreUsuario }}</p>
+                    <p class="tw:m-0 tw:truncate tw:text-[0.8125rem] tw:font-semibold tw:text-slate-900" data-nombre-usuario>{{ $nombreUsuario }}</p>
                     @if($rolUsuario)
                         <p class="tw:m-0 tw:text-xs tw:text-slate-500">{{ $rolUsuario }}</p>
                     @endif

@@ -75,7 +75,13 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
     Route::get('/home', [DashboardController::class, 'index'])->name('home');
     Route::get('/dashboard/stats', [DashboardController::class, 'stats'])->name('dashboard.stats');
 
-    Route::get('/editarPerfil', [PerfilController::class, 'index']);
+    // Perfil propio (la cuenta sale de la sesión; las reglas están en PerfilController y en la API)
+    Route::get('/editarPerfil', [PerfilController::class, 'index'])->name('perfil');
+    Route::get('/perfil/foto', [PerfilController::class, 'foto'])->name('perfil.foto');
+    Route::post('/perfil/foto', [PerfilController::class, 'subirFoto'])->middleware('throttle:10,1')->name('perfil.foto.subir');
+    Route::delete('/perfil/foto', [PerfilController::class, 'quitarFoto'])->name('perfil.foto.quitar');
+    Route::put('/perfil/nombre', [PerfilController::class, 'nombre'])->middleware('throttle:10,1')->name('perfil.nombre');
+    Route::put('/perfil/password', [PerfilController::class, 'password'])->middleware('throttle:5,1')->name('perfil.password');
 
     // Restablecer contraseña de usuarios administrativos (cuentas admin exigen correo maestro)
     Route::post('/usuarios/restablecer-password', [AuthController::class, 'restablecerPassword'])

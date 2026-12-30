@@ -31,6 +31,11 @@ class AuthSession
 
         $response = $next($request);
 
+        // Las imágenes privadas (foto de perfil, capturas de tickets) traen su propia caché privada
+        if (str_starts_with((string) $response->headers->get('Content-Type'), 'image/')) {
+            return $response;
+        }
+
         $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate');
         $response->headers->set('Pragma', 'no-cache');
         $response->headers->set('Expires', '0');
