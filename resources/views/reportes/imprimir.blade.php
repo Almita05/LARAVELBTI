@@ -934,6 +934,45 @@
                     </div>
                 </div>
 
+                {{-- ============ CONTROL DE EXTRAORDINARIOS (BGNE) ============ --}}
+                <div class="tab-pane fade" id="pane-control_extra_bgne" role="tabpanel">
+                    <x-imprimir.pane-header icon="clipboard-pen" title="Control de extraordinarios">
+                        Formato de calificaciones extraordinarias. Se llenan la clave del grupo y el sistema (sábados o domingos); el docente escribe a mano los alumnos, la asignatura y las calificaciones.
+                    </x-imprimir.pane-header>
+
+                    <div class="tw:grid tw:grid-cols-1 tw:gap-4 tw:md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                        <div class="tw:relative">
+                            <label for="extraBgneGrupoInput" class="{{ $label }}">Grupo</label>
+                            <div class="tw:relative">
+                                <i data-lucide="users-round" class="{{ $fieldIcon }}"></i>
+                                <input type="text" id="extraBgneGrupoInput" class="{{ $inputIcon }} tw:pr-10" placeholder="Clave del grupo o nombre del alumno…" autocomplete="off"
+                                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="extraBgneGrupoLista">
+                                <button type="button" id="extraBgneGrupoLimpiar" class="{{ $iconBtn }}" style="display: none;" aria-label="Limpiar grupo" title="Limpiar">
+                                    <i data-lucide="x" class="tw:mx-auto tw:size-4"></i>
+                                </button>
+                            </div>
+                            <div id="extraBgneGrupoLista" role="listbox" class="{{ $sugerencias }}" style="display: none;"></div>
+                        </div>
+                        <div>
+                            <label for="extraBgneRenglonesSelect" class="{{ $label }}">Renglones</label>
+                            <select id="extraBgneRenglonesSelect" class="{{ $input }}">
+                                @foreach ([5, 10, 15, 20] as $n)
+                                    <option value="{{ $n }}" @selected($n === 10)>{{ $n }} alumnos</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="tw:mt-6 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4 tw:border-t tw:border-slate-100 tw:pt-5">
+                        <p id="extraBgneResumen" class="tw:m-0 tw:flex tw:items-center tw:gap-2 tw:text-[0.8125rem] tw:text-slate-500">
+                            <i data-lucide="info" class="tw:size-4 tw:shrink-0"></i> Elige el grupo para poner su clave y sistema en el formato.
+                        </p>
+                        <button type="button" class="{{ $btnPrimary }}" onclick="generarControlExtraBgnePdf()">
+                            <i data-lucide="printer" class="tw:size-4"></i> Generar formato (PDF)
+                        </button>
+                    </div>
+                </div>
+
                 {{-- ============ LISTA DE ASISTENCIAS ============ --}}
                 <div class="tab-pane fade" id="pane-asistencias" role="tabpanel">
                     <x-imprimir.pane-header icon="calendar-check" title="Lista de asistencias">
@@ -1607,7 +1646,8 @@
             { id: 'credencial', nombre: 'Credencial escolar' },
             { id: 'extraordinario', nombre: 'Examen extraordinario' },
             { id: 'asistencias', nombre: 'Lista de asistencias' },
-            { id: 'actas_bgne', nombre: 'Actas ordinario' }
+            { id: 'actas_bgne', nombre: 'Actas ordinario' },
+            { id: 'control_extra_bgne', nombre: 'Control de extraordinarios' }
         ],
         'INF': [
             { id: 'credencial', nombre: 'Credencial escolar' },
@@ -5423,6 +5463,49 @@
     }
 
     document.addEventListener('DOMContentLoaded', initActasBgne);
+
+    // ==========================================
+    // CONTROL DE EXTRAORDINARIOS (BGNE): formato en blanco con clave y sistema del grupo
+    // ==========================================
+    const extraBgne = {};
+
+    function initControlExtraBgne() {
+        if (!document.getElementById('extraBgneGrupoInput')) return;
+        extraBgne.grupo = crearCombo({
+            id: 'extraBgneGrupo',
+            mono: true,
+            remoto: buscarAlumnosParaGrupo(3),
+            getItems: () => (window.gruposDb || [])
+                .filter(g => (g.id_centroTrabajo ?? g.idCentroTrabajo ?? g.id_centro_trabajo) == 3)
+                .map(g => ({ value: String(g.id), label: g.clave, sub: g.modalidadHorario || '' })),
+            onChange: (item) => {
+                const resumen = document.getElementById('extraBgneResumen');
+                const g = item ? (window.gruposDb || []).find(x => String(x.id) === String(item.value)) : null;
+                const sistema = g?.modalidadHorario ? ` · ${escGrupo(g.modalidadHorario)}` : '';
+                resumen.innerHTML = item
+                    ? `<i data-lucide="users-round" class="tw:size-4 tw:shrink-0"></i> <span>Formato para <strong class="tw:font-semibold tw:text-slate-900">${escGrupo(item.label)}</strong>${sistema}</span>`
+                    : '<i data-lucide="info" class="tw:size-4 tw:shrink-0"></i> Elige el grupo para poner su clave y sistema en el formato.';
+                if (window.lucide?.createIcons) lucide.createIcons();
+            },
+        });
+    }
+
+    function generarControlExtraBgnePdf() {
+        const grupo = extraBgne.grupo?.valor;
+        if (!grupo) {
+            Swal.fire({ icon: 'warning', title: 'Elige un grupo', text: 'El formato lleva la clave y el sistema del grupo.', confirmButtonColor: '#26687B' })
+                .then(() => extraBgne.grupo?.input?.focus());
+            return;
+        }
+        const params = new URLSearchParams({
+            id_grupo: grupo.value,
+            clave_grupo: grupo.label,
+            renglones: document.getElementById('extraBgneRenglonesSelect').value || '10',
+        });
+        window.open(`/reportes/control-extraordinarios-bgne-pdf?${params}`, '_blank');
+    }
+
+    document.addEventListener('DOMContentLoaded', initControlExtraBgne);
 
     // ==========================================
     // GRUPO (Lista de asistencias): combobox escribible

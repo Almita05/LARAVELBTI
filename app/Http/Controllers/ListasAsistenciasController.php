@@ -470,10 +470,7 @@ class ListasAsistenciasController extends Controller
             try { return $mayus(Carbon::parse($valor)->locale('es')->translatedFormat('d \d\e F Y')); } catch (\Throwable $e) { return ''; }
         };
 
-        // Sistema según la modalidad del grupo (SÁBADOS / DOMINGOS)
-        $modalidad = $mayus($grupo->modalidadHorario ?? $request->get('modalidad', ''));
-        $sistema = str_contains($modalidad, 'DOMINGO') ? 'DOMINGOS'
-            : ((str_contains($modalidad, 'SABADO') || str_contains($modalidad, 'SÁBADO')) ? 'SÁBADOS' : $modalidad);
+        $sistema = $this->sistemaBgne($grupo, $request->get('modalidad', ''));
 
         // Logo propio del BGNE si existe; si no, el institucional
         $logo = file_exists(public_path('img/logo_bgne.png')) ? 'img/logo_bgne.png' : 'img/logo.png';
@@ -492,6 +489,41 @@ class ListasAsistenciasController extends Controller
         ])->setPaper('letter', 'landscape');
 
         $archivo = 'acta_bgne_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) ($claveGrupo ?: $idGrupo)) . '.pdf';
+        return $pdf->stream($archivo);
+    }
+
+    /** Sistema del grupo BGNE según su modalidad: SÁBADOS / DOMINGOS (o la modalidad tal cual). */
+    private function sistemaBgne(?object $grupo, $modalidadRespaldo = ''): string
+    {
+        $modalidad = mb_strtoupper(trim((string) ($grupo->modalidadHorario ?? $modalidadRespaldo)), 'UTF-8');
+        if (str_contains($modalidad, 'DOMINGO')) return 'DOMINGOS';
+        if (str_contains($modalidad, 'SABADO') || str_contains($modalidad, 'SÁBADO')) return 'SÁBADOS';
+        return $modalidad;
+    }
+
+    /**
+     * Control de calificaciones extraordinarias (BGNE). Solo se llenan la clave del grupo y el sistema;
+     * el docente escribe a mano alumnos, asignatura, módulo y calificaciones.
+     */
+    public function generarPdfControlExtraBgne(Request $request)
+    {
+        $request->validate([
+            'id_grupo' => 'required',
+            'renglones' => 'nullable|integer|between:1,30',
+        ]);
+
+        $idGrupo = $request->get('id_grupo');
+        $grupo = $this->grupoPorId($idGrupo);
+        $claveGrupo = mb_strtoupper(trim((string) ($grupo->clave ?? $request->get('clave_grupo', ''))), 'UTF-8');
+
+        $pdf = Pdf::loadView('actas_ordinario.pdf_control_extra_bgne', [
+            'grupo'     => $claveGrupo,
+            'sistema'   => $this->sistemaBgne($grupo, $request->get('modalidad', '')),
+            'renglones' => (int) ($request->get('renglones') ?: 10),
+            'logo'      => file_exists(public_path('img/logo_bgne.png')) ? 'img/logo_bgne.png' : 'img/logo.png',
+        ])->setPaper('letter', 'landscape');
+
+        $archivo = 'extraordinarios_bgne_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) ($claveGrupo ?: $idGrupo)) . '.pdf';
         return $pdf->stream($archivo);
     }
 
