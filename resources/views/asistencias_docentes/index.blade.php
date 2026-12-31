@@ -598,7 +598,7 @@
                     </button>
                     <div class="period-dates">
                         <i class="fa-regular fa-calendar-days me-2" style="color: var(--color-brand-700);"></i>
-                        <span id="lblPeriodDates">01 Ago 2026 - 15 Ago 2026</span>
+                        <span id="lblPeriodDates">Cargando…</span>
                     </div>
                     <button class="btn-period-arrow" id="btnNextPeriod" title="Siguiente Quincena">
                         <i class="fa-solid fa-chevron-right"></i>
@@ -758,10 +758,11 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    // Current date state: starts in August 1, 2026
-    let currentYear = 2026;
-    let currentMonthIdx = 7; // August
-    let currentPeriod = 1; // 1: 1st-15th, 2: 16th-End
+    // Arranca en la quincena de hoy (1: del 1 al 15, 2: del 16 al fin de mes)
+    const hoy = new Date();
+    let currentYear = hoy.getFullYear();
+    let currentMonthIdx = hoy.getMonth();
+    let currentPeriod = hoy.getDate() <= 15 ? 1 : 2;
 
     const monthsNames = [
         "Ene", "Feb", "Mar", "Abr", "May", "Jun", 
