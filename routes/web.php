@@ -88,6 +88,10 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
     Route::delete('/perfil/foto', [PerfilController::class, 'quitarFoto'])->name('perfil.foto.quitar');
     Route::put('/perfil/nombre', [PerfilController::class, 'nombre'])->middleware('throttle:10,1')->name('perfil.nombre');
     Route::put('/perfil/password', [PerfilController::class, 'password'])->middleware('throttle:5,1')->name('perfil.password');
+    Route::get('/perfil/seguridad', [PerfilController::class, 'seguridad'])->name('perfil.seguridad');
+    Route::post('/perfil/correo/codigo', [PerfilController::class, 'codigoCorreo'])->middleware('throttle:5,1')->name('perfil.correo.codigo');
+    Route::post('/perfil/correo/confirmar', [PerfilController::class, 'confirmarCorreo'])->middleware('throttle:10,1')->name('perfil.correo.confirmar');
+    Route::post('/perfil/password/codigo', [PerfilController::class, 'codigoPassword'])->middleware('throttle:5,1')->name('perfil.password.codigo');
 
     // Restablecer contraseña de usuarios administrativos (cuentas admin exigen correo maestro)
     Route::post('/usuarios/restablecer-password', [AuthController::class, 'restablecerPassword'])

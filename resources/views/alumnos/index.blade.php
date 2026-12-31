@@ -466,6 +466,19 @@
     color: #64748B;
 }
 .timeline__autor i { font-size: 15px; }
+.timeline__autor time { font-family: 'JetBrains Mono', ui-monospace, monospace; color: #475569; }
+.timeline__resumen { margin-top: 4px; font-size: 0.8125rem; color: #334155; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; word-break: break-word; }
+.timeline__resumen strong { font-weight: 600; color: #475569; }
+.timeline__reciente { margin-left: 6px; padding: 1px 6px; font-size: 0.625rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-brand-700, #26687B); background: var(--color-brand-100, #E6F0F2); vertical-align: middle; }
+.timeline__desglose { margin-top: 6px; }
+.timeline__desglose > summary { cursor: pointer; list-style: none; font-size: 0.75rem; font-weight: 600; color: var(--color-brand-700, #26687B); }
+.timeline__desglose > summary::-webkit-details-marker { display: none; }
+.timeline__desglose > summary::before { content: '▸ '; }
+.timeline__desglose[open] > summary::before { content: '▾ '; }
+.timeline__desglose > summary:hover { text-decoration: underline; }
+.historial-dia + .historial-dia { margin-top: 22px; }
+.historial-dia__titulo { margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid #E2E8F0; font-size: 0.8125rem; font-weight: 700; color: #0F172A; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.historial-dia__sub { font-size: 0.75rem; font-weight: 400; color: #64748B; text-align: right; }
 
 .historial-estado { padding: 48px 12px; text-align: center; color: #64748B; font-size: 0.8125rem; }
 .historial-estado i { display: block; margin-bottom: 8px; font-size: 28px; color: #CBD5E1; }
@@ -3017,39 +3030,104 @@ document.addEventListener("DOMContentLoaded", function() {
     let historialReq = 0;
     let historialCierreTimer = null;
 
-    function fmtFechaHistorial(iso) {
-        const d = new Date(iso);
-        if (isNaN(d)) return '—';
-        const fecha = d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
-        const hora = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
-        return `${fecha}, ${hora}`;
+    const fmtDia = (d, conAnio) => d.toLocaleDateString('es-MX', conAnio
+        ? { day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long' });
+    const fmtHora = (d) => d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const claveDia = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+    /** "Hoy", "Ayer", "Hace 5 días · lunes 22 de diciembre" o la fecha completa si es de hace más de un mes. */
+    function etiquetaDiaHistorial(d) {
+        const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+        const dia = new Date(d); dia.setHours(0, 0, 0, 0);
+        const dias = Math.round((hoy - dia) / 86400000);
+        const texto = fmtDia(d, d.getFullYear() !== hoy.getFullYear() || dias > 31);
+        if (dias <= 0) return { titulo: 'Hoy', sub: texto };
+        if (dias === 1) return { titulo: 'Ayer', sub: texto };
+        if (dias <= 31) return { titulo: `Hace ${dias} días`, sub: texto };
+        const meses = Math.round(dias / 30.4);
+        return { titulo: texto.charAt(0).toUpperCase() + texto.slice(1), sub: meses < 12 ? `hace ${meses} ${meses === 1 ? 'mes' : 'meses'}` : 'hace más de un año' };
     }
 
-    function renderEventoHistorial(ev) {
+    /** Valores guardados como "Wed, 18 Oct 2006 00:00:00 GMT" o "2006-10-18" → "18 oct 2006". */
+    function valorHistorial(v) {
+        const s = String(v ?? '').trim();
+        if (/^[A-Za-z]{3}, \d{1,2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(s) || /^\d{4}-\d{2}-\d{2}([ T]00:00(:00)?)?$/.test(s)) {
+            const d = new Date(/^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) + 'T00:00:00Z' : s);
+            if (!isNaN(d)) return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '');
+        }
+        return s || '—';
+    }
+
+    const listaCampos = (nombres) => nombres.length <= 1 ? (nombres[0] || '')
+        : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+
+    function cambioHistorialHtml(c, conCampo) {
+        const esc = escAttrAlumno;
+        return `
+            <div class="timeline__cambio">
+                ${conCampo ? `<span class="timeline__campo">${esc(c.campo)}</span>` : ''}
+                <span class="timeline__valores">
+                    <span class="timeline__antes">${esc(valorHistorial(c.antes))}</span>
+                    <i class="ti ti-arrow-right timeline__flecha" aria-label="cambió a"></i>
+                    <span class="timeline__despues">${esc(valorHistorial(c.despues))}</span>
+                </span>
+            </div>`;
+    }
+
+    function renderEventoHistorial(ev, esPrimero) {
         const esc = escAttrAlumno;
         const tipo = TIPOS_HISTORIAL[ev.tipo] || TIPOS_HISTORIAL.PERFIL;
         const cambios = Array.isArray(ev.cambios) ? ev.cambios : [];
-        const detalle = cambios.length ? `
-            <div class="timeline__detalle">
-                ${cambios.map(c => `
-                    <div class="timeline__cambio">
-                        ${cambios.length > 1 || ev.tipo === 'PERFIL' ? `<span class="timeline__campo">${esc(c.campo)}</span>` : ''}
-                        <span class="timeline__valores">
-                            <span class="timeline__antes">${esc(c.antes)}</span>
-                            <i class="ti ti-arrow-right timeline__flecha" aria-label="cambió a"></i>
-                            <span class="timeline__despues">${esc(c.despues)}</span>
-                        </span>
-                    </div>`).join('')}
-            </div>` : '';
+        const d = new Date(ev.fecha);
+        const hora = isNaN(d) ? '' : fmtHora(d);
+
+        // Qué pasó, en una línea. Con un solo cambio se ve directo; con varios, se nombran y el detalle se abre a mano.
+        let resumen = '';
+        if (cambios.length === 1) {
+            const c = cambios[0];
+            resumen = `<div class="timeline__resumen">${ev.tipo === 'PERFIL' ? `<strong>${esc(c.campo)}:</strong> ` : ''}
+                <span class="timeline__antes">${esc(valorHistorial(c.antes))}</span>
+                <i class="ti ti-arrow-right timeline__flecha" aria-label="cambió a"></i>
+                <span class="timeline__despues">${esc(valorHistorial(c.despues))}</span></div>`;
+        } else if (cambios.length > 1) {
+            const nombres = cambios.map(c => c.campo);
+            const visibles = nombres.length > 4 ? [...nombres.slice(0, 3), `${nombres.length - 3} más`] : nombres;
+            resumen = `<div class="timeline__resumen">Cambió ${esc(listaCampos(visibles))}.</div>
+                <details class="timeline__desglose">
+                    <summary>Ver antes y después (${cambios.length})</summary>
+                    <div class="timeline__detalle">${cambios.map(c => cambioHistorialHtml(c, true)).join('')}</div>
+                </details>`;
+        }
 
         return `
             <li class="timeline__item ${tipo.clase}">
                 <span class="timeline__dot" aria-hidden="true"></span>
-                <time class="timeline__fecha" datetime="${esc(ev.fecha)}">${fmtFechaHistorial(ev.fecha)}</time>
-                <p class="timeline__titulo">${esc(ev.titulo)}</p>
-                ${detalle}
-                <div class="timeline__autor"><i class="ti ti-user-circle"></i> ${esc(ev.usuario || 'Usuario no registrado')}</div>
+                <p class="timeline__titulo">${esc(ev.titulo)}${esPrimero ? ' <span class="timeline__reciente">Último cambio</span>' : ''}</p>
+                ${resumen}
+                <div class="timeline__autor">
+                    <time datetime="${esc(ev.fecha)}">${esc(hora)}</time>
+                    <span aria-hidden="true">·</span>
+                    <span>${esc(ev.usuario || 'Usuario no registrado')}</span>
+                </div>
             </li>`;
+    }
+
+    /** Eventos (más recientes primero) agrupados por día, con encabezado "Hoy / Ayer / Hace N días". */
+    function renderHistorial(eventos) {
+        let html = '', diaActual = null, abierto = false;
+        eventos.forEach((ev, i) => {
+            const d = new Date(ev.fecha);
+            const clave = isNaN(d) ? 'sin-fecha' : claveDia(d);
+            if (clave !== diaActual) {
+                if (abierto) html += '</ol></section>';
+                const et = isNaN(d) ? { titulo: 'Sin fecha', sub: '' } : etiquetaDiaHistorial(d);
+                html += `<section class="historial-dia"><h3 class="historial-dia__titulo">${escAttrAlumno(et.titulo)}
+                    ${et.sub ? `<span class="historial-dia__sub">${escAttrAlumno(et.sub)}</span>` : ''}</h3><ol class="timeline">`;
+                diaActual = clave; abierto = true;
+            }
+            html += renderEventoHistorial(ev, i === 0);
+        });
+        return html + (abierto ? '</ol></section>' : '');
     }
 
     window.abrirHistorialAlumno = function(idAlumno, nombre) {
@@ -3076,7 +3154,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 if (!resp?.success) throw new Error(resp?.message);
                 const eventos = resp.data || [];
                 body.innerHTML = eventos.length
-                    ? `<ol class="timeline">${eventos.map(renderEventoHistorial).join('')}</ol>`
+                    ? renderHistorial(eventos)
                     : `<div class="historial-estado"><i class="ti ti-history"></i>Aún no hay cambios registrados para este alumno.</div>`;
             })
             .catch(() => {

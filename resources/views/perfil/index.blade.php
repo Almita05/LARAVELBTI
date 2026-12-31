@@ -9,6 +9,7 @@
      * Editar perfil de la cuenta en sesión.
      * - Foto: todos. Nombre: administrativos y personal (el del docente es oficial).
      * - Contraseña: solo el admin, aquí. Las de los demás las cambia el admin.
+     * - Correo de seguridad (admin): con correo ligado, cambiar la contraseña pide un código enviado a ese correo.
      * Los elementos que el JS muestra/oculta usan el atributo `hidden` (sin utilidades de display).
      */
     $card      = 'tw:border tw:border-slate-200 tw:bg-white tw:shadow-card';
@@ -95,6 +96,56 @@
         </div>
     </section>
 
+    {{-- ===================== CORREO DE SEGURIDAD (solo admin) ===================== --}}
+    @if($puedePassword)
+    <section class="{{ $card }} tw:p-6" id="seccionSeguridad">
+        <h2 class="{{ $sectionTitle }}">Correo de seguridad</h2>
+
+        <div class="tw:flex tw:flex-col tw:gap-3 tw:sm:flex-row tw:sm:items-center tw:sm:justify-between">
+            <div class="tw:flex tw:min-w-0 tw:items-start tw:gap-3">
+                <i data-lucide="shield-check" class="tw:mt-0.5 tw:size-5 tw:shrink-0 tw:text-brand-700"></i>
+                <div class="tw:min-w-0">
+                    <p id="segEstado" class="tw:m-0 tw:text-sm tw:font-medium tw:text-slate-900">Consultando...</p>
+                    <p id="segDetalle" class="{{ $hint }}">Liga tu correo de Google (Gmail). Para cambiar la contraseña te llegará un código a ese correo.</p>
+                </div>
+            </div>
+            <button type="button" id="btnLigarCorreo" class="{{ $btnSecondary }} tw:shrink-0" hidden>
+                <i data-lucide="mail" class="tw:size-4"></i>
+                <span id="btnLigarTexto">Ligar correo</span>
+            </button>
+        </div>
+
+        <p id="segSinEnvio" class="tw:m-0 tw:mt-3 tw:border tw:border-slate-200 tw:bg-slate-50 tw:px-3 tw:py-2 tw:text-xs tw:text-slate-600" hidden>
+            El servidor todavía no tiene configurado el envío de correos. Avisa a sistemas para activarlo.
+        </p>
+
+        <form id="formCorreo" class="tw:mt-5 tw:flex tw:flex-col tw:gap-4 tw:border-t tw:border-slate-100 tw:pt-5" novalidate hidden>
+            <div class="tw:grid tw:grid-cols-1 tw:gap-4 tw:sm:grid-cols-2">
+                <div>
+                    <label for="segCorreo" class="{{ $label }}">Correo</label>
+                    <input type="email" id="segCorreo" class="{{ $input }}" maxlength="255" autocomplete="email" placeholder="tucorreo@gmail.com" required>
+                </div>
+                <div>
+                    <label for="segActual" class="{{ $label }}">Contraseña actual</label>
+                    <input type="password" id="segActual" class="{{ $input }}" autocomplete="current-password" required>
+                </div>
+            </div>
+            <div id="segPasoCodigo" hidden>
+                <label for="segCodigo" class="{{ $label }}">Código que te llegó al correo</label>
+                <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
+                    <input type="text" id="segCodigo" class="{{ $input }} tw:max-w-[160px] tw:font-mono tw:tracking-[0.3em]" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+                    <button type="button" id="segReenviar" class="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:text-[0.8125rem] tw:font-medium tw:text-brand-700 tw:hover:underline tw:disabled:cursor-default tw:disabled:text-slate-400 tw:disabled:no-underline">Reenviar código</button>
+                </div>
+                <p id="segCodigoHint" class="{{ $hint }}"></p>
+            </div>
+            <div class="tw:flex tw:justify-end tw:gap-2">
+                <button type="button" id="segCancelar" class="{{ $btnSecondary }}">Cancelar</button>
+                <button type="submit" id="segEnviar" class="{{ $btnPrimary }}">Enviar código</button>
+            </div>
+        </form>
+    </section>
+    @endif
+
     {{-- ===================== CONTRASEÑA ===================== --}}
     <section class="{{ $card }} tw:p-6">
         <h2 class="{{ $sectionTitle }}">Contraseña</h2>
@@ -116,8 +167,17 @@
                         <input type="password" id="pwConfirmar" class="{{ $input }}" autocomplete="new-password" required>
                     </div>
                 </div>
-                <div class="tw:flex tw:justify-end">
-                    <button type="submit" id="btnGuardarPassword" class="{{ $btnPrimary }}">Cambiar contraseña</button>
+                <div id="pwPasoCodigo" hidden>
+                    <label for="pwCodigo" class="{{ $label }}">Código que te llegó al correo</label>
+                    <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
+                        <input type="text" id="pwCodigo" class="{{ $input }} tw:max-w-[160px] tw:font-mono tw:tracking-[0.3em]" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+                        <button type="button" id="pwReenviar" class="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:text-[0.8125rem] tw:font-medium tw:text-brand-700 tw:hover:underline tw:disabled:cursor-default tw:disabled:text-slate-400 tw:disabled:no-underline">Reenviar código</button>
+                    </div>
+                    <p id="pwCodigoHint" class="{{ $hint }}"></p>
+                </div>
+                <div class="tw:flex tw:items-center tw:justify-between tw:gap-3">
+                    <p id="pwAvisoCorreo" class="{{ $hint }}" hidden></p>
+                    <button type="submit" id="btnGuardarPassword" class="{{ $btnPrimary }} tw:ml-auto">Cambiar contraseña</button>
                 </div>
             </form>
         @else
@@ -276,9 +336,142 @@
         });
     }
 
+    // ===================== CORREO DE SEGURIDAD (solo admin) =====================
+    const seg = { verificado: false, correoOculto: '', envio: true };
+    const $ = (id) => document.getElementById(id);
+
+    /** Cuenta regresiva en un botón "Reenviar código". */
+    function esperaReenvio(btn, segundos) {
+        clearInterval(btn._t);
+        let quedan = segundos;
+        const pinta = () => {
+            btn.disabled = quedan > 0;
+            btn.textContent = quedan > 0 ? `Reenviar en ${quedan} s` : 'Reenviar código';
+        };
+        pinta();
+        btn._t = setInterval(() => { quedan--; pinta(); if (quedan <= 0) clearInterval(btn._t); }, 1000);
+    }
+
+    function pintarSeguridad() {
+        $('segEstado').textContent = seg.verificado ? `Ligado a ${seg.correoOculto}` : 'Sin correo ligado';
+        $('segDetalle').textContent = seg.verificado
+            ? 'Para cambiar tu contraseña te llegará un código a este correo.'
+            : 'Liga tu correo de Google (Gmail). Para cambiar la contraseña te llegará un código a ese correo.';
+        $('btnLigarTexto').textContent = seg.verificado ? 'Cambiar correo' : 'Ligar correo';
+        $('btnLigarCorreo').hidden = false;
+        $('segSinEnvio').hidden = seg.envio;
+        const aviso = $('pwAvisoCorreo');
+        if (aviso) {
+            aviso.hidden = !seg.verificado;
+            aviso.textContent = seg.verificado ? `Se pedirá un código enviado a ${seg.correoOculto}.` : '';
+        }
+        reiniciarPassword();
+    }
+
+    async function cargarSeguridad() {
+        try {
+            const r = await enviar('{{ route('perfil.seguridad') }}', { method: 'GET' });
+            seg.verificado = !!r.data.verificado;
+            seg.correoOculto = r.data.correo_oculto || '';
+            seg.envio = !!r.data.envio_configurado;
+            pintarSeguridad();
+        } catch (e) {
+            $('segEstado').textContent = 'No se pudo consultar el correo de seguridad';
+            $('segDetalle').textContent = e.message;
+        }
+    }
+
+    const formCorreo = $('formCorreo');
+    let segCodigoEnviado = false;
+
+    function cerrarFormCorreo() {
+        formCorreo.reset();
+        formCorreo.hidden = true;
+        $('segPasoCodigo').hidden = true;
+        $('segCorreo').readOnly = false;
+        $('segEnviar').textContent = 'Enviar código';
+        segCodigoEnviado = false;
+    }
+
+    async function pedirCodigoCorreo() {
+        const correo = $('segCorreo').value.trim();
+        const actual = $('segActual').value;
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(correo)) { aviso('warning', 'Revisa el correo', 'Escribe un correo válido.'); return false; }
+        if (!actual) { aviso('warning', 'Falta un dato', 'Escribe tu contraseña actual.'); return false; }
+        const r = await enviar('{{ route('perfil.correo.codigo') }}', { json: { correo, actual } });
+        $('segCodigoHint').textContent = `Lo mandamos a ${r.data.correo_oculto}. Vence en ${r.data.vigencia_min} minutos. Revisa también la carpeta de spam.`;
+        esperaReenvio($('segReenviar'), 60);
+        return true;
+    }
+
+    if (formCorreo) {
+        cargarSeguridad();
+
+        $('btnLigarCorreo').addEventListener('click', () => {
+            formCorreo.hidden = false;
+            $('segCorreo').focus();
+        });
+        $('segCancelar').addEventListener('click', cerrarFormCorreo);
+
+        $('segReenviar').addEventListener('click', async () => {
+            try { await pedirCodigoCorreo(); listo('Código reenviado'); }
+            catch (e) { aviso('error', 'No se pudo reenviar', e.message); }
+        });
+
+        formCorreo.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const btn = $('segEnviar');
+            btn.disabled = true;
+            try {
+                if (!segCodigoEnviado) {
+                    if (!(await pedirCodigoCorreo())) return;
+                    segCodigoEnviado = true;
+                    $('segCorreo').readOnly = true;
+                    $('segPasoCodigo').hidden = false;
+                    btn.textContent = 'Confirmar correo';
+                    $('segCodigo').focus();
+                    return;
+                }
+                const codigo = $('segCodigo').value.replace(/\D/g, '');
+                if (codigo.length !== 6) return aviso('warning', 'Código', 'Escribe los 6 dígitos que te llegaron.');
+                const r = await enviar('{{ route('perfil.correo.confirmar') }}', { json: { codigo } });
+                seg.verificado = true;
+                seg.correoOculto = r.data.correo_oculto;
+                cerrarFormCorreo();
+                pintarSeguridad();
+                listo('Correo ligado');
+            } catch (e) {
+                aviso('error', 'No se pudo completar', e.message);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    }
+
     // ===================== CONTRASEÑA (solo admin) =====================
     const formPw = document.getElementById('formPassword');
+    let pwCodigoEnviado = false;
+
+    function reiniciarPassword() {
+        if (!formPw) return;
+        pwCodigoEnviado = false;
+        $('pwPasoCodigo').hidden = true;
+        $('pwCodigo').value = '';
+        $('btnGuardarPassword').textContent = seg.verificado ? 'Enviar código' : 'Cambiar contraseña';
+    }
+
+    async function pedirCodigoPassword(actual) {
+        const r = await enviar('{{ route('perfil.password.codigo') }}', { json: { actual } });
+        $('pwCodigoHint').textContent = `Lo mandamos a ${r.data.correo_oculto}. Vence en ${r.data.vigencia_min} minutos. Revisa también la carpeta de spam.`;
+        esperaReenvio($('pwReenviar'), 60);
+    }
+
     if (formPw) {
+        $('pwReenviar').addEventListener('click', async () => {
+            try { await pedirCodigoPassword($('pwActual').value); listo('Código reenviado'); }
+            catch (e) { aviso('error', 'No se pudo reenviar', e.message); }
+        });
+
         formPw.addEventListener('submit', async (ev) => {
             ev.preventDefault();
             const actual = document.getElementById('pwActual').value;
@@ -294,10 +487,23 @@
             const btn = document.getElementById('btnGuardarPassword');
             btn.disabled = true;
             try {
-                await enviar('{{ route('perfil.password') }}', {
-                    method: 'PUT', json: { actual, password, password_confirmation: confirmar },
-                });
+                // Con correo ligado: primero se manda el código, luego se cambia con él
+                if (seg.verificado && !pwCodigoEnviado) {
+                    await pedirCodigoPassword(actual);
+                    pwCodigoEnviado = true;
+                    $('pwPasoCodigo').hidden = false;
+                    btn.textContent = 'Cambiar contraseña';
+                    $('pwCodigo').focus();
+                    return;
+                }
+                const datos = { actual, password, password_confirmation: confirmar };
+                if (seg.verificado) {
+                    datos.codigo = $('pwCodigo').value.replace(/\D/g, '');
+                    if (datos.codigo.length !== 6) return aviso('warning', 'Código', 'Escribe los 6 dígitos que te llegaron.');
+                }
+                await enviar('{{ route('perfil.password') }}', { method: 'PUT', json: datos });
                 formPw.reset();
+                reiniciarPassword();
                 listo('Contraseña actualizada');
             } catch (e) {
                 aviso('error', 'No se pudo cambiar', e.message);

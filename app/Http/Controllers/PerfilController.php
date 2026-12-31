@@ -199,6 +199,7 @@ class PerfilController extends Controller
         $request->validate([
             'actual' => 'required|string|max:255',
             'password' => 'required|string|min:8|max:255|confirmed',
+            'codigo' => 'nullable|string|max:12',
         ], [
             'actual.required' => 'Escribe tu contraseña actual.',
             'password.required' => 'Escribe la contraseña nueva.',
@@ -208,7 +209,7 @@ class PerfilController extends Controller
 
         try {
             $res = Http::timeout(10)->acceptJson()
-                ->put($this->api('/perfil/usuarios/' . (int) session('usuario_id') . '/password'), $request->only(['actual', 'password']));
+                ->put($this->api('/perfil/usuarios/' . (int) session('usuario_id') . '/password'), $request->only(['actual', 'password', 'codigo']));
         } catch (\Throwable $e) {
             $res = null;
         }
@@ -222,5 +223,73 @@ class PerfilController extends Controller
 
         $request->session()->regenerate();
         return response()->json(['success' => true, 'message' => 'Contraseña actualizada.']);
+    }
+
+    /** Llama a la API de seguridad del admin; 401 (contraseña actual mal) se pasa como 422 para no confundir con sesión vencida. */
+    private function seguridadApi(string $metodo, string $ruta, array $datos = [])
+    {
+        try {
+            $res = Http::timeout(30)->acceptJson()
+                ->{$metodo}($this->api('/perfil/usuarios/' . (int) session('usuario_id') . $ruta), $datos);
+        } catch (\Throwable $e) {
+            Log::error('Perfil seguridad: ' . $e->getMessage());
+            $res = null;
+        }
+        if ($res && $res->status() === 401) {
+            return [null, $this->error((string) ($res->json('error') ?: 'La contraseña actual no es correcta.'), 422)];
+        }
+        if ($falla = $this->reenviar($res)) {
+            return [null, $falla];
+        }
+        return [$res->json('data') ?? [], null];
+    }
+
+    /** Correo de seguridad ligado a la cuenta admin. */
+    public function seguridad()
+    {
+        if (!self::puedeCambiarPassword()) {
+            return $this->error('Solo el administrador tiene correo de seguridad.', 403);
+        }
+        [$data, $falla] = $this->seguridadApi('get', '/seguridad');
+        return $falla ?: response()->json(['success' => true, 'data' => $data]);
+    }
+
+    public function codigoCorreo(Request $request)
+    {
+        if (!self::puedeCambiarPassword()) {
+            return $this->error('Solo el administrador tiene correo de seguridad.', 403);
+        }
+        $request->validate([
+            'correo' => 'required|email|max:255',
+            'actual' => 'required|string|max:255',
+        ], [
+            'correo.required' => 'Escribe el correo.',
+            'correo.email' => 'Escribe un correo válido.',
+            'actual.required' => 'Escribe tu contraseña actual.',
+        ]);
+        [$data, $falla] = $this->seguridadApi('post', '/correo/codigo', $request->only(['correo', 'actual']));
+        return $falla ?: response()->json(['success' => true, 'data' => $data,
+            'message' => 'Te mandamos un código a ' . ($data['correo_oculto'] ?? 'tu correo') . '.']);
+    }
+
+    public function confirmarCorreo(Request $request)
+    {
+        if (!self::puedeCambiarPassword()) {
+            return $this->error('Solo el administrador tiene correo de seguridad.', 403);
+        }
+        $request->validate(['codigo' => 'required|string|max:12'], ['codigo.required' => 'Escribe el código.']);
+        [$data, $falla] = $this->seguridadApi('post', '/correo/confirmar', $request->only(['codigo']));
+        return $falla ?: response()->json(['success' => true, 'data' => $data, 'message' => 'Correo ligado a tu cuenta.']);
+    }
+
+    public function codigoPassword(Request $request)
+    {
+        if (!self::puedeCambiarPassword()) {
+            return $this->error('Solo el administrador puede cambiar contraseñas.', 403);
+        }
+        $request->validate(['actual' => 'required|string|max:255'], ['actual.required' => 'Escribe tu contraseña actual.']);
+        [$data, $falla] = $this->seguridadApi('post', '/password/codigo', $request->only(['actual']));
+        return $falla ?: response()->json(['success' => true, 'data' => $data,
+            'message' => 'Te mandamos un código a ' . ($data['correo_oculto'] ?? 'tu correo') . '.']);
     }
 }
