@@ -1185,10 +1185,20 @@ document.addEventListener("DOMContentLoaded", function() {
 
                         renderPeriod();
 
+                        // Resumen del import: periodo leído, días guardados e IDs sin ligar a nadie
+                        const sinMapeo = Array.isArray(res.sin_mapeo) ? res.sin_mapeo : [];
+                        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                        const listaSinMapeo = sinMapeo.length
+                            ? `<br><small class="text-warning">IDs del biométrico sin docente ligado (${sinMapeo.length}): ${sinMapeo.map(x => `${esc(x.id)} ${esc(x.nombre)}`).join(', ')}</small>`
+                            : '';
                         Swal.fire({
-                            icon: 'success',
-                            title: '¡Archivo recibido!',
-                            html: `El archivo se ha subido correctamente y se encuentra en proceso de carga.<br><small class="text-secondary">Guardado como: <strong>${filename}</strong></small>`,
+                            icon: sinMapeo.length ? 'warning' : 'success',
+                            title: 'Biométrico importado',
+                            html: `Periodo del archivo: <strong>${esc(res.periodo || '-')}</strong><br>`
+                                + `Días de asistencia guardados: <strong>${esc(res.registros ?? 0)}</strong> `
+                                + `(${esc(res.docentes ?? 0)} docentes, ${esc(res.personal ?? 0)} personal)`
+                                + listaSinMapeo
+                                + `<br><small class="text-secondary">Guardado como: <strong>${esc(filename)}</strong></small>`,
                             confirmButtonColor: 'var(--color-brand-700)'
                         });
                     }, 400);
