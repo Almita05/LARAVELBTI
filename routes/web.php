@@ -23,6 +23,7 @@ use App\Http\Controllers\HorariosController;
 use App\Http\Controllers\AsistenciaDocenteController;
 use App\Http\Controllers\PermisosCapturaController;
 use App\Http\Controllers\BitacoraController;
+use App\Http\Controllers\NominaDocenteController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\PersonalController;
 use App\Http\Controllers\QrpController;
@@ -381,6 +382,15 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::get('/bitacora', [BitacoraController::class, 'index'])->name('bitacora');
         Route::get('/bitacora/datos', [BitacoraController::class, 'datos'])->name('bitacora.datos');
         Route::get('/bitacora/{id}', [BitacoraController::class, 'detalle'])->whereNumber('id')->name('bitacora.detalle');
+    });
+
+    // Nómina de docentes por quincena (horas reales del biométrico × tarifa del docente) — solo ADMIN
+    Route::middleware('solo.admin')->prefix('nomina_docentes')->group(function () {
+        Route::get('/', [NominaDocenteController::class, 'index'])->name('nomina_docentes');
+        Route::get('/datos', [NominaDocenteController::class, 'datos'])->name('nomina_docentes.datos');
+        Route::get('/excel', [NominaDocenteController::class, 'excel'])->name('nomina_docentes.excel');
+        Route::put('/tarifas/{id}', [NominaDocenteController::class, 'tarifas'])->whereNumber('id')->name('nomina_docentes.tarifas');
+        Route::put('/ajustes/{id}', [NominaDocenteController::class, 'ajuste'])->whereNumber('id')->name('nomina_docentes.ajuste');
     });
 
     // Configuración de la institución: nombre, color, logos y centros de trabajo — solo ADMIN

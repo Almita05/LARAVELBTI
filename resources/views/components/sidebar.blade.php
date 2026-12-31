@@ -61,12 +61,15 @@ $is = fn (...$routes) => request()->routeIs(...$routes);
 
         @if(has_perm('docentes_list', 'ver') || has_perm('docentes_asistencias', 'ver') || has_perm('docentes_horarios', 'ver') || has_perm('docentes_permisos_captura', 'ver'))
         <x-sidebar.group id="Docentes" icon="presentation" label="Docentes"
-            :active="$is('docentes', 'asistencias_docentes', 'horarios_docentes', 'permisos_captura')">
+            :active="$is('docentes', 'asistencias_docentes', 'nomina_docentes', 'horarios_docentes', 'permisos_captura')">
             @if(has_perm('docentes_list', 'ver'))
             <x-sidebar.link :href="route('docentes')" :active="$is('docentes')">Listado de Docentes</x-sidebar.link>
             @endif
             @if(has_perm('docentes_asistencias', 'ver'))
             <x-sidebar.link :href="route('asistencias_docentes')" :active="$is('asistencias_docentes')">Asistencia Docente</x-sidebar.link>
+            @endif
+            @if($rol=='ADMIN')
+            <x-sidebar.link :href="route('nomina_docentes')" :active="$is('nomina_docentes')">Nómina Docente</x-sidebar.link>
             @endif
             @if(has_perm('docentes_horarios', 'ver'))
             <x-sidebar.link :href="route('horarios_docentes')" :active="$is('horarios_docentes')">Horario Docente</x-sidebar.link>
