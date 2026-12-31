@@ -155,6 +155,47 @@
         }
     }
 
+    // Movimientos seguidos de la misma persona con la misma acción van en un solo bloque
+    function agrupar(filas) {
+        const grupos = [];
+        for (const f of filas) {
+            const g = grupos[grupos.length - 1];
+            if (g && g.usuario === f.usuario && g.modulo === f.modulo && g.accion === f.accion) g.filas.push(f);
+            else grupos.push({ usuario: f.usuario, modulo: f.modulo, accion: f.accion, filas: [f] });
+        }
+        return grupos;
+    }
+    const hora = v => String(v || '').split(/[ T]/)[1]?.slice(0, 5) || '';
+    const BTN = 'tw:cursor-pointer tw:whitespace-nowrap tw:border-0 tw:bg-transparent tw:p-0 tw:text-sm tw:font-medium tw:text-brand-700 tw:hover:underline';
+    const TD = 'tw:border-b tw:border-slate-100 tw:px-3 tw:py-1.5';
+    const THD = 'tw:border-b tw:border-slate-200 tw:bg-slate-50 tw:px-3 tw:py-1.5 tw:text-left tw:text-xs tw:font-semibold tw:text-slate-500';
+
+    function desglose(g) {
+        const filas = g.filas.flatMap(f => {
+            const ver = `<button type="button" data-id="${f.id}" class="${BTN}">Ver</button>`;
+            if (!f.cambios || !f.cambios.length) {
+                return [`<tr><td class="${TD} tw:tabular-nums tw:text-slate-500">${hora(f.fecha)}</td>
+                    <td class="${TD} tw:text-slate-700">${f.alumno ? esc(f.alumno) : registro(f.entidad)}</td>
+                    <td class="${TD} tw:text-slate-400" colspan="4">Sin antes y después; revisa los datos enviados</td>
+                    <td class="${TD} tw:text-right">${ver}</td></tr>`];
+            }
+            const mas = f.total_cambios > f.cambios.length ? `<tr><td colspan="7" class="${TD} tw:text-xs tw:text-slate-400">y ${f.total_cambios - f.cambios.length} cambios más (ver detalle)</td></tr>` : '';
+            return f.cambios.map((c, i) => `<tr>
+                <td class="${TD} tw:tabular-nums tw:text-slate-500">${i === 0 ? hora(f.fecha) : ''}</td>
+                <td class="${TD} tw:text-slate-800">${esc(c.alumno)}</td>
+                <td class="${TD} tw:text-slate-700">${esc(c.materia)}${c.tipo && c.tipo !== 'ORDINARIO' ? ` <span class="tw:text-xs tw:text-slate-400">${esc(c.tipo)}</span>` : ''}</td>
+                <td class="${TD} tw:text-slate-700">${esc(c.campo)}</td>
+                <td class="${TD} tw:text-right tw:tabular-nums tw:text-slate-500">${valor(c.antes)}</td>
+                <td class="${TD} tw:text-right tw:tabular-nums tw:font-semibold tw:text-slate-900">${valor(c.despues)}</td>
+                <td class="${TD} tw:text-right">${i === 0 ? ver : ''}</td></tr>`).concat(mas ? [mas] : []);
+        }).join('');
+        return `<div class="tw:overflow-auto tw:border tw:border-slate-200 tw:bg-white">
+            <table class="tw:w-full tw:border-collapse tw:text-sm"><thead><tr>
+                <th class="${THD}">Hora</th><th class="${THD}">Alumno</th><th class="${THD}">Materia o apartado</th><th class="${THD}">Campo</th>
+                <th class="${THD} tw:text-right">Antes</th><th class="${THD} tw:text-right">Después</th><th class="${THD}"><span class="tw:sr-only">Detalle</span></th>
+            </tr></thead><tbody>${filas}</tbody></table></div>`;
+    }
+
     function pintar(d) {
         if (!d.filas.length) {
             $('bResultado').hidden = true;
@@ -163,17 +204,34 @@
         }
         $('bEstado').hidden = true;
         $('bResultado').hidden = false;
-        $('bCuerpo').innerHTML = d.filas.map(f => `
-            <tr class="tw:border-b tw:border-slate-100 tw:hover:bg-slate-50">
-                <td class="tw:whitespace-nowrap tw:px-3 tw:py-2 tw:tabular-nums tw:text-slate-700">${fecha(f.fecha)}</td>
+        $('bCuerpo').innerHTML = agrupar(d.filas).map((g, n) => {
+            const f = g.filas[0], ultimo = g.filas[g.filas.length - 1];
+            const cambios = g.filas.reduce((s, x) => s + (x.total_cambios || 0), 0);
+            const varios = g.filas.length > 1;
+            const alumnos = new Set(g.filas.flatMap(x => (x.cambios || []).map(c => c.alumno)).filter(Boolean));
+            // La lista viene de la más reciente a la más vieja
+            const cuando = varios
+                ? `${fecha(ultimo.fecha)} <span class="tw:text-slate-400">a</span> ${fecha(f.fecha).slice(0, 10) === fecha(ultimo.fecha).slice(0, 10) ? hora(f.fecha) : fecha(f.fecha)}`
+                : fecha(f.fecha);
+            const cuenta = [varios ? `${g.filas.length} movimientos` : '', cambios ? `${cambios} ${cambios === 1 ? 'cambio' : 'cambios'}` : '']
+                .filter(Boolean).join(' · ');
+            const reg = !varios ? (f.alumno ? `<span class="tw:text-slate-700">${esc(f.alumno)}</span>` : registro(f.entidad))
+                : (alumnos.size ? `${alumnos.size} ${alumnos.size === 1 ? 'alumno' : 'alumnos'}` : '');
+            const abrir = cambios > 0 || varios;
+            const abierto = abrir && cambios <= 12;
+            const boton = abrir
+                ? `<button type="button" data-grupo="${n}" aria-expanded="${abierto}" class="${BTN}">${abierto ? 'Ocultar' : 'Desglose'}</button>`
+                : `<button type="button" data-id="${f.id}" class="${BTN}">Ver</button>`;
+            return `<tr class="tw:border-b tw:border-slate-100 tw:hover:bg-slate-50">
+                <td class="tw:whitespace-nowrap tw:px-3 tw:py-2 tw:tabular-nums tw:text-slate-700">${cuando}</td>
                 <td class="tw:px-3 tw:py-2 tw:text-slate-700">${quien(f)}</td>
                 <td class="tw:whitespace-nowrap tw:px-3 tw:py-2 tw:text-slate-700">${esc(f.modulo)}</td>
-                <td class="tw:px-3 tw:py-2 tw:text-slate-900">${esc(f.accion)}${f.con_cambios ? ' <span class="tw:ml-1 tw:text-xs tw:font-medium tw:text-brand-700">· antes y después</span>' : ''}</td>
-                <td class="tw:whitespace-nowrap tw:px-3 tw:py-2 tw:text-slate-500">${registro(f.entidad)}</td>
-                <td class="tw:px-3 tw:py-2 tw:text-right">
-                    <button type="button" data-id="${f.id}" class="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:text-sm tw:font-medium tw:text-brand-700 tw:hover:underline">Ver</button>
-                </td>
-            </tr>`).join('');
+                <td class="tw:px-3 tw:py-2 tw:text-slate-900">${esc(f.accion)}${cuenta ? `<div class="tw:mt-0.5 tw:text-xs tw:text-slate-500">${cuenta}</div>` : ''}</td>
+                <td class="tw:px-3 tw:py-2 tw:text-slate-500">${reg}</td>
+                <td class="tw:px-3 tw:py-2 tw:text-right">${boton}</td>
+            </tr>` + (abrir ? `<tr data-desglose="${n}"${abierto ? '' : ' hidden'}>
+                <td colspan="6" class="tw:border-b tw:border-slate-200 tw:bg-slate-50 tw:px-3 tw:pb-3 tw:pt-1">${desglose(g)}</td></tr>` : '');
+        }).join('');
         $('bConteo').textContent = `${d.total} ${d.total === 1 ? 'movimiento' : 'movimientos'}`;
         $('bPagina').textContent = `Página ${d.pagina} de ${d.paginas}`;
         $('bAnterior').disabled = d.pagina <= 1;
@@ -242,7 +300,14 @@
     $('bSiguiente').addEventListener('click', () => { if (pagina < paginas) { pagina++; cargar(); } });
     $('bCuerpo').addEventListener('click', e => {
         const b = e.target.closest('button[data-id]');
-        if (b) verDetalle(b.dataset.id);
+        if (b) return verDetalle(b.dataset.id);
+        const t = e.target.closest('button[data-grupo]');
+        if (!t) return;
+        const fila = document.querySelector(`tr[data-desglose="${t.dataset.grupo}"]`);
+        const abrir = fila.hidden;
+        fila.hidden = !abrir;
+        t.setAttribute('aria-expanded', abrir);
+        t.textContent = abrir ? 'Ocultar' : 'Desglose';
     });
     $('dCerrar').addEventListener('click', () => $('bDialogo').close());
     $('bDialogo').addEventListener('click', e => { if (e.target === $('bDialogo')) $('bDialogo').close(); });
