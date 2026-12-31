@@ -22,6 +22,7 @@ use App\Http\Controllers\CertificadoInformaticaController;
 use App\Http\Controllers\HorariosController;
 use App\Http\Controllers\AsistenciaDocenteController;
 use App\Http\Controllers\PermisosCapturaController;
+use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\PersonalController;
 use App\Http\Controllers\QrpController;
 use App\Http\Controllers\ReporteIndisciplinaController;
@@ -364,6 +365,13 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::get('/personal/{id}', [PersonalController::class, 'show']);
         Route::put('/personal/{id}', [PersonalController::class, 'update']);
         Route::delete('/personal/{id}', [PersonalController::class, 'destroy']);
+    });
+
+    // Bitácora de cambios (quién cambió qué y cuándo) — solo ADMIN
+    Route::middleware('solo.admin')->group(function () {
+        Route::get('/bitacora', [BitacoraController::class, 'index'])->name('bitacora');
+        Route::get('/bitacora/datos', [BitacoraController::class, 'datos'])->name('bitacora.datos');
+        Route::get('/bitacora/{id}', [BitacoraController::class, 'detalle'])->whereNumber('id')->name('bitacora.detalle');
     });
 
     // Materias

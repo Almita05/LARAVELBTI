@@ -72,16 +72,26 @@ class AppServiceProvider extends ServiceProvider
                 return $request;
             }
             $usuario = 'sistema';
+            $nombre = $rol = $ip = '';
             try {
                 if (app()->bound('session') && app('session')->isStarted()) {
                     $usuario = (string) (session('usuario') ?: 'anónimo');
+                    $nombre = (string) session('nombre', '');
+                    $rol = (string) session('rol', '');
+                }
+                if (app()->bound('request')) {
+                    $ip = (string) request()->ip();
                 }
             } catch (\Throwable) {
                 // Consola / sin sesión
             }
+            // Nombre codificado: las cabeceras HTTP no admiten acentos
             return $request
                 ->withHeader('X-API-Token', $token)
-                ->withHeader('X-Usuario', mb_substr($usuario, 0, 100));
+                ->withHeader('X-Usuario', mb_substr($usuario, 0, 100))
+                ->withHeader('X-Usuario-Nombre', rawurlencode(mb_substr($nombre, 0, 150)))
+                ->withHeader('X-Usuario-Rol', mb_substr($rol, 0, 40))
+                ->withHeader('X-Usuario-IP', mb_substr($ip, 0, 45));
         });
     }
 }
