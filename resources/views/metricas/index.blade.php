@@ -141,7 +141,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function () {
-    const MARCA = '#26687B';
+    const MARCA = (window.SIGEA_MARCA || {})[700] || '#26687B';
     const estado = { plantel: 2, grupo: '', periodo: 'actual', desde: '', hasta: '' };
     let grafica = null;
 

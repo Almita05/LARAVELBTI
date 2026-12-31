@@ -23,6 +23,7 @@ use App\Http\Controllers\HorariosController;
 use App\Http\Controllers\AsistenciaDocenteController;
 use App\Http\Controllers\PermisosCapturaController;
 use App\Http\Controllers\BitacoraController;
+use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\PersonalController;
 use App\Http\Controllers\QrpController;
 use App\Http\Controllers\ReporteIndisciplinaController;
@@ -57,6 +58,10 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Logos de la institución (sin sesión: también salen en el login)
+Route::get('/marca/logo/{tipo}', [ConfiguracionController::class, 'logo'])
+    ->whereIn('tipo', ['menu', 'institucion'])->middleware('throttle:120,1')->name('marca.logo');
 
 
 Route::middleware('auth.session')->group(function () use ($FORMATOS) {
@@ -372,6 +377,17 @@ Route::middleware('auth.session')->group(function () use ($FORMATOS) {
         Route::get('/bitacora', [BitacoraController::class, 'index'])->name('bitacora');
         Route::get('/bitacora/datos', [BitacoraController::class, 'datos'])->name('bitacora.datos');
         Route::get('/bitacora/{id}', [BitacoraController::class, 'detalle'])->whereNumber('id')->name('bitacora.detalle');
+    });
+
+    // Configuración de la institución: nombre, color, logos y centros de trabajo — solo ADMIN
+    Route::middleware('solo.admin')->prefix('configuracion/institucion')->group(function () {
+        Route::get('/', [ConfiguracionController::class, 'index'])->name('configuracion.institucion');
+        Route::put('/identidad', [ConfiguracionController::class, 'identidad'])->middleware('throttle:20,1')->name('configuracion.identidad');
+        Route::post('/logo/{tipo}', [ConfiguracionController::class, 'subirLogo'])->whereIn('tipo', ['menu', 'institucion'])->middleware('throttle:20,1')->name('configuracion.logo');
+        Route::delete('/logo/{tipo}', [ConfiguracionController::class, 'quitarLogo'])->whereIn('tipo', ['menu', 'institucion'])->name('configuracion.logo.quitar');
+        Route::get('/centros', [ConfiguracionController::class, 'centros'])->name('configuracion.centros');
+        Route::post('/centros', [ConfiguracionController::class, 'guardarCentro'])->name('configuracion.centros.guardar');
+        Route::put('/centros/{id}', [ConfiguracionController::class, 'actualizarCentro'])->whereNumber('id')->name('configuracion.centros.actualizar');
     });
 
     // Materias

@@ -103,17 +103,17 @@
 
 <style>
     #seccion-reporte-bti {
-        --bti-brand: #26687B;
-        --bti-brand-hover: #1F5565;
-        --bti-brand-subtle: #EFF6F7;
+        --bti-brand: var(--color-brand-700);
+        --bti-brand-hover: var(--color-brand-800);
+        --bti-brand-subtle: var(--color-brand-50);
         --bti-borde: #E2E8F0;
         --bti-texto: #0F172A;
         --bti-texto-2: #475569;
         --bti-texto-3: #64748B;
-        --bti-ok: #26687B;      --bti-ok-bg: #EFF6F7;   --bti-ok-borde: #BBDBE1;
+        --bti-ok: var(--color-brand-700);      --bti-ok-bg: var(--color-brand-50);   --bti-ok-borde: var(--color-brand-200);
         --bti-ret: #475569;     --bti-ret-bg: #F1F5F9;  --bti-ret-borde: #CBD5E1;
         --bti-falta: #B91C1C;   --bti-falta-bg: #FEE2E2; --bti-falta-borde: #FECACA;
-        --bti-just: #1F5565;    --bti-just-bg: #FFFFFF; --bti-just-borde: #26687B;
+        --bti-just: var(--color-brand-800);    --bti-just-bg: #FFFFFF; --bti-just-borde: var(--color-brand-700);
         --bti-neutro: #64748B;  --bti-neutro-bg: #F1F5F9; --bti-neutro-borde: #E2E8F0;
     }
     #seccion-reporte-bti * { border-radius: 0; }
@@ -151,7 +151,7 @@
         color: var(--bti-texto);
         font-size: 0.875rem;
     }
-    .bti-input:focus { outline: none; border-color: var(--bti-brand); box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.12); }
+    .bti-input:focus { outline: none; border-color: var(--bti-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 12%, transparent); }
 
     .bti-btn {
         height: 38px;
@@ -412,7 +412,7 @@
                     Object.assign(btiEstado, btiEstado.anterior);
                     btiMarcarPeriodo(btiEstado.parcial || ((btiEstado.desde || btiEstado.hasta) ? 'FECHAS' : ''));
                 }
-                Swal.fire({ icon: 'error', title: 'No se pudo cargar el reporte', text: err.message || 'No se pudo cargar el reporte del grupo.', confirmButtonColor: '#26687B' });
+                Swal.fire({ icon: 'error', title: 'No se pudo cargar el reporte', text: err.message || 'No se pudo cargar el reporte del grupo.', confirmButtonColor: 'var(--color-brand-700)' });
             })
             .finally(() => { btiEstado.anterior = null; });
     }
@@ -454,7 +454,7 @@
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (e) {
-            Swal.fire({ icon: 'error', title: 'No se pudo exportar', text: e.message, confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'error', title: 'No se pudo exportar', text: e.message, confirmButtonColor: 'var(--color-brand-700)' });
         } finally {
             btn.disabled = false;
         }

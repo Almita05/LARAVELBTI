@@ -19,16 +19,16 @@
     .filtros-sem { display: flex; flex-wrap: wrap; gap: 6px; }
     .filtro-sem { border: 1px solid #E2E8F0; background: #FFFFFF; color: #334155; font-size: 0.78rem; font-weight: 600; padding: 6px 10px; cursor: pointer; }
     .filtro-sem b { margin-left: 4px; font-variant-numeric: tabular-nums; }
-    .filtro-sem.activo { border-color: #26687B; background: #EFF6F7; color: #26687B; }
+    .filtro-sem.activo { border-color: var(--color-brand-700); background: var(--color-brand-50); color: var(--color-brand-700); }
     .filtro-grupo { border: 1px solid #E2E8F0; background: #FFFFFF; color: #334155; font-size: 0.78rem; font-weight: 600; padding: 6px 28px 6px 10px; height: 32px; min-width: 170px; }
-    .filtro-grupo.activo { border-color: #26687B; background-color: #EFF6F7; color: #26687B; }
-    .filtro-grupo:focus-visible { outline: 2px solid #26687B; outline-offset: 1px; }
+    .filtro-grupo.activo { border-color: var(--color-brand-700); background-color: var(--color-brand-50); color: var(--color-brand-700); }
+    .filtro-grupo:focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: 1px; }
 
     .celda-sub { display: block; font-size: 0.72rem; color: #64748B; margin-top: 2px; }
     /* Avance del trimestre, igual que en Grupos */
     .avance-trim { display: flex; align-items: center; justify-content: center; gap: 6px; }
     .avance-trim-track { width: 70px; height: 6px; background: #F1F5F9; }
-    .avance-trim-bar { height: 100%; background: #26687B; }
+    .avance-trim-bar { height: 100%; background: var(--color-brand-700); }
     .avance-trim-val { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #64748B; min-width: 32px; text-align: left; }
 
     /* Bloques de datos */
@@ -39,11 +39,11 @@
 
     .campo-label { font-size: 0.75rem; font-weight: 600; color: #334155; margin-bottom: 4px; display: block; }
     .campo { width: 100%; height: 38px; border: 1px solid #CBD5E1; border-radius: 0; padding: 0 10px; font-size: 0.875rem; color: #0F172A; background: #FFFFFF; }
-    .campo:focus { outline: 2px solid #26687B; outline-offset: -1px; border-color: #26687B; }
+    .campo:focus { outline: 2px solid var(--color-brand-700); outline-offset: -1px; border-color: var(--color-brand-700); }
     .ayuda { font-size: 0.72rem; color: #64748B; margin-top: 4px; }
     .aviso { border: 1px solid #FCD34D; background: #FFFBEB; color: #92400E; font-size: 0.8rem; padding: 8px 12px; }
     .aviso-error { border-color: #FECACA; background: #FEF2F2; color: #991B1B; }
-    .aviso-info { border-color: #BBDBE1; border-left: 3px solid #26687B; background: #EFF6F7; color: #1F5565; }
+    .aviso-info { border-color: var(--color-brand-200); border-left: 3px solid var(--color-brand-700); background: var(--color-brand-50); color: var(--color-brand-800); }
 
     .tabla-mini { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
     .tabla-mini th { background: #F8FAFC; color: #475569; font-size: 0.6875rem; text-transform: uppercase; font-weight: 700; text-align: left; padding: 6px 8px; border-bottom: 1px solid #E2E8F0; }
@@ -58,8 +58,8 @@
     .mapa-bloque-nom b { display: block; color: #0F172A; }
     .mapa-celdas { display: flex; flex-wrap: wrap; gap: 4px; }
     .celda-semana { width: 38px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; border: 1px solid; font-variant-numeric: tabular-nums; }
-    .st-HABILITADA { background: #26687B; border-color: #26687B; color: #FFFFFF; }
-    .st-EN_ESPERA { background: #EFF6F7; border-color: #26687B; color: #26687B; }
+    .st-HABILITADA { background: var(--color-brand-700); border-color: var(--color-brand-700); color: #FFFFFF; }
+    .st-EN_ESPERA { background: var(--color-brand-50); border-color: var(--color-brand-700); color: var(--color-brand-700); }
     .st-ADEUDO { background: #FEF2F2; border-color: #FCA5A5; color: #B91C1C; }
     .st-PENDIENTE { background: #FFFFFF; border-color: #CBD5E1; color: #64748B; }
     .st-NO_APLICA { background: #F1F5F9; border-color: #E2E8F0; color: #CBD5E1; }
@@ -71,7 +71,7 @@
 
     .tabs-plano { display: flex; gap: 0; border-bottom: 1px solid #E2E8F0; margin-bottom: 12px; flex-wrap: wrap; }
     .tabs-plano button { border: none; background: none; padding: 8px 14px; font-size: 0.8125rem; font-weight: 600; color: #64748B; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-    .tabs-plano button.activo { color: #26687B; border-bottom-color: #26687B; }
+    .tabs-plano button.activo { color: var(--color-brand-700); border-bottom-color: var(--color-brand-700); }
 
     .bloque-conf { border: 1px solid #E2E8F0; margin-bottom: 10px; }
     .bloque-conf-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
@@ -82,9 +82,9 @@
     .curso-estado.error { color: #B45309; }
     .curso-conf:first-of-type { border-top: none; }
     .btn-lite { height: 32px; padding: 0 10px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155; font-size: 0.78rem; font-weight: 600; border-radius: 0; white-space: nowrap; }
-    .btn-lite:hover { border-color: #26687B; color: #26687B; }
-    .btn-prim { height: 36px; padding: 0 14px; border: none; background: #26687B; color: #FFFFFF; font-size: 0.8125rem; font-weight: 600; border-radius: 0; display: inline-flex; align-items: center; gap: 6px; }
-    .btn-prim:hover { background: #1F5565; }
+    .btn-lite:hover { border-color: var(--color-brand-700); color: var(--color-brand-700); }
+    .btn-prim { height: 36px; padding: 0 14px; border: none; background: var(--color-brand-700); color: #FFFFFF; font-size: 0.8125rem; font-weight: 600; border-radius: 0; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-prim:hover { background: var(--color-brand-800); }
     .btn-prim:disabled { opacity: .6; }
     .btn-sec { height: 36px; padding: 0 14px; border: 1px solid #E2E8F0; background: #FFFFFF; color: #475569; font-size: 0.8125rem; font-weight: 500; border-radius: 0; }
 
@@ -99,29 +99,29 @@
     .pago-fila b { color: #0F172A; }
     .stepper { display: flex; }
     .stepper button { width: 38px; height: 38px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155; }
-    .stepper button:hover { border-color: #26687B; color: #26687B; }
+    .stepper button:hover { border-color: var(--color-brand-700); color: var(--color-brand-700); }
     .stepper input { text-align: center; border-left: none; border-right: none; -moz-appearance: textfield; }
     .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     .atajos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .atajos button { border: 1px solid #BBDBE1; background: #EFF6F7; color: #1F5565; font-size: 0.72rem; font-weight: 600; padding: 3px 8px; }
-    .mas-datos summary { font-size: 0.78rem; font-weight: 600; color: #26687B; cursor: pointer; }
+    .atajos button { border: 1px solid var(--color-brand-200); background: var(--color-brand-50); color: var(--color-brand-800); font-size: 0.72rem; font-weight: 600; padding: 3px 8px; }
+    .mas-datos summary { font-size: 0.78rem; font-weight: 600; color: var(--color-brand-700); cursor: pointer; }
     .abre-lista { border: 1px solid #E2E8F0; }
     .abre-trim { font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; color: #475569; background: #F8FAFC; padding: 5px 12px; border-top: 1px solid #E2E8F0; }
     .abre-trim:first-child { border-top: none; }
     .abre-item { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: center; padding: 7px 12px; border-top: 1px solid #F1F5F9; font-size: 0.8125rem; color: #0F172A; }
     .abre-cuando { font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
     .abre-cuando.hoy { color: #15803D; }
-    .abre-cuando.despues { color: #26687B; }
+    .abre-cuando.despues { color: var(--color-brand-700); }
     .abre-unidad { font-size: 0.75rem; font-weight: 700; color: #334155; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .pago-despues { margin-top: 8px; font-size: 0.8125rem; color: #334155; }
     /* Registrar pago: resumen, datos y barra de unidades */
     .pg-resumen { border: 1px solid #E2E8F0; background: #F8FAFC; margin-bottom: 18px; }
     .pg-resumen-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #E2E8F0; }
-    .pg-eyebrow { display: block; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: #26687B; margin-bottom: 2px; }
+    .pg-eyebrow { display: block; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: var(--color-brand-700); margin-bottom: 2px; }
     .pg-cursos { font-size: 0.875rem; color: #0F172A; line-height: 1.35; }
     .pg-kpis { display: grid; grid-template-columns: repeat(4, 1fr); }
-    .pg-adelanto { padding: 8px 14px; border-top: 1px solid #E2E8F0; background: #EFF6F7; color: #1E4E5C; font-size: 0.75rem; }
-    .celda-sub.adelanto { color: #26687B; font-weight: 600; }
+    .pg-adelanto { padding: 8px 14px; border-top: 1px solid #E2E8F0; background: var(--color-brand-50); color: #1E4E5C; font-size: 0.75rem; }
+    .celda-sub.adelanto { color: var(--color-brand-700); font-weight: 600; }
     .pg-kpis > div { padding: 10px 14px; border-left: 1px solid #E2E8F0; }
     .pg-kpis > div:first-child { border-left: none; }
     .pg-kpis span { display: block; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; color: #64748B; }
@@ -139,22 +139,22 @@
     .pg-u { position: relative; border: 1px solid #E2E8F0; background: #FFFFFF; padding: 8px 4px 6px; text-align: center; min-height: 58px; }
     .pg-u b { display: block; font-size: 0.75rem; color: #64748B; }
     .pg-u small { display: block; font-size: 0.6875rem; color: #94A3B8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pg-u.pagada { background: #E2EEF0; border-color: #BBDBE1; }
-    .pg-u.pagada b, .pg-u.pagada small { color: #1F5565; }
-    .pg-u.nueva { background: #26687B; border-color: #26687B; }
+    .pg-u.pagada { background: #E2EEF0; border-color: var(--color-brand-200); }
+    .pg-u.pagada b, .pg-u.pagada small { color: var(--color-brand-800); }
+    .pg-u.nueva { background: var(--color-brand-700); border-color: var(--color-brand-700); }
     .pg-u.nueva b, .pg-u.nueva small { color: #FFFFFF; }
     .mig-op { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 8px 12px; border: 1px solid #E2E8F0; border-top: none; font-size: 0.8125rem; color: #0F172A; cursor: pointer; margin: 0; }
     .mig-op:first-child { border-top: 1px solid #E2E8F0; }
-    .mig-op:has(input:checked) { background: #EFF6F7; border-color: #BBDBE1; }
+    .mig-op:has(input:checked) { background: var(--color-brand-50); border-color: var(--color-brand-200); }
     .mig-op small { font-size: 0.72rem; color: #64748B; white-space: nowrap; }
     .mig-tabla { width: 100%; border-collapse: collapse; font-size: 0.8rem; border: 1px solid #E2E8F0; }
     .mig-tabla th { background: #F8FAFC; color: #475569; font-size: 0.6875rem; text-transform: uppercase; font-weight: 700; text-align: left; padding: 6px 10px; border-bottom: 1px solid #E2E8F0; }
     .mig-tabla td { padding: 7px 10px; border-top: 1px solid #F1F5F9; vertical-align: middle; color: #0F172A; }
     .mig-tabla tr.bloque-ini td { border-top: 1px solid #E2E8F0; }
-    .mig-tabla tr.ahora td { background: #EFF6F7; }
+    .mig-tabla tr.ahora td { background: var(--color-brand-50); }
     .mig-tabla .mig-est { font-weight: 700; }
     .mig-est.hecha { color: #15803D; }
-    .mig-est.ahora { color: #26687B; }
+    .mig-est.ahora { color: var(--color-brand-700); }
     .mig-est.despues { color: #94A3B8; font-weight: 600; }
     .etiqueta-especial { display: inline-block; font-size: 0.625rem; font-weight: 700; color: #475569; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 0 5px; margin-left: 4px; }
     .especial .pg-u.grupo::before, .especial .det-col.grupo::before { content: "Le toca"; }
@@ -203,16 +203,16 @@
     /* Avance: un bloque por tarjeta, siempre 5 columnas de unidad para que todo quede alineado */
     .av-bloque { border: 1px solid #E2E8F0; background: #FFFFFF; max-width: 900px; }
     .av-bloque + .av-bloque { margin-top: 10px; }
-    .av-bloque.actual { border-color: #26687B; box-shadow: inset 3px 0 0 #26687B; }
+    .av-bloque.actual { border-color: var(--color-brand-700); box-shadow: inset 3px 0 0 var(--color-brand-700); }
     .av-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid #F1F5F9; }
     .av-num { font-size: 0.6875rem; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
     .av-titulo { font-size: 0.8rem; font-weight: 700; color: #0F172A; flex: 1; min-width: 200px; }
     .av-prog { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: #475569; white-space: nowrap; }
     .av-barra { width: 90px; height: 6px; background: #E2E8F0; overflow: hidden; }
-    .av-barra i { display: block; height: 100%; background: #26687B; }
+    .av-barra i { display: block; height: 100%; background: var(--color-brand-700); }
     .av-chip { font-size: 0.6875rem; font-weight: 700; padding: 2px 8px; white-space: nowrap; }
     .av-chip.fin { background: #DCFCE7; color: #15803D; }
-    .av-chip.curso { background: #E2EEF0; color: #1F5565; }
+    .av-chip.curso { background: #E2EEF0; color: var(--color-brand-800); }
     .av-chip.debe { background: #FEE2E2; color: #B91C1C; }
     .av-chip.espera { background: #F1F5F9; color: #475569; }
     .av-grid { display: grid; grid-template-columns: minmax(160px, 1.6fr) repeat(5, minmax(0, 1fr)); gap: 6px; padding: 10px 14px 12px; align-items: stretch; }
@@ -220,17 +220,17 @@
     .av-h.toca { background: #0F172A; color: #FFFFFF; }
     .av-mat { font-size: 0.75rem; font-weight: 600; color: #0F172A; display: flex; align-items: center; line-height: 1.25; }
     .av-u { min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 0.72rem; font-weight: 600; border: 1px solid transparent; }
-    .av-u.abierta { background: #E8F3F5; color: #1F5565; }
-    .av-u.abierta.toca { background: #26687B; color: #FFFFFF; }
+    .av-u.abierta { background: #E8F3F5; color: var(--color-brand-800); }
+    .av-u.abierta.toca { background: var(--color-brand-700); color: #FFFFFF; }
     .av-u.error { background: #FFFBEB; border-color: #FCD34D; color: #92400E; }
-    .av-u.espera { background: #FFFFFF; border: 1px solid #26687B; color: #26687B; }
+    .av-u.espera { background: #FFFFFF; border: 1px solid var(--color-brand-700); color: var(--color-brand-700); }
     .av-u.debe { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
     .av-u.pagar { background: #FFFFFF; border: 1px dashed #CBD5E1; color: #94A3B8; font-weight: 500; }
     .av-u.na { background: repeating-linear-gradient(135deg, #F8FAFC 0 6px, #F1F5F9 6px 12px); color: #CBD5E1; }
     .av-u.vacia { visibility: hidden; }
     .pg-despues { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 0.8125rem; color: #334155; }
-    .btn-pagar-fila { height: 28px; padding: 0 10px; border: 1px solid #26687B; background: #FFFFFF; color: #26687B; font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .btn-pagar-fila:hover { background: #26687B; color: #FFFFFF; }
+    .btn-pagar-fila { height: 28px; padding: 0 10px; border: 1px solid var(--color-brand-700); background: #FFFFFF; color: var(--color-brand-700); font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn-pagar-fila:hover { background: var(--color-brand-700); color: #FFFFFF; }
 
     @media (max-width: 640px) {
         .pago-fila { grid-template-columns: 1fr; gap: 2px; }
@@ -256,7 +256,7 @@
         </div>
         <div class="online-header-actions">
             <button type="button" class="btn-header-secondary" onclick="abrirConfiguracion()">
-                <i class="ti ti-settings" style="color: #26687B;"></i><span>Grupos y bloques</span>
+                <i class="ti ti-settings" style="color: var(--color-brand-700);"></i><span>Grupos y bloques</span>
             </button>
             <button type="button" class="btn-header-primary" onclick="abrirModalIntegrarAlumno()">
                 <i class="ti ti-user-plus"></i><span>Integrar alumno</span>
@@ -948,7 +948,7 @@
         const fechaOtra = $('pagoFecha').value !== hoyISO();
         const conf = await Swal.fire({
             icon: 'question', title: '¿Registrar este pago?', showCancelButton: true,
-            confirmButtonText: 'Sí, registrar', cancelButtonText: 'Revisar', confirmButtonColor: '#26687B', reverseButtons: true,
+            confirmButtonText: 'Sí, registrar', cancelButtonText: 'Revisar', confirmButtonColor: 'var(--color-brand-700)', reverseButtons: true,
             html: `<div class="text-start" style="font-size: 0.875rem;">
                 <div><b>${esc(pagoActual.nombreCompleto)}</b></div>
                 <div>${unidadesTxt(n)} · <b>${pesos(monto)}</b> · ${esc($('pagoMetodo').selectedOptions[0].text)}</div>
@@ -977,7 +977,7 @@
         Swal.fire({
             icon: errores ? 'warning' : 'success',
             title: 'Pago registrado',
-            confirmButtonColor: '#26687B',
+            confirmButtonColor: 'var(--color-brand-700)',
             width: 640,
             html: `<div class="text-start" style="font-size: 0.875rem;">
                 <div class="mb-2">Folio <b class="font-monospace">${esc(p.folio_ticket)}</b> · ${unidadesTxt(p.semanas)} · <b>${pesos(p.monto)}</b></div>
@@ -1077,7 +1077,7 @@
         const al = alumnos.find(x => x.idAlumno == detalleId) || {};
         const pend = faltantes(d);
         if (!pend.length) {
-            Swal.fire({ icon: 'success', title: 'Sin pendientes', text: 'En sus unidades abiertas no le falta ninguna entrega ni tiene calificaciones bajas.', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'success', title: 'Sin pendientes', text: 'En sus unidades abiertas no le falta ninguna entrega ni tiene calificaciones bajas.', confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         const pila = ((al.nombre || '').trim().split(/\s+/)[0] || '').toLowerCase();
@@ -1263,7 +1263,7 @@
             title: accion === 'suspender' ? '¿Suspender la cuenta de Moodle?' : '¿Reactivar la cuenta de Moodle?',
             text: accion === 'suspender' ? `${a ? a.nombreCompleto : ''} no podrá entrar a Moodle hasta que la reactives. No es automático por adeudo.` : '',
             icon: 'question', showCancelButton: true, confirmButtonText: accion === 'suspender' ? 'Suspender' : 'Reactivar',
-            cancelButtonText: 'Cancelar', confirmButtonColor: '#26687B',
+            cancelButtonText: 'Cancelar', confirmButtonColor: 'var(--color-brand-700)',
         });
         if (!c.isConfirmed) return;
         const r = await api(`/alumnos/${id}/toggle-suspension-moodle`, { method: 'POST', body: { accion } });
@@ -1666,7 +1666,7 @@
         const bloque = Number((document.querySelector('input[name="migBloque"]:checked') || {}).value || 1);
         const c = await Swal.fire({
             icon: 'question', title: '¿Migrar al alumno?', showCancelButton: true,
-            confirmButtonText: 'Sí, migrar', cancelButtonText: 'Revisar', confirmButtonColor: '#26687B', reverseButtons: true,
+            confirmButtonText: 'Sí, migrar', cancelButtonText: 'Revisar', confirmButtonColor: 'var(--color-brand-700)', reverseButtons: true,
             html: `<div class="text-start" style="font-size: 0.875rem;">
                 <div><b>${esc($('intNombre').textContent)}</b> · empezó en online en el ${t}° trimestre · ${nTotal} pago${nTotal === 1 ? '' : 's'} en total${nTotal !== n ? ` (${n} en online)` : ''}</div>
                 <div class="mt-2">${$('migResumen').innerHTML}</div></div>`,
@@ -1684,7 +1684,7 @@
         modal('modalIntegrar').hide();
         const d = r.data, m = d.moodle || {}, errores = d.errores_moodle || [];
         Swal.fire({
-            icon: errores.length ? 'warning' : 'success', title: 'Alumno migrado a online', confirmButtonColor: '#26687B',
+            icon: errores.length ? 'warning' : 'success', title: 'Alumno migrado a online', confirmButtonColor: 'var(--color-brand-700)',
             html: `<div class="text-start" style="font-size:0.875rem;">
                 <div><b>Grupo:</b> ${esc(d.grupo)} · ${d.trimestre}° trimestre</div>
                 <div><b>Situación:</b> ${esc(d.estado && d.estado.semaforo ? d.estado.semaforo.texto : '-')}</div>
@@ -1712,7 +1712,7 @@
         modal('modalIntegrar').hide();
         const m = r.data.moodle || {};
         Swal.fire({
-            icon: 'success', title: 'Alumno integrado a online exitosamente', confirmButtonColor: '#26687B',
+            icon: 'success', title: 'Alumno integrado a online exitosamente', confirmButtonColor: 'var(--color-brand-700)',
             html: `<div class="text-start" style="font-size:0.875rem;">
                 <div><b>Grupo:</b> ${esc(r.data.grupo)}</div>
                 <div><b>Inicia:</b> ${r.data.trimestre}° trimestre el ${esc(dmy(r.data.inicio_trimestre))} (semana ${r.data.estado.semana_inicio})</div>

@@ -62,7 +62,7 @@
 
                 <div class="modal-header">
                     <h5 class="modal-title">
-                        <i class="ti ti-chalkboard me-2" style="color: #26687B;"></i>Alta Docente
+                        <i class="ti ti-chalkboard me-2" style="color: var(--color-brand-700);"></i>Alta Docente
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
@@ -180,7 +180,7 @@
         <form id="formCredencialesDocente" class="modal-content glass-modal">
             <div class="modal-header">
                 <h5 class="modal-title">
-                    <i class="ti ti-key me-2" style="color: #26687B;"></i>Credenciales de Acceso
+                    <i class="ti ti-key me-2" style="color: var(--color-brand-700);"></i>Credenciales de Acceso
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -503,7 +503,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Error al cargar detalles del docente.',
-                        confirmButtonColor: 'rgb(38, 104, 123)'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 }
             })
@@ -512,7 +512,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'error',
                     title: 'Error',
                     text: 'Error al cargar detalles del docente.',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             });
     }
@@ -560,7 +560,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Error al cargar detalles del docente.',
-                        confirmButtonColor: 'rgb(38, 104, 123)'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 }
             })
@@ -569,7 +569,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'error',
                     title: 'Error',
                     text: 'Error al cargar detalles del docente.',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             });
     }
@@ -581,7 +581,7 @@ document.addEventListener("DOMContentLoaded", function() {
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#d33',
-            cancelButtonColor: 'rgb(38, 104, 123)',
+            cancelButtonColor: 'var(--color-brand-700)',
             confirmButtonText: 'Sí, eliminar',
             cancelButtonText: 'Cancelar'
         }).then((result) => {
@@ -601,7 +601,7 @@ document.addEventListener("DOMContentLoaded", function() {
                                 title: '¡Eliminado!',
                                 text: data.message ||
                                     'Docente eliminado correctamente.',
-                                confirmButtonColor: 'rgb(38, 104, 123)'
+                                confirmButtonColor: 'var(--color-brand-700)'
                             });
                             cargarDocentes();
                         } else {
@@ -609,7 +609,7 @@ document.addEventListener("DOMContentLoaded", function() {
                                 icon: 'error',
                                 title: 'Error',
                                 text: data.message || 'Error al eliminar.',
-                                confirmButtonColor: 'rgb(38, 104, 123)'
+                                confirmButtonColor: 'var(--color-brand-700)'
                             });
                         }
                     })
@@ -618,7 +618,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'error',
                             title: 'Error',
                             text: 'Error al eliminar docente.',
-                            confirmButtonColor: 'rgb(38, 104, 123)'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                     });
             }
@@ -669,7 +669,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         text: modoDocente === 'editar' ?
                             "Docente actualizado correctamente." :
                             "Docente guardado correctamente.",
-                        confirmButtonColor: 'rgb(38, 104, 123)'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
 
                     // cerrar modal
@@ -686,7 +686,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Error al guardar docente.',
-                        confirmButtonColor: 'rgb(38, 104, 123)'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 }
             })
@@ -696,7 +696,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'error',
                     title: 'Error',
                     text: 'Ocurrió un error inesperado al procesar la solicitud.',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             });
     });
@@ -747,7 +747,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const bubbles = document.querySelectorAll('#pastelColorPalette .color-bubble');
         bubbles.forEach(b => {
             if (b.title.toUpperCase() === color.toUpperCase()) {
-                b.style.border = '2.5px solid #307587';
+                b.style.border = '2.5px solid var(--color-brand-600)';
                 b.style.transform = 'scale(1.15)';
             } else {
                 b.style.border = '1px solid #cbd5e1';
@@ -761,7 +761,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const bubbles = document.querySelectorAll('#pastelColorPalette .color-bubble');
         bubbles.forEach(b => {
             if (b.title.toUpperCase() === color.toUpperCase()) {
-                b.style.border = '2.5px solid #307587';
+                b.style.border = '2.5px solid var(--color-brand-600)';
                 b.style.transform = 'scale(1.15)';
             } else {
                 b.style.border = '1px solid #cbd5e1';
@@ -854,7 +854,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'success',
                     title: '¡Éxito!',
                     text: 'Credenciales del docente actualizadas correctamente.',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
                 bootstrap.Modal.getInstance(document.getElementById('modalCredencialesDocente')).hide();
                 cargarDocentes();
@@ -863,7 +863,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'error',
                     title: 'Error',
                     text: resp.message || 'No se pudieron actualizar las credenciales.',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             }
         })
@@ -873,7 +873,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'error',
                 title: 'Error',
                 text: 'Error de conexión al guardar credenciales.',
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
         });
     });

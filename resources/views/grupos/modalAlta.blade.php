@@ -56,8 +56,8 @@
 
 .form-control-premium:focus,
 .form-select-premium:focus {
-    border-color: #26687B !important;
-    box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.12) !important;
+    border-color: var(--color-brand-700) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 12%, transparent) !important;
     outline: none;
 }
 
@@ -88,7 +88,7 @@
 }
 
 .btn-premium-save {
-    background: #26687B !important;
+    background: var(--color-brand-700) !important;
     color: white !important;
     border: none;
     border-radius: 0;
@@ -104,7 +104,7 @@
 }
 
 .btn-premium-save:hover {
-    background: #1F5565 !important;
+    background: var(--color-brand-800) !important;
 }
 </style>
 <div class="modal fade" id="modalGrupo" tabindex="-1">
@@ -113,7 +113,7 @@
 
             <div class="modal-header glass-header">
                 <h5 class="modal-title">
-                    <i class="ti ti-users" style="color: #26687B; font-size: 20px;"></i>
+                    <i class="ti ti-users" style="color: var(--color-brand-700); font-size: 20px;"></i>
                     Nuevo Grupo
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>

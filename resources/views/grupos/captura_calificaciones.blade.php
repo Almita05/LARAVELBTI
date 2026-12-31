@@ -84,9 +84,9 @@
 .input-calif-celda:hover { border-color: #CBD5E1; }
 .input-calif-celda::placeholder { color: #CBD5E1; font-weight: 500; font-size: 0.75rem; }
 .input-calif-celda:focus {
-    border-color: #26687B;
+    border-color: var(--color-brand-700);
     outline: none;
-    box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.15);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 15%, transparent);
 }
 .input-calif-celda:disabled { background: #F8FAFC; color: #94A3B8; cursor: not-allowed; border-color: #F1F5F9; }
 .input-calif-celda[readonly] { border-color: transparent; background: transparent !important; cursor: default; box-shadow: none; }
@@ -102,7 +102,7 @@
     transition: border-color .15s ease, background-color .15s ease;
 }
 .input-observaciones-celda:hover { border-color: #E2E8F0; background: #FFFFFF; }
-.input-observaciones-celda:focus { border-color: #26687B; background: #FFFFFF; outline: none; box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.15); }
+.input-observaciones-celda:focus { border-color: var(--color-brand-700); background: #FFFFFF; outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 15%, transparent); }
 
 /* Chips y botones usados por el JS dentro de la tabla */
 .chip-status-alumno {
@@ -137,10 +137,10 @@
 .crit-total.ok { background: #DCFCE7; color: #15803D; }
 .crit-total.mal { background: #FEE2E2; color: #B91C1C; }
 .crit-head-acciones { display: flex; align-items: center; gap: 8px; flex: none; }
-.crit-pendiente { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 8px 10px; font-size: 0.75rem; color: #1D5261; background: #EFF6F7; border: 1px solid #C9DDE2; }
+.crit-pendiente { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 8px 10px; font-size: 0.75rem; color: #1D5261; background: var(--color-brand-50); border: 1px solid #C9DDE2; }
 .crit-bloqueo { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 8px 10px; font-size: 0.75rem; color: #78350F; background: #FEF3C7; border: 1px solid #FCD34D; }
 .crit-panel.bloqueado .crit-nombre, .crit-panel.bloqueado .crit-pct { background: #F8FAFC; color: #475569; }
-.crit-guardar { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #26687B; background: #26687B; color: #FFFFFF; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.crit-guardar { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--color-brand-700); background: var(--color-brand-700); color: #FFFFFF; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .crit-guardar:hover:not(:disabled) { background: #1D5261; border-color: #1D5261; }
 .crit-guardar.guardado { background: #FFFFFF; color: #15803D; border-color: #BBF7D0; cursor: default; }
 .crit-guardar:disabled:not(.guardado) { opacity: .6; cursor: not-allowed; }
@@ -152,14 +152,14 @@
 .crit-pct input::-webkit-outer-spin-button, .crit-pct input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .crit-pct input:focus { outline: none; }
 .crit-pct span { padding: 0 8px 0 2px; color: #64748B; font-size: 0.8125rem; }
-.crit-nombre:focus, .crit-pct:focus-within { border-color: #26687B; outline: none; box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.15); }
+.crit-nombre:focus, .crit-pct:focus-within { border-color: var(--color-brand-700); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 15%, transparent); }
 .crit-quitar { width: 30px; height: 34px; border: 0; background: transparent; color: #94A3B8; cursor: pointer; }
 .crit-quitar:hover:not(:disabled) { background: #FEE2E2; color: #B91C1C; }
 .crit-quitar:disabled { opacity: .35; cursor: not-allowed; }
-.crit-agregar { margin-top: 10px; border: 1px dashed #CBD5E1; background: #FFFFFF; color: #26687B; font-weight: 600; font-size: 0.8125rem; height: 32px; padding: 0 12px; cursor: pointer; }
-.crit-agregar:hover:not(:disabled) { background: #EFF6F7; border-color: #26687B; }
+.crit-agregar { margin-top: 10px; border: 1px dashed #CBD5E1; background: #FFFFFF; color: var(--color-brand-700); font-weight: 600; font-size: 0.8125rem; height: 32px; padding: 0 12px; cursor: pointer; }
+.crit-agregar:hover:not(:disabled) { background: var(--color-brand-50); border-color: var(--color-brand-700); }
 .crit-agregar:disabled { opacity: .5; cursor: not-allowed; }
-.crit-th-pct { display: block; margin-top: 2px; font-size: 0.75rem; font-weight: 700; color: #26687B; letter-spacing: 0; text-transform: none; }
+.crit-th-pct { display: block; margin-top: 2px; font-size: 0.75rem; font-weight: 700; color: var(--color-brand-700); letter-spacing: 0; text-transform: none; }
 .crit-calif { display: block; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #0F172A; }
 .crit-calif.reprobado { color: #DC2626; }
 .crit-calif-previa { font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #334155; }
@@ -169,10 +169,10 @@
 .vista-periodos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .vista-periodos .vp-titulo { margin-right: 6px; font-size: 0.75rem; font-weight: 600; color: #64748B; }
 .vp-btn { height: 32px; padding: 0 12px; border: 1px solid #E2E8F0; background: #FFFFFF; color: #475569; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
-.vp-btn:hover { border-color: #26687B; color: #26687B; }
-.vp-btn:focus-visible { outline: 2px solid #26687B; outline-offset: 2px; }
-.vp-btn[aria-pressed="true"] { background: #26687B; border-color: #26687B; color: #FFFFFF; }
-.vp-aviso { margin: 0 0 10px; padding: 8px 10px; font-size: 0.8125rem; color: #1D5261; background: #EFF6F7; border: 1px solid #C9DDE2; }
+.vp-btn:hover { border-color: var(--color-brand-700); color: var(--color-brand-700); }
+.vp-btn:focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: 2px; }
+.vp-btn[aria-pressed="true"] { background: var(--color-brand-700); border-color: var(--color-brand-700); color: #FFFFFF; }
+.vp-aviso { margin: 0 0 10px; padding: 8px 10px; font-size: 0.8125rem; color: #1D5261; background: var(--color-brand-50); border: 1px solid #C9DDE2; }
 .vp-ajuste { display: block; font-size: 0.6875rem; font-weight: 600; color: #B45309; }
 .vp-obs { white-space: normal; overflow-wrap: anywhere; min-width: 200px; }
 .inp-crit.is-invalid { border-color: #DC2626 !important; background: #FEF2F2; }
@@ -670,7 +670,7 @@ function cargarGruposCaptura() {
                 icon: 'error',
                 title: 'Error al cargar grupos',
                 text: 'No se pudieron cargar los grupos desde el servidor backend. Verifique que el servicio esté iniciado.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
         })
         .finally(() => {
@@ -889,7 +889,7 @@ function abrirCapturaGrupoMateria(idGrupo, idMateria = null) {
                     icon: 'error',
                     title: 'Error',
                     text: res.error || 'No se pudieron cargar los datos del grupo.',
-                    confirmButtonColor: '#26687B'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             }
         })
@@ -900,7 +900,7 @@ function abrirCapturaGrupoMateria(idGrupo, idMateria = null) {
                 icon: 'error',
                 title: 'Error',
                 text: 'Error de conexión al obtener información del grupo.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
         })
         .finally(() => {
@@ -1022,7 +1022,7 @@ function pintarDetallePeriodo(d, nombre) {
             <td class="fw-semibold">${escHtml(a.apMaterno)}</td>
             <td class="fw-bold text-dark">${escHtml(a.nombre)}${chipStatusAlumno(a)}</td>
             ${puntajes.map(p => `<td class="text-center">${a.es_equivalencia ? equiv : (p === null ? '–' : num(p))}</td>`).join('')}
-            <td style="background-color: #EFF6F7; text-align: center;">${celdaCal}</td>
+            <td style="background-color: var(--color-brand-50); text-align: center;">${celdaCal}</td>
             <td class="vp-obs">${escHtml(a.observaciones) || '–'}</td>
         </tr>`;
     }).join('');
@@ -1034,7 +1034,7 @@ function pintarDetallePeriodo(d, nombre) {
                 <thead><tr>
                     <th style="width: 44px;">#</th><th>Ap. paterno</th><th>Ap. materno</th><th>Nombre(s)</th>
                     ${conceptos.map(c => `<th style="width: 110px; white-space: normal;">${thCriterio(c)}</th>`).join('')}
-                    <th style="width: 130px; background: #EFF6F7; color: #26687B;">${escHtml(nombre)}</th>
+                    <th style="width: 130px; background: var(--color-brand-50); color: var(--color-brand-700);">${escHtml(nombre)}</th>
                     <th style="text-align: left;">Observaciones</th>
                 </tr></thead>
                 <tbody>${filas || `<tr><td colspan="${conceptos.length + 6}" class="text-center py-4 text-muted">No hay alumnos inscritos en este grupo.</td></tr>`}</tbody>
@@ -1071,7 +1071,7 @@ function cambiarPeriodoSeleccionado(idPeriodo) {
             icon: 'info',
             title: 'Sin asignaturas',
             text: 'No hay asignaturas registradas para este periodo en el grupo.',
-            confirmButtonColor: '#26687B'
+            confirmButtonColor: 'var(--color-brand-700)'
         });
     }
 }
@@ -1327,7 +1327,7 @@ function renderDatosControlOficial(data) {
                 <th style="width: 78px;">Parcial 3</th>
                 <th style="width: 82px;">Semestral</th>
                 <th style="width: 82px; background: #FFFBEB; color: #B45309;">Extraord.</th>
-                <th style="width: 120px; background: #EFF6F7; color: #26687B;">Final</th>
+                <th style="width: 120px; background: var(--color-brand-50); color: var(--color-brand-700);">Final</th>
                 <th style="width: 120px;">Con letra</th>
                 ${mostrarAsistencias ? '<th style="width: 120px;">Asistencias</th>' : ''}
                 <th style="min-width: 160px; text-align: left;">Observaciones</th>
@@ -1340,7 +1340,7 @@ function renderDatosControlOficial(data) {
                 <th style="width: 150px;">Ap. paterno</th>
                 <th style="width: 150px;">Ap. materno</th>
                 <th style="width: 180px;">Nombre(s)</th>
-                <th style="width: 130px; background: #EFF6F7; color: #26687B;">Calificación final</th>
+                <th style="width: 130px; background: var(--color-brand-50); color: var(--color-brand-700);">Calificación final</th>
                 <th style="width: 100px; background: #FFFBEB; color: #B45309;">Extraord.</th>
                 <th style="width: 130px;">Con letra</th>
                 <th style="min-width: 180px; text-align: left;">Observaciones</th>
@@ -1464,7 +1464,7 @@ function renderDatosControlOficial(data) {
                 <td style="text-align: center;">${p3Input}</td>
                 <td style="text-align: center;">${semInput}</td>
                 <td style="background-color: #FFFBEB; text-align: center;">${extInput}</td>
-                <td style="background-color: #EFF6F7; text-align: center;">${finalInput}</td>
+                <td style="background-color: var(--color-brand-50); text-align: center;">${finalInput}</td>
                 <td class="text-center fw-bold td-calif-letra" style="font-size: 0.78rem;">${califLetra}</td>
                 ${mostrarAsistencias ? `<td class="td-asistencias" style="background-color: #f8fafc; text-align: center;">${asistInput}</td>` : ''}
                 <td><input type="text" class="input-observaciones-celda inp-obs" value="${escHtml(obs)}" placeholder="${phObs}" ${isEquiv ? 'disabled' : ''} ${disAttr}></td>
@@ -1478,7 +1478,7 @@ function renderDatosControlOficial(data) {
                 <td class="fw-semibold">${escHtml(a.apMaterno)}</td>
                 <td class="fw-bold text-dark">${escHtml(a.nombre)}${chipStatusAlumno(a)}</td>
                 
-                <td style="background-color: #EFF6F7; text-align: center;">${finalInput}</td>
+                <td style="background-color: var(--color-brand-50); text-align: center;">${finalInput}</td>
                 <td style="background-color: #FFFBEB; text-align: center;">${extInput}</td>
                 <td class="text-center fw-bold td-calif-letra" style="font-size: 0.78rem;">${califLetra}</td>
                 <td><input type="text" class="input-observaciones-celda inp-obs" value="${escHtml(obs)}" placeholder="${phObs}" ${isEquiv ? 'disabled' : ''} ${disAttr}></td>
@@ -1819,7 +1819,7 @@ function pintarTablaCriterios() {
             <th style="width: 160px;">Nombre(s)</th>
             ${anteriores.map(p => `<th style="width: 84px;" title="Calificación ya capturada (0 a 10)">${escHtml(p.nombre)}</th>`).join('')}
             ${st.conceptos.map((c, i) => `<th id="critTh${i}" style="width: 96px; white-space: normal;">${thCriterio(c)}</th>`).join('')}
-            <th style="width: 110px; background: #EFF6F7; color: #26687B;">${escHtml(st.nombre)}</th>
+            <th style="width: 110px; background: var(--color-brand-50); color: var(--color-brand-700);">${escHtml(st.nombre)}</th>
             <th style="min-width: 160px; text-align: left;">Observaciones</th>
         </tr>`;
 
@@ -1859,7 +1859,7 @@ function pintarTablaCriterios() {
                 <td class="fw-bold text-dark">${escHtml(a.nombre)}${chipStatusAlumno(a)}</td>
                 ${previas}
                 ${celdas}
-                <td class="td-crit-calif" style="background-color: #EFF6F7; text-align: center;">${calif}</td>
+                <td class="td-crit-calif" style="background-color: var(--color-brand-50); text-align: center;">${calif}</td>
                 <td><input type="text" class="input-observaciones-celda inp-obs" value="${escHtml(a.observaciones || '')}"
                            placeholder="Observación (${escHtml(String(st.nombre).toLowerCase())})…" ${isEquiv || bloq ? 'disabled' : ''}></td>
             </tr>`;
@@ -1959,7 +1959,7 @@ function estadisticasCriterios() {
                 return celda(m === null ? '—' : m.toFixed(1), m !== null && m < 6);
             }).join('')}
             ${porConcepto.map((arr, i) => { const p = avg(arr); return celda(p === null ? '—' : p.toFixed(1), p !== null && p < maxCrit(i) * 0.6); }).join('')}
-            ${celda(prom === null ? '—' : prom.toFixed(1), prom !== null && prom < 6, '#EFF6F7')}
+            ${celda(prom === null ? '—' : prom.toFixed(1), prom !== null && prom < 6, 'var(--color-brand-50)')}
             <td></td></tr>`;
     }
 }
@@ -1980,12 +1980,12 @@ function guardarCriterios(finalizar, mensajeGuardado) {
     if (finalizar && !conceptosListosCrit()) {
         Swal.fire({ icon: 'warning', title: 'Primero guarda los conceptos',
             text: 'Revisa los conceptos y porcentajes, presiona "Guardar conceptos" y después captura las calificaciones.',
-            confirmButtonColor: '#26687B' });
+            confirmButtonColor: 'var(--color-brand-700)' });
         return;
     }
     const error = validarCriterios();
     if (error) {
-        Swal.fire({ icon: 'error', title: 'Revisa la captura', text: error, confirmButtonColor: '#26687B' });
+        Swal.fire({ icon: 'error', title: 'Revisa la captura', text: error, confirmButtonColor: 'var(--color-brand-700)' });
         return;
     }
     if (!finalizar) {
@@ -2008,7 +2008,7 @@ function guardarCriterios(finalizar, mensajeGuardado) {
             html: `${incompletos.length === 1 ? 'Este alumno tiene' : 'Estos alumnos tienen'} algunos conceptos capturados y otros vacíos. ` +
                 `Complétalos para enviar ${escHtml(conArticuloCrit())}:<ul style="text-align:left; margin: 10px 0 0;">${nombres}</ul>` +
                 (incompletos.length > 5 ? `<p style="margin: 6px 0 0;">y ${incompletos.length - 5} más.</p>` : ''),
-            confirmButtonColor: '#26687B',
+            confirmButtonColor: 'var(--color-brand-700)',
         });
         return;
     }
@@ -2019,7 +2019,7 @@ function guardarCriterios(finalizar, mensajeGuardado) {
             (sinCalificacion ? `<br><br><strong>${sinCalificacion} ${sinCalificacion === 1 ? 'alumno no tiene' : 'alumnos no tienen'} calificaciones</strong> en este parcial y se ${sinCalificacion === 1 ? 'enviará' : 'enviarán'} sin calificación.` : ''),
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#26687B',
+        confirmButtonColor: 'var(--color-brand-700)',
         cancelButtonColor: '#64748B',
         confirmButtonText: '<i class="ti ti-send me-1"></i> Sí, enviar',
         cancelButtonText: 'Cancelar',
@@ -2486,11 +2486,11 @@ function recalcularEstadisticasMateria() {
         if (isSemestral) {
             tfoot.innerHTML = `<tr>${etiqueta}
                 ${celda(avg(p1Vals))}${celda(avg(p2Vals))}${celda(avg(p3Vals))}${celda(avg(semVals))}
-                ${celda(avg(extVals), '#FFFBEB')}${celda(prom, '#EFF6F7')}
+                ${celda(avg(extVals), '#FFFBEB')}${celda(prom, 'var(--color-brand-50)')}
                 <td colspan="2"></td></tr>`;
         } else {
             tfoot.innerHTML = `<tr>${etiqueta}
-                ${celda(prom, '#EFF6F7')}${celda(avg(extVals), '#FFFBEB')}
+                ${celda(prom, 'var(--color-brand-50)')}${celda(avg(extVals), '#FFFBEB')}
                 <td colspan="2"></td></tr>`;
         }
     }
@@ -2534,7 +2534,7 @@ function guardarCalificacionesMateriaSeleccionada() {
             icon: 'error',
             title: 'Valores Inválidos',
             text: 'Existen calificaciones fuera del rango permitido (números enteros del 0 al 10). Por favor corríjalas antes de guardar.',
-            confirmButtonColor: '#26687B'
+            confirmButtonColor: 'var(--color-brand-700)'
         });
         return;
     }
@@ -2548,7 +2548,7 @@ function guardarCalificacionesMateriaSeleccionada() {
             text: "Una vez enviadas, las calificaciones quedarán registradas de manera definitiva.",
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#26687B',
+            confirmButtonColor: 'var(--color-brand-700)',
             cancelButtonColor: '#64748B',
             confirmButtonText: '<i class="ti ti-send me-1"></i> Sí, confirmar y enviar',
             cancelButtonText: 'Cancelar'
@@ -2564,7 +2564,7 @@ function guardarCalificacionesMateriaSeleccionada() {
             text: "Se guardarán las calificaciones modificadas en la asignatura.",
             icon: 'question',
             showCancelButton: true,
-            confirmButtonColor: '#26687B',
+            confirmButtonColor: 'var(--color-brand-700)',
             cancelButtonColor: '#64748B',
             confirmButtonText: 'Sí, guardar',
             cancelButtonText: 'Cancelar'
@@ -2721,7 +2721,7 @@ function enviarPeticionGuardar(finalizar, mensajeGuardado) {
                     icon: 'success',
                     title: finalizar ? '¡Enviado!' : '¡Guardado!',
                     text: finalizar ? 'Calificaciones enviadas y guardadas exitosamente.' : (mensajeGuardado || 'Calificaciones de la materia registradas en borrador.'),
-                    confirmButtonColor: '#26687B'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
                 // Recargar modal para actualizar estado de solo lectura y ver los cambios reflejados
                 abrirCapturaGrupoMateria(grupoCapturaActualId, idMateria);
@@ -2730,7 +2730,7 @@ function enviarPeticionGuardar(finalizar, mensajeGuardado) {
                     icon: 'error',
                     title: 'Error al Guardar',
                     text: (resp && (resp.error || resp.message)) || 'No se pudieron guardar las calificaciones.',
-                    confirmButtonColor: '#26687B'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             }
         })
@@ -2747,7 +2747,7 @@ function enviarPeticionGuardar(finalizar, mensajeGuardado) {
                         </div>
                         <p class="text-muted small mb-0"><i class="ti ti-circle-check text-success me-1"></i>Tus notas ingresadas siguen en pantalla; no se han borrado.</p>
                        </div>`,
-                confirmButtonColor: '#26687B',
+                confirmButtonColor: 'var(--color-brand-700)',
                 confirmButtonText: 'Entendido'
             });
         })

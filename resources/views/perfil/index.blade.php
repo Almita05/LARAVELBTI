@@ -129,7 +129,7 @@
 <script>
 (() => {
     const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
-    const BRAND = '#26687B';
+    const BRAND = (window.SIGEA_MARCA || {})[700] || '#26687B';
     const FOTO_LADO = 256;          // px de la foto guardada
     const ENTRADA_MAX_MB = 10;      // tamaño máximo del archivo elegido (antes de reducirlo)
 

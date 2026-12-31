@@ -12,6 +12,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    @include('partials.marca')
     <style>
     * {
         box-sizing: border-box;
@@ -58,8 +59,8 @@
 
         /* Textura: cuadrícula fina muy tenue (tipo papel milimétrico) */
         background:
-            linear-gradient(rgba(38, 104, 123, .045) 1px, transparent 1px) 0 0 / 28px 28px,
-            linear-gradient(90deg, rgba(38, 104, 123, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+            linear-gradient(color-mix(in srgb, var(--color-brand-700) 4.5%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+            linear-gradient(90deg, color-mix(in srgb, var(--color-brand-700) 4.5%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
             linear-gradient(135deg,
                 #ffffff 0%,
                 #f7fbfd 100%);
@@ -131,7 +132,7 @@
         /* Textura: líneas diagonales finas muy tenues */
         background:
             repeating-linear-gradient(135deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 14px),
-            rgb(38, 104, 123);
+            var(--color-brand-700);
         color: white;
         display: flex;
         flex-direction: column;
@@ -183,7 +184,7 @@
     .input-group-text {
         background: rgba(255, 255, 255, .95);
         border: none;
-        color: rgb(49, 125, 146);
+        color: var(--color-brand-600);
         border-radius: 0;
         padding-left: 17px;
         padding-right: 10px;
@@ -222,7 +223,7 @@
         height: 52px;
         flex-shrink: 0;
 
-        background: rgb(49, 125, 146);
+        background: var(--color-brand-600);
         border: none;
 
         color: #ffffff;
@@ -238,13 +239,13 @@
     }
 
     .password-toggle:hover {
-        background: rgb(49, 125, 146);
+        background: var(--color-brand-600);
         color: #ffffff;
     }
 
     .password-toggle:focus,
     .password-toggle:active {
-        background: rgb(49, 125, 146);
+        background: var(--color-brand-600);
         color: #ffffff;
         outline: none;
         box-shadow: none;
@@ -298,7 +299,7 @@
         font-size: 1.4rem;
         font-weight: 700;
         line-height: 1.3;
-        color: #0F2D35;
+        color: var(--color-brand-950);
         text-align: center;
     }
 
@@ -408,7 +409,7 @@
 
         body {
             padding: 10px;
-            background: rgb(38, 104, 123);
+            background: var(--color-brand-700);
         }
 
         .login-left {
@@ -436,8 +437,12 @@
     <div class="login-container">
         <div class="login-left">
             <div class="empresa">
-                <img src="{{ asset('img/logo-ice.png') }}" alt="Informática y Computación Empresarial S.C.">
+                <img src="{{ \App\Support\Marca::logoUrl('institucion') }}" alt="{{ \App\Support\Marca::nombre() }}">
+                @if(\App\Support\Marca::esNombreDeFabrica())
                 <span class="empresa__nombre">Informática y Computación<br>Empresarial S.C.</span>
+                @else
+                <span class="empresa__nombre">{{ \App\Support\Marca::nombre() }}</span>
+                @endif
             </div>
             <div class="logo-container">
                 <img src="{{ asset('img/sigea-principal-escuela.svg') }}" alt="SIGEA, Sistema Integral de Gestión Escolar y Académica">
@@ -493,7 +498,7 @@
             </form>
             <div class="footer-text">
                 © {{ date('Y') }}
-                Informática y Computación Empresarial S.C.
+                {{ \App\Support\Marca::esNombreDeFabrica() ? 'Informática y Computación Empresarial S.C.' : \App\Support\Marca::nombre() }}
             </div>
         </div>
     </div>

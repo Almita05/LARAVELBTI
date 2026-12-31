@@ -29,6 +29,7 @@
 
     {{-- Tailwind CSS v4 (prefijo tw:) — ver resources/css/app.css --}}
     @vite('resources/css/app.css')
+    @include('partials.marca')
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -103,9 +104,9 @@
     }
     :root {
         /* Paleta institucional: azul del membrete BTI (ver resources/css/app.css) */
-        --brand-primary: #26687B;
-        --brand-primary-hover: #1F5565;
-        --brand-primary-subtle: #DDEDF0;
+        --brand-primary: var(--color-brand-700);
+        --brand-primary-hover: var(--color-brand-800);
+        --brand-primary-subtle: var(--color-brand-100);
         --brand-accent: #6BC7E8;
         
         /* Superficies (Escala Slate) */
@@ -514,7 +515,7 @@
             </button>
         @endif
         <div class="tw:flex tw:min-w-0 tw:flex-col tw:leading-tight">
-            <span class="tw:truncate tw:text-[0.95rem] tw:font-semibold tw:tracking-tight tw:text-slate-900">INFORMÁTICA Y COMPUTACIÓN EMPRESARIAL S.C.</span>
+            <span class="tw:truncate tw:text-[0.95rem] tw:font-semibold tw:tracking-tight tw:text-slate-900">{{ \App\Support\Marca::nombre() }}</span>
         </div>
 
         <div class="dropdown tw:ml-auto tw:shrink-0">

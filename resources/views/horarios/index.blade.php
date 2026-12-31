@@ -8,10 +8,10 @@
 
 <style>
 :root {
-    --brand-primary: #26687B;
+    --brand-primary: var(--color-brand-700);
     --brand-dark: #184A54;
-    --brand-light: #EFF6F7;
-    --brand-border: #BBDBE1;
+    --brand-light: var(--color-brand-50);
+    --brand-border: var(--color-brand-200);
     --bg-page: #F8FAFC;
     --bg-surface: #FFFFFF;
     --border-subtle: #E2E8F0;
@@ -187,7 +187,7 @@
 
 .search-input-custom:focus {
     border-color: var(--brand-primary) !important;
-    box-shadow: 0 0 0 2px rgba(38, 104, 123, 0.12) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-700) 12%, transparent) !important;
     outline: none !important;
 }
 
@@ -205,7 +205,7 @@
 
 .filter-select-custom:focus {
     border-color: var(--brand-primary) !important;
-    box-shadow: 0 0 0 2px rgba(38, 104, 123, 0.12) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-700) 12%, transparent) !important;
     outline: none !important;
 }
 
@@ -476,7 +476,7 @@
 }
 
 .cell-slot.selected {
-    background: rgba(38, 104, 123, 0.06) !important;
+    background: color-mix(in srgb, var(--color-brand-700) 6%, transparent) !important;
     border: 2px dashed var(--brand-primary);
     border-radius: 0;
 }
@@ -531,7 +531,7 @@
 }
 
 .cell-slot.drag-over {
-    background: rgba(38, 104, 123, 0.12) !important;
+    background: color-mix(in srgb, var(--color-brand-700) 12%, transparent) !important;
     border: 2px dashed var(--brand-primary) !important;
 }
 
@@ -628,7 +628,7 @@
 
 .form-input-custom:focus {
     border-color: var(--brand-primary) !important;
-    box-shadow: 0 0 0 2px rgba(38, 104, 123, 0.12) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-700) 12%, transparent) !important;
     outline: none !important;
 }
 
@@ -874,11 +874,11 @@
             <div id="progressContainer" style="display:none; margin-top: 5px; margin-bottom: 16px; padding: 0 4px;">
                 <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.75rem; color: #64748B;">
                     <span>Inicio Periodo: <strong id="progressStartDate" style="font-family: 'JetBrains Mono', monospace;">—</strong></span>
-                    <span id="progressPercent" style="font-weight: 600; color: #26687B; font-family: 'JetBrains Mono', monospace;">0%</span>
+                    <span id="progressPercent" style="font-weight: 600; color: var(--color-brand-700); font-family: 'JetBrains Mono', monospace;">0%</span>
                     <span>Fin Periodo: <strong id="progressEndDate" style="font-family: 'JetBrains Mono', monospace;">—</strong></span>
                 </div>
                 <div class="progress" style="height: 6px; background-color: #E2E8F0; border-radius: 0; overflow: hidden;">
-                    <div id="progressBar" class="progress-bar" role="progressbar" style="width: 0%; background-color: #26687B; transition: width 0.4s ease;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                    <div id="progressBar" class="progress-bar" role="progressbar" style="width: 0%; background-color: var(--color-brand-700); transition: width 0.4s ease;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
                 </div>
             </div>
 
@@ -925,7 +925,7 @@
 
                     <!-- Group Calendar periods list, shown when a group is active -->
                     <div id="groupCalendarInfo" style="display: none; width: 100%;">
-                        <h5 style="font-size: 0.875rem; font-weight: 600; color: #26687B; margin-bottom: 12px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+                        <h5 style="font-size: 0.875rem; font-weight: 600; color: var(--color-brand-700); margin-bottom: 12px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; display: flex; align-items: center; gap: 8px;">
                             <i class="ti ti-calendar" style="font-size: 16px;"></i> Calendario de Periodos
                         </h5>
                         <div id="groupPeriodsList" style="display: flex; flex-direction: column; gap: 8px; width: 100%;"></div>
@@ -934,7 +934,7 @@
                         <div class="mt-3 pt-3" id="seccionFechasEvaluacion" style="border-top: 1px dashed #CBD5E1; display: none;">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <h6 style="font-size: 0.8125rem; font-weight: 600; color: #0F172A; margin: 0; display: flex; align-items: center; gap: 6px;">
-                                    <i class="ti ti-calendar-check" style="font-size: 18px; color: #26687B;"></i> Fechas Evaluaciones
+                                    <i class="ti ti-calendar-check" style="font-size: 18px; color: var(--color-brand-700);"></i> Fechas Evaluaciones
                                 </h6>
                                 <span id="badgeFechasEvaluacionStatus" class="badge-soft-muted">Cargando...</span>
                             </div>
@@ -994,7 +994,7 @@
                     <!-- Checkbox for multiple classes -->
                     <div class="form-check mb-2 mt-2">
                         <input class="form-check-input" type="checkbox" id="chkMultipleClasses">
-                        <label class="form-check-label" for="chkMultipleClasses" style="font-size: 0.8125rem; font-weight: 500; color: #26687B;">
+                        <label class="form-check-label" for="chkMultipleClasses" style="font-size: 0.8125rem; font-weight: 500; color: var(--color-brand-700);">
                             Impartir más de una materia en esta hora
                         </label>
                     </div>
@@ -1044,16 +1044,16 @@
         <div class="modal-content" style="border-radius: 0; border: 1px solid var(--border-subtle); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); overflow: hidden;">
             <div class="modal-header px-4 py-3" style="border-bottom: 1px solid #E2E8F0;">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="modalFechasPeriodosEvaluacionLabel" style="font-size: 1rem; color: #0F172A;">
-                    <i class="ti ti-calendar" style="font-size: 18px; color: #26687B;"></i>
-                    <span>Fechas de Periodos de Evaluación — Grupo: <span id="modalEvalGrupoClave" class="badge px-2 py-1 ms-1" style="background: #EFF6F7; color: #26687B; border: 1px solid #BBDBE1; font-family: 'JetBrains Mono', monospace;"></span></span>
+                    <i class="ti ti-calendar" style="font-size: 18px; color: var(--color-brand-700);"></i>
+                    <span>Fechas de Periodos de Evaluación — Grupo: <span id="modalEvalGrupoClave" class="badge px-2 py-1 ms-1" style="background: var(--color-brand-50); color: var(--color-brand-700); border: 1px solid var(--color-brand-200); font-family: 'JetBrains Mono', monospace;"></span></span>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             
             <form id="formFechasPeriodosEvaluacion" onsubmit="guardarFechasPeriodosEvaluacion(event)">
                 <div class="modal-body p-4" style="background-color: #F8FAFC; max-height: 75vh; overflow-y: auto;">
-                    <div class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size: 0.8rem; border-radius: 0; border-left: 4px solid #26687B; background: #EFF6F7; color: #184A54; border-color: #BBDBE1;">
-                        <i class="ti ti-info-circle" style="font-size: 1.1rem; color: #26687B; flex-shrink: 0;"></i>
+                    <div class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size: 0.8rem; border-radius: 0; border-left: 4px solid var(--color-brand-700); background: var(--color-brand-50); color: #184A54; border-color: var(--color-brand-200);">
+                        <i class="ti ti-info-circle" style="font-size: 1.1rem; color: var(--color-brand-700); flex-shrink: 0;"></i>
                         <div>
                             Define los periodos de evaluación para este grupo. Las fechas se sincronizan con las ventanas de captura y se reflejarán automáticamente en las <strong>Boletas Oficiales de Calificaciones</strong>.
                         </div>
@@ -1061,9 +1061,9 @@
 
                     <!-- Fila 1er Parcial -->
                     <div class="card mb-3 border-0 shadow-sm" style="border-radius: 0; overflow: hidden; border: 1px solid #E2E8F0 !important;">
-                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center border-bottom" style="border-left: 4px solid #26687B;">
+                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center border-bottom" style="border-left: 4px solid var(--color-brand-700);">
                             <span class="fw-bold" style="font-size: 0.85rem; color: #0F172A;">
-                                <i class="ti ti-number-1 me-1" style="color: #26687B;"></i> Primer Parcial (1ER. PARCIAL)
+                                <i class="ti ti-number-1 me-1" style="color: var(--color-brand-700);"></i> Primer Parcial (1ER. PARCIAL)
                             </span>
                         </div>
                         <div class="card-body p-3">
@@ -1082,9 +1082,9 @@
 
                     <!-- Fila 2do Parcial -->
                     <div class="card mb-3 border-0 shadow-sm" style="border-radius: 0; overflow: hidden; border: 1px solid #E2E8F0 !important;">
-                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center border-bottom" style="border-left: 4px solid #26687B;">
+                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center border-bottom" style="border-left: 4px solid var(--color-brand-700);">
                             <span class="fw-bold" style="font-size: 0.85rem; color: #0F172A;">
-                                <i class="ti ti-number-2 me-1" style="color: #26687B;"></i> Segundo Parcial (2DO. PARCIAL)
+                                <i class="ti ti-number-2 me-1" style="color: var(--color-brand-700);"></i> Segundo Parcial (2DO. PARCIAL)
                             </span>
                         </div>
                         <div class="card-body p-3">
@@ -1103,9 +1103,9 @@
 
                     <!-- Fila 3er Parcial -->
                     <div class="card mb-3 border-0 shadow-sm" style="border-radius: 0; overflow: hidden; border: 1px solid #E2E8F0 !important;">
-                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center border-bottom" style="border-left: 4px solid #26687B;">
+                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center border-bottom" style="border-left: 4px solid var(--color-brand-700);">
                             <span class="fw-bold" style="font-size: 0.85rem; color: #0F172A;">
-                                <i class="ti ti-number-3 me-1" style="color: #26687B;"></i> Tercer Parcial (3ER. PARCIAL)
+                                <i class="ti ti-number-3 me-1" style="color: var(--color-brand-700);"></i> Tercer Parcial (3ER. PARCIAL)
                             </span>
                         </div>
                         <div class="card-body p-3">
@@ -1170,7 +1170,7 @@
                         <input class="form-check-input mt-1" type="checkbox" id="evalReplicarMismoSemestre" checked style="cursor: pointer;">
                         <div>
                             <label class="form-check-label fw-bold mb-0" for="evalReplicarMismoSemestre" style="cursor: pointer; font-size: 0.85rem; color: #0F172A;">
-                                <i class="ti ti-copy me-1" style="color: #26687B;"></i> Replicar estas fechas a todos los grupos de este mismo semestre / CCT
+                                <i class="ti ti-copy me-1" style="color: var(--color-brand-700);"></i> Replicar estas fechas a todos los grupos de este mismo semestre / CCT
                             </label>
                             <div class="text-secondary small mt-1" style="font-size: 0.75rem;">
                                 Si está marcado, se aplicará automáticamente este mismo calendario de evaluaciones a los grupos paralelos activos del mismo nivel académico.
@@ -1184,7 +1184,7 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal" style="border-radius: 0; height: 36px;">
                         Cancelar
                     </button>
-                    <button type="submit" class="btn btn-sm px-4 fw-medium text-white" id="btnGuardarFechasEvaluacionModal" style="background-color: #26687B; border-radius: 0; height: 36px; border: none;">
+                    <button type="submit" class="btn btn-sm px-4 fw-medium text-white" id="btnGuardarFechasEvaluacionModal" style="background-color: var(--color-brand-700); border-radius: 0; height: 36px; border: none;">
                         <i class="ti ti-device-floppy me-1"></i> Guardar Fechas
                     </button>
                 </div>
@@ -2347,15 +2347,15 @@ document.addEventListener("DOMContentLoaded", function() {
             periodItem.style.transition = "all 0.2s ease";
             periodItem.style.cursor = "pointer";
             
-            periodItem.style.border = "2px solid rgb(38, 104, 123)";
-            periodItem.style.background = "rgba(38, 104, 123, 0.12)";
+            periodItem.style.border = "2px solid var(--color-brand-700)";
+            periodItem.style.background = "color-mix(in srgb, var(--color-brand-700) 12%, transparent)";
             periodItem.style.color = "#0f172a";
             periodItem.style.opacity = "1";
-            periodItem.style.boxShadow = "0 2px 8px rgba(38,104,123,0.15)";
+            periodItem.style.boxShadow = "0 2px 8px color-mix(in srgb, var(--color-brand-700) 15%, transparent)";
 
-            const titleColor = "rgb(38, 104, 123)";
+            const titleColor = "var(--color-brand-700)";
             const dateColor = "#1e293b";
-            const iconColor = "rgb(38, 104, 123)";
+            const iconColor = "var(--color-brand-700)";
 
             const formatDateDMY = (dateObj) => {
                 const dd = String(dateObj.getUTCDate()).padStart(2, '0');
@@ -2428,15 +2428,15 @@ document.addEventListener("DOMContentLoaded", function() {
 
             if (isSelected) {
                 // Seleccionado actualmente para ver: borde institucional grueso y fondo destacado
-                periodItem.style.border = "2px solid rgb(38, 104, 123)";
-                periodItem.style.background = "rgba(38, 104, 123, 0.12)";
+                periodItem.style.border = "2px solid var(--color-brand-700)";
+                periodItem.style.background = "color-mix(in srgb, var(--color-brand-700) 12%, transparent)";
                 periodItem.style.color = "#0f172a";
                 periodItem.style.opacity = "1";
-                periodItem.style.boxShadow = "0 2px 8px rgba(38,104,123,0.15)";
+                periodItem.style.boxShadow = "0 2px 8px color-mix(in srgb, var(--color-brand-700) 15%, transparent)";
             } else if (isCurrent) {
                 // Periodo activo pero no seleccionado: borde azul sutil
-                periodItem.style.border = "1.5px solid rgba(38, 104, 123, 0.4)";
-                periodItem.style.background = "rgba(38, 104, 123, 0.03)";
+                periodItem.style.border = "1.5px solid color-mix(in srgb, var(--color-brand-700) 40%, transparent)";
+                periodItem.style.background = "color-mix(in srgb, var(--color-brand-700) 3%, transparent)";
                 periodItem.style.color = "#334155";
                 periodItem.style.opacity = "1";
             } else if (isPast) {
@@ -2456,15 +2456,15 @@ document.addEventListener("DOMContentLoaded", function() {
             // Hover effects
             periodItem.addEventListener("mouseenter", () => {
                 if (!isSelected) {
-                    periodItem.style.background = "rgba(38, 104, 123, 0.05)";
-                    periodItem.style.borderColor = "rgba(38, 104, 123, 0.5)";
+                    periodItem.style.background = "color-mix(in srgb, var(--color-brand-700) 5%, transparent)";
+                    periodItem.style.borderColor = "color-mix(in srgb, var(--color-brand-700) 50%, transparent)";
                 }
             });
             periodItem.addEventListener("mouseleave", () => {
                 if (!isSelected) {
                     if (isCurrent) {
-                        periodItem.style.border = "1.5px solid rgba(38, 104, 123, 0.4)";
-                        periodItem.style.background = "rgba(38, 104, 123, 0.03)";
+                        periodItem.style.border = "1.5px solid color-mix(in srgb, var(--color-brand-700) 40%, transparent)";
+                        periodItem.style.background = "color-mix(in srgb, var(--color-brand-700) 3%, transparent)";
                     } else if (isPast) {
                         periodItem.style.border = "1px dashed #cbd5e1";
                         periodItem.style.background = "rgba(241, 245, 249, 0.4)";
@@ -2704,7 +2704,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'warning',
                 title: 'Campos requeridos',
                 text: 'El aula es obligatoria.',
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -2729,7 +2729,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'warning',
                 title: 'Campos requeridos',
                 text: 'El docente es obligatorio.',
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -2744,7 +2744,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'warning',
                     title: 'Faltan Materias',
                     text: 'Debes seleccionar al menos una materia.',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
                 return;
             }
@@ -2757,7 +2757,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'warning',
                     title: 'Campos requeridos',
                     text: 'La materia es obligatoria.',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
                 return;
             }
@@ -2804,7 +2804,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             title: 'Conflicto de Horario',
                             html: `${valData.mensaje}<br><br>¿Deseas asignarlo de todas formas?`,
                             showCancelButton: true,
-                            confirmButtonColor: 'rgb(38, 104, 123)',
+                            confirmButtonColor: 'var(--color-brand-700)',
                             cancelButtonColor: '#cbd5e1',
                             confirmButtonText: 'Sí, asignar',
                             cancelButtonText: 'Cancelar'
@@ -2871,7 +2871,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'success',
                 title: '¡Guardado!',
                 text: 'La clase ha sido guardada correctamente.',
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
 
         } catch (error) {
@@ -2880,7 +2880,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'error',
                 title: 'Error',
                 text: error.message || "Error al guardar la clase.",
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
         } finally {
             btnSaveClass.disabled = false;
@@ -2899,7 +2899,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 text: "Esta clase y todas sus materias asociadas se eliminarán del horario permanentemente.",
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: 'rgb(38, 104, 123)',
+                confirmButtonColor: 'var(--color-brand-700)',
                 cancelButtonColor: '#d33',
                 confirmButtonText: 'Sí, eliminar',
                 cancelButtonText: 'Cancelar'
@@ -2958,7 +2958,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'success',
                             title: '¡Eliminado!',
                             text: 'La clase ha sido eliminada del horario.',
-                            confirmButtonColor: 'rgb(38, 104, 123)'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                     } catch (error) {
                         console.error("Error al eliminar clase:", error);
@@ -2966,7 +2966,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'error',
                             title: 'Error',
                             text: error.message || "Error al eliminar la clase.",
-                            confirmButtonColor: 'rgb(38, 104, 123)'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                     } finally {
                         btnDeleteClass.disabled = false;
@@ -3107,7 +3107,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'error',
                 title: 'Error',
                 text: 'Error al cargar los horarios desde el servidor.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
         }
     }
@@ -3295,7 +3295,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 text: 'La celda de destino ya tiene clases asignadas. ¿Deseas reemplazarlas?',
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: 'rgb(38, 104, 123)',
+                confirmButtonColor: 'var(--color-brand-700)',
                 cancelButtonColor: '#cbd5e1',
                 confirmButtonText: 'Sí, reemplazar',
                 cancelButtonText: 'Cancelar'
@@ -3317,7 +3317,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'error',
                 title: 'Error',
                 text: 'No se pudo identificar el docente de la clase origen.',
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -3363,7 +3363,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             title: 'Conflicto de Horario',
                             html: `${valData.mensaje}<br><br>¿Deseas asignarlo de todas formas?`,
                             showCancelButton: true,
-                            confirmButtonColor: 'rgb(38, 104, 123)',
+                            confirmButtonColor: 'var(--color-brand-700)',
                             cancelButtonColor: '#cbd5e1',
                             confirmButtonText: 'Sí, asignar',
                             cancelButtonText: 'Cancelar'
@@ -3448,7 +3448,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'success',
                 title: '¡Movido!',
                 text: 'La clase ha sido movida correctamente.',
-                confirmButtonColor: 'rgb(38, 104, 123)',
+                confirmButtonColor: 'var(--color-brand-700)',
                 timer: 1500
             });
 
@@ -3459,7 +3459,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'error',
                 title: 'Error',
                 text: error.message || "Error al mover la clase.",
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
         }
         // Parse URL params for pre-selected group or pre-horario mode

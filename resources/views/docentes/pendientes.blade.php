@@ -10,7 +10,7 @@
     Datos: /docentes/pendientes/datos → API /docentes/{id}/pendientes (clave "grupos").
 --}}
 <style>
-.pd { --pd-brand: #26687B; --pd-brand-2: #1d5261; --pd-brand-soft: #e8f1f3; --pd-ink: #0f172a; --pd-text: #334155; --pd-muted: #64748b;
+.pd { --pd-brand: var(--color-brand-700); --pd-brand-2: #1d5261; --pd-brand-soft: #e8f1f3; --pd-ink: #0f172a; --pd-text: #334155; --pd-muted: #64748b;
       --pd-line: #e2e8f0; --pd-bg: #f8fafc; --pd-ok: #15803d; --pd-ok-soft: #dcfce7; --pd-warn: #b45309; --pd-warn-soft: #fef3c7;
       font-family: 'Public Sans', system-ui, sans-serif; color: var(--pd-text); }
 .pd * { border-radius: 0 !important; }

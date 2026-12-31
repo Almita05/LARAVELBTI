@@ -69,7 +69,7 @@
 
                 <div class="modal-header">
                     <div class="d-flex align-items-center gap-2">
-                        <div style="width: 34px; height: 34px; border-radius: 0; background: #EFF6F7; border: 1px solid #BBDBE1; color: #26687B; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
+                        <div style="width: 34px; height: 34px; border-radius: 0; background: var(--color-brand-50); border: 1px solid var(--color-brand-200); color: var(--color-brand-700); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
                             <i class="ti ti-book"></i>
                         </div>
                         <h5 class="modal-title fw-bold" style="font-size: 1.05rem; color: #0F172A; margin: 0;">
@@ -486,7 +486,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Error al cargar detalles de la materia.',
-                        confirmButtonColor: '#26687B'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 }
             })
@@ -495,7 +495,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'error',
                     title: 'Error',
                     text: 'Error al cargar detalles de la materia.',
-                    confirmButtonColor: '#26687B'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             });
     }
@@ -572,7 +572,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Error al cargar detalles de la materia.',
-                        confirmButtonColor: '#26687B'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 }
             })
@@ -581,7 +581,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'error',
                     title: 'Error',
                     text: 'Error al cargar detalles de la materia.',
-                    confirmButtonColor: '#26687B'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             });
     }
@@ -593,7 +593,7 @@ document.addEventListener("DOMContentLoaded", function() {
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#d33',
-            cancelButtonColor: '#26687B',
+            cancelButtonColor: 'var(--color-brand-700)',
             confirmButtonText: 'Sí, eliminar',
             cancelButtonText: 'Cancelar'
         }).then((result) => {
@@ -613,7 +613,7 @@ document.addEventListener("DOMContentLoaded", function() {
                                 title: '¡Eliminado!',
                                 text: data.message ||
                                     'Materia eliminada correctamente.',
-                                confirmButtonColor: '#26687B'
+                                confirmButtonColor: 'var(--color-brand-700)'
                             });
                             cargarMaterias();
                         } else {
@@ -621,7 +621,7 @@ document.addEventListener("DOMContentLoaded", function() {
                                 icon: 'error',
                                 title: 'Error',
                                 text: data.message || 'Error al eliminar.',
-                                confirmButtonColor: '#26687B'
+                                confirmButtonColor: 'var(--color-brand-700)'
                             });
                         }
                     })
@@ -630,7 +630,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'error',
                             title: 'Error',
                             text: 'Error al eliminar materia.',
-                            confirmButtonColor: '#26687B'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                     });
             }
@@ -746,7 +746,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'warning',
                 title: 'Faltan Semestres / Periodos',
                 text: 'Debes seleccionar al menos un semestre o periodo.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -783,7 +783,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'success',
                             title: '¡Éxito!',
                             text: "Materias guardadas correctamente para todos los periodos seleccionados.",
-                            confirmButtonColor: '#26687B'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                         bootstrap.Modal.getInstance(document.getElementById('modalMateria')).hide();
                         this.reset();
@@ -794,7 +794,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'error',
                             title: 'Error',
                             text: 'Error al guardar algunas materias.',
-                            confirmButtonColor: '#26687B'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                     }
                 })
@@ -804,7 +804,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Ocurrió un error inesperado al guardar.',
-                        confirmButtonColor: '#26687B'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 });
             return;
@@ -850,7 +850,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'success',
                             title: '¡Éxito!',
                             text: "Materia actualizada y nuevos periodos agregados correctamente.",
-                            confirmButtonColor: '#26687B'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                         bootstrap.Modal.getInstance(document.getElementById('modalMateria')).hide();
                         this.reset();
@@ -861,7 +861,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'error',
                             title: 'Error',
                             text: 'Error al actualizar la materia o agregar nuevos periodos.',
-                            confirmButtonColor: '#26687B'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                     }
                 })
@@ -871,7 +871,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Ocurrió un error inesperado al guardar.',
-                        confirmButtonColor: '#26687B'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 });
             return;
@@ -898,7 +898,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         text: modoMateria === 'editar' ?
                             "Materia actualizada correctamente." :
                             "Materia guardada correctamente.",
-                        confirmButtonColor: '#26687B'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
 
                     bootstrap.Modal.getInstance(document.getElementById('modalMateria')).hide();
@@ -910,7 +910,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Error al guardar materia.',
-                        confirmButtonColor: '#26687B'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 }
             });

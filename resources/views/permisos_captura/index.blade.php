@@ -449,7 +449,7 @@
 // UTILIDADES
 // =====================================================================
 const CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-const BRAND = '#26687B';
+const BRAND = (window.SIGEA_MARCA || {})[700] || '#26687B';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const refrescarIconos = () => { if (window.lucide?.createIcons) lucide.createIcons(); };
 const mensajeError = (resp, fallback) => (resp && (resp.message || resp.error)) || fallback;

@@ -196,17 +196,17 @@
     .ra-barra { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #FFFFFF; border: 1px solid #E2E8F0; padding: 14px 16px; margin-bottom: 20px; position: relative; z-index: 100; }
     .ra-planteles { display: inline-flex; background: #F1F5F9; padding: 4px; gap: 2px; }
     .ra-plantel { border: 0; background: transparent; padding: 6px 16px; font-size: 0.8125rem; font-weight: 600; color: #475569; cursor: pointer; }
-    .ra-plantel.active { background: #26687B; color: #FFFFFF; }
+    .ra-plantel.active { background: var(--color-brand-700); color: #FFFFFF; }
     .ra-combo { position: relative; flex: 1; min-width: 260px; }
     .ra-combo-icono { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #94A3B8; }
     .ra-input { width: 100%; height: 40px; border: 1px solid #E2E8F0; padding: 0 36px 0 34px; font-size: 0.875rem; color: #0F172A; outline: none; }
-    .ra-input:focus { border-color: #26687B; box-shadow: 0 0 0 4px rgba(38, 104, 123, 0.1); }
+    .ra-input:focus { border-color: var(--color-brand-700); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-700) 10%, transparent); }
     .ra-limpiar { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: #94A3B8; padding: 4px 6px; cursor: pointer; }
     .ra-limpiar[hidden], .ra-lista[hidden] { display: none; }
     .ra-lista { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 340px; overflow-y: auto; background: #FFFFFF; border: 1px solid #E2E8F0; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); z-index: 1060; }
     .ra-seccion { padding: 8px 12px 4px; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #94A3B8; }
     .ra-opcion { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; border: 0; background: transparent; padding: 8px 12px; text-align: left; cursor: pointer; }
-    .ra-opcion:hover, .ra-opcion.activa { background: #EFF6F7; }
+    .ra-opcion:hover, .ra-opcion.activa { background: var(--color-brand-50); }
     .ra-opcion:disabled { cursor: not-allowed; opacity: 0.6; background: transparent; }
     .ra-opcion b { font-size: 0.8125rem; color: #0F172A; }
     .ra-opcion .ra-clave { font-family: 'JetBrains Mono', monospace; }

@@ -390,7 +390,7 @@ function aplicarLote(accion) {
         showCancelButton: true,
         confirmButtonText: resolver ? `Resolver ${filas.length}` : `Omitir ${filas.length}`,
         cancelButtonText: 'Cancelar',
-        confirmButtonColor: '#26687B',
+        confirmButtonColor: 'var(--color-brand-700)',
         cancelButtonColor: '#64748B',
         reverseButtons: true,
         focusConfirm: false,
@@ -461,7 +461,7 @@ function abrirModalResolver(tipo, idReferencia, nombre, detalle, subtipo, btnEle
         showCancelButton: true,
         confirmButtonText: 'Aplicar y quitar alerta',
         cancelButtonText: 'Cancelar',
-        confirmButtonColor: '#26687B',
+        confirmButtonColor: 'var(--color-brand-700)',
         cancelButtonColor: '#64748B',
         reverseButtons: true,
         focusConfirm: false,
@@ -514,7 +514,7 @@ function reactivarAlerta(tipo, idReferencia, subtipo, nombre) {
         showCancelButton: true,
         confirmButtonText: 'Sí, reactivar',
         cancelButtonText: 'Cancelar',
-        confirmButtonColor: '#26687B',
+        confirmButtonColor: 'var(--color-brand-700)',
         cancelButtonColor: '#64748B'
     }).then((result) => {
         if (!result.isConfirmed) return;

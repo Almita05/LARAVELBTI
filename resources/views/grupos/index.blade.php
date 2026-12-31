@@ -327,7 +327,7 @@ function initializeModalEvents(initialNivelId = null, selectedModalidad = null) 
                     title: 'Ajuste Automático',
                     text: 'Al ser un Centro de Trabajo BGNE, el tipo de periodo se ha configurado forzosamente como TRIMESTRAL.',
                     icon: 'info',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             }
         } else {
@@ -932,7 +932,7 @@ document.addEventListener("DOMContentLoaded", function() {
                                 icon: 'error',
                                 title: 'Error',
                                 text: 'Error al cargar los detalles del grupo.',
-                                confirmButtonColor: '#3D8494'
+                                confirmButtonColor: 'var(--color-brand-500)'
                             });
 
                         }
@@ -946,7 +946,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'error',
                             title: 'Error',
                             text: 'Error al cargar los detalles del grupo.',
-                            confirmButtonColor: '#3D8494'
+                            confirmButtonColor: 'var(--color-brand-500)'
                         });
 
                     });
@@ -980,7 +980,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'success',
                             title: 'Eliminado',
                             text: data.message,
-                            confirmButtonColor: '#3D8494'
+                            confirmButtonColor: 'var(--color-brand-500)'
                         });
                         cargarGrupos();
                     } else {
@@ -988,7 +988,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'error',
                             title: 'Error',
                             text: data.message || 'Error al eliminar el grupo.',
-                            confirmButtonColor: '#3D8494'
+                            confirmButtonColor: 'var(--color-brand-500)'
                         });
                     }
                 })
@@ -998,7 +998,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: 'Error de red al intentar eliminar el grupo.',
-                        confirmButtonColor: '#3D8494'
+                        confirmButtonColor: 'var(--color-brand-500)'
                     });
                 });
             }
@@ -1094,7 +1094,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         text: modoGrupo === 'editar' ?
                             'El grupo se actualizó correctamente.' :
                             'El grupo se guardó correctamente.',
-                        confirmButtonColor: '#3D8494',
+                        confirmButtonColor: 'var(--color-brand-500)',
                         confirmButtonText: 'Aceptar'
                     });
 
@@ -1121,7 +1121,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error al guardar',
                         text: err.message,
-                        confirmButtonColor: '#3D8494',
+                        confirmButtonColor: 'var(--color-brand-500)',
                         confirmButtonText: 'Aceptar'
                     });
 
@@ -1145,7 +1145,7 @@ document.addEventListener("DOMContentLoaded", function() {
             <div class="modal-header" style="padding: 16px 24px;">
                 <div>
                     <h5 class="modal-title fw-bold mb-0" id="modalCapturaAsistenciasLabel">
-                        <i class="ti ti-calendar-check me-2" style="color: #26687B;"></i>Captura de Asistencias del Periodo
+                        <i class="ti ti-calendar-check me-2" style="color: var(--color-brand-700);"></i>Captura de Asistencias del Periodo
                     </h5>
                     <small class="text-muted">Grupo: <strong id="lblAsistenciasGrupoClave" class="text-dark">---</strong></small>
                 </div>
@@ -1205,7 +1205,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
             <div class="modal-footer bg-white border-top d-flex justify-content-between p-3">
                 <button type="button" class="btn btn-secondary px-4 fw-semibold" data-bs-dismiss="modal">Cerrar</button>
-                <button type="button" class="btn btn-primary px-4 fw-bold" id="btnGuardarAsistenciasModal" onclick="guardarAsistenciasGrupoModal()" style="background: #26687B; border-color: #26687B;">
+                <button type="button" class="btn btn-primary px-4 fw-bold" id="btnGuardarAsistenciasModal" onclick="guardarAsistenciasGrupoModal()" style="background: var(--color-brand-700); border-color: var(--color-brand-700);">
                     <i class="ti ti-device-floppy me-1"></i> Guardar Asistencias
                 </button>
             </div>

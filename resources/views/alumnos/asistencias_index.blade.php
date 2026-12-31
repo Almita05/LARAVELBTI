@@ -157,7 +157,7 @@
 }
 
 .asistencias-tab-btn.active {
-    background: var(--brand-primary, #26687B);
+    background: var(--brand-primary, var(--color-brand-700));
     color: #FFFFFF;
     font-weight: 600;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
@@ -199,9 +199,9 @@
 
 .asistencias-search-input:focus {
     background: #FFFFFF;
-    border-color: var(--brand-primary, #26687B);
+    border-color: var(--brand-primary, var(--color-brand-700));
     outline: none;
-    box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.1);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 10%, transparent);
 }
 
 /* Tarjeta de Grupo SaaS */
@@ -304,7 +304,7 @@
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 0;
-    color: var(--brand-primary, #26687B);
+    color: var(--brand-primary, var(--color-brand-700));
     font-size: 0.8125rem;
     font-weight: 600;
     display: inline-flex;
@@ -317,16 +317,16 @@
 }
 
 .btn-matriz:hover {
-    background: #EFF6F7;
-    border-color: var(--brand-primary, #26687B);
-    color: var(--brand-primary-hover, #1F5565);
+    background: var(--color-brand-50);
+    border-color: var(--brand-primary, var(--color-brand-700));
+    color: var(--brand-primary-hover, var(--color-brand-800));
 }
 
 .btn-pasar-lista {
     width: 100%;
     height: 36px;
-    background: var(--brand-primary, #26687B);
-    border: 1px solid var(--brand-primary, #26687B);
+    background: var(--brand-primary, var(--color-brand-700));
+    border: 1px solid var(--brand-primary, var(--color-brand-700));
     border-radius: 0;
     color: #FFFFFF;
     font-size: 0.8125rem;
@@ -342,8 +342,8 @@
 }
 
 .btn-pasar-lista:hover {
-    background: var(--brand-primary-hover, #1F5565);
-    border-color: var(--brand-primary-hover, #1F5565);
+    background: var(--brand-primary-hover, var(--color-brand-800));
+    border-color: var(--brand-primary-hover, var(--color-brand-800));
     color: #FFFFFF;
 }
 
@@ -579,7 +579,7 @@
                             <div>
                                 <h4 class="grupo-clave mb-1.5">{{ $grupo['clave'] }}</h4>
                                 <div class="d-flex align-items-center gap-1 flex-wrap">
-                                    <span class="badge" style="font-size: 0.6875rem; padding: 2px 7px; border-radius: 0; {{ $grupo['id_centroTrabajo'] == 2 ? 'background-color: #E0F2FE; color: #0369A1; border: 1px solid #BAE6FD;' : 'background-color: #EFF6F7; color: #26687B; border: 1px solid #BBDBE1;' }}">
+                                    <span class="badge" style="font-size: 0.6875rem; padding: 2px 7px; border-radius: 0; {{ $grupo['id_centroTrabajo'] == 2 ? 'background-color: #E0F2FE; color: #0369A1; border: 1px solid #BAE6FD;' : 'background-color: var(--color-brand-50); color: var(--color-brand-700); border: 1px solid var(--color-brand-200);' }}">
                                         {{ $grupo['nombreCentroTrabajo'] ?? ($grupo['id_centroTrabajo'] == 2 ? 'BTI' : 'BGNE') }}
                                     </span>
                                     @if($turnoLabel)
@@ -835,7 +835,7 @@
         <div class="modal-content">
             <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title fw-bold mb-0" id="modalJustificacionLabel">
-                    <i class="ti ti-shield-check me-2" style="font-size: 1.2rem; vertical-align: -2px; color: #26687B;"></i>Justificar Faltas de Alumno
+                    <i class="ti ti-shield-check me-2" style="font-size: 1.2rem; vertical-align: -2px; color: var(--color-brand-700);"></i>Justificar Faltas de Alumno
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>

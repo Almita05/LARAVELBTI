@@ -3,7 +3,7 @@
         <div class="modal-content" style="border-radius: 0; overflow: hidden;">
             <div class="modal-header">
                 <div class="d-flex align-items-center gap-3">
-                    <div style="width: 36px; height: 36px; border-radius: 0; background: #EFF6F7; border: 1px solid #BBDBE1; color: #26687B; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
+                    <div style="width: 36px; height: 36px; border-radius: 0; background: var(--color-brand-50); border: 1px solid var(--color-brand-200); color: var(--color-brand-700); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
                         <i class="ti ti-checklist"></i>
                     </div>
                     <div>
@@ -31,7 +31,7 @@
                     @else
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                         <h5 id="tituloMateria" class="mb-0 fw-bold text-slate-800 fs-6"></h5>
-                        <span class="badge" id="contadorMateria" style="background: #EFF6F7; color: #26687B; border: 1px solid #BBDBE1; padding: 4px 10px; border-radius: 0; font-size: 0.75rem;"></span>
+                        <span class="badge" id="contadorMateria" style="background: var(--color-brand-50); color: var(--color-brand-700); border: 1px solid var(--color-brand-200); padding: 4px 10px; border-radius: 0; font-size: 0.75rem;"></span>
                     </div>
                     @endif
 
@@ -60,7 +60,7 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     Cerrar
                 </button>
-                <button type="button" class="btn btn-primary" id="guardarCalificaciones" style="background: #26687B; border-color: #26687B;">
+                <button type="button" class="btn btn-primary" id="guardarCalificaciones" style="background: var(--color-brand-700); border-color: var(--color-brand-700);">
                     <i class="ti ti-device-floppy me-1"></i> Guardar
                 </button>
             </div>

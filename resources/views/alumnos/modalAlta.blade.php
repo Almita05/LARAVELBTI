@@ -26,9 +26,9 @@
     width: 36px;
     height: 36px;
     border-radius: 0;
-    background: #EFF6F7;
-    border: 1px solid #BBDBE1;
-    color: #26687B;
+    background: var(--color-brand-50);
+    border: 1px solid var(--color-brand-200);
+    color: var(--color-brand-700);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -183,9 +183,9 @@
 #modalAlumno .form-control-premium:focus,
 #modalAlumno .form-select-premium:focus,
 #modalAlumno textarea.form-control-premium:focus {
-    border-color: #26687B !important;
+    border-color: var(--color-brand-700) !important;
     outline: none !important;
-    box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.12) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 12%, transparent) !important;
 }
 
 #modalAlumno input[name="curp"] {
@@ -209,7 +209,7 @@
 #modalAlumno #avisoSeleccionarCCT {
     background: #F8FAFC !important;
     border: 1px solid #E2E8F0 !important;
-    border-left: 3px solid #26687B !important;
+    border-left: 3px solid var(--color-brand-700) !important;
     border-radius: 0!important;
     padding: 10px 14px !important;
     font-size: 0.8125rem !important;
@@ -230,9 +230,9 @@
 }
 
 #modalAlumno .badge-moodle-soft {
-    background: #EFF6F7;
-    color: #26687B;
-    border: 1px solid #BBDBE1;
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+    border: 1px solid var(--color-brand-200);
     font-size: 0.7rem;
     font-weight: 600;
     padding: 2px 8px;
@@ -276,7 +276,7 @@
     height: 38px !important;
     padding: 0 18px !important;
     border-radius: 0!important;
-    background: #26687B !important;
+    background: var(--color-brand-700) !important;
     border: none !important;
     color: #FFFFFF !important;
     font-size: 0.875rem !important;
@@ -290,7 +290,7 @@
 }
 
 #modalAlumno .btn-premium-save:hover {
-    background: #1F5565 !important;
+    background: var(--color-brand-800) !important;
     color: #FFFFFF !important;
 }
 
@@ -330,7 +330,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <!-- Botón Acceso Rápido Online en Modo Edición (Desactivado: se gestiona en Control Escolar Online) -->
-                    <button type="button" class="btn btn-sm text-white shadow-sm" id="btnModalOnlineHeader" style="display: none !important; background: #26687B; border: none; border-radius: 0; font-weight: 500; padding: 0.38rem 0.9rem;" onclick="abrirModalOnlineDesdeEditar()" title="Configuración de Moodle y Pagos">
+                    <button type="button" class="btn btn-sm text-white shadow-sm" id="btnModalOnlineHeader" style="display: none !important; background: var(--color-brand-700); border: none; border-radius: 0; font-weight: 500; padding: 0.38rem 0.9rem;" onclick="abrirModalOnlineDesdeEditar()" title="Configuración de Moodle y Pagos">
                         <i class="ti ti-device-laptop me-1"></i> <span id="txtBtnModalOnlineHeader">Modalidad Online</span>
                     </button>
                     <button type="button" class="btn-close-modal" data-bs-dismiss="modal" title="Cerrar">
@@ -359,7 +359,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#datosPersonales">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-id" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-id" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>1. Datos personales</span>
                                 </span>
                             </button>
@@ -403,7 +403,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#datosContacto">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-address-book" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-address-book" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>2. Contacto, tutor y domicilio</span>
                                 </span>
                             </button>
@@ -453,7 +453,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#academicos">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-school" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-school" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>3. Contexto académico y selección de grupo</span>
                                 </span>
                             </button>
@@ -504,7 +504,7 @@
                                     <!-- BLOQUE DINÁMICO DE CERTIFICACIÓN -->
                                     <div id="boxDatosCertificado" class="col-12 mb-3 p-3 bg-light rounded-3 border" style="display: none; border-color: #E2E8F0 !important;">
                                         <div class="fw-bold text-dark mb-2 d-flex align-items-center gap-1" style="font-size: 0.85rem;">
-                                            <i class="ti ti-certificate" style="color: #26687B;"></i> Datos de Certificación y Entrega de Documento
+                                            <i class="ti ti-certificate" style="color: var(--color-brand-700);"></i> Datos de Certificación y Entrega de Documento
                                         </div>
                                         <div class="row g-2">
                                             <div class="col-md-4">
@@ -529,7 +529,7 @@
                                 <!-- CONTENEDOR DINÁMICO: FILTROS DE GRUPO Y RECOMENDACIÓN -->
                                 <div id="seccionAcademicaDinamica" style="display: none;">
                                     
-                                    <div class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size:0.85rem; border-radius:0; background: #EFF6F7; border-color: #BBDBE1; color: #26687B;">
+                                    <div class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size:0.85rem; border-radius:0; background: var(--color-brand-50); border-color: var(--color-brand-200); color: var(--color-brand-700);">
                                         <i class="ti ti-info-circle"></i>
                                         <div>Indique el día y jornada de interés para que el sistema proponga el <strong>grupo compatible más próximo a iniciar</strong>.</div>
                                     </div>
@@ -578,7 +578,7 @@
 
                                         <div class="d-flex justify-content-between align-items-center mb-2 box-compatibles-cabecera">
                                             <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-1" style="font-size: 0.875rem;">
-                                                <i class="ti ti-users-group" style="color: #26687B;"></i> Grupos compatibles
+                                                <i class="ti ti-users-group" style="color: var(--color-brand-700);"></i> Grupos compatibles
                                             </h6>
                                             <input type="hidden" name="id_Grupo" id="inputGrupoSeleccionado" value="">
                                         </div>
@@ -631,7 +631,7 @@
                                             <strong>Sin grupo compatible asignado.</strong> Se guardará el alumno sin grupo (válido para alumnos en trámite).
                                         </div>
 
-                                        <div id="badgeGrupoElegidoFinal" class="alert alert-primary py-2 mt-2" style="display: none; font-size:0.88rem; border-radius: 0; background: #EFF6F7; border-color: #BBDBE1; color: #26687B;">
+                                        <div id="badgeGrupoElegidoFinal" class="alert alert-primary py-2 mt-2" style="display: none; font-size:0.88rem; border-radius: 0; background: var(--color-brand-50); border-color: var(--color-brand-200); color: var(--color-brand-700);">
                                             Grupo seleccionado actualmente: <strong id="txtNombreGrupoElegido">Ninguno</strong>
                                             <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" id="btnQuitarGrupo">(Quitar)</button>
                                         </div>
@@ -640,7 +640,7 @@
                                 </div>
 
                                 <div id="avisoSeleccionarCCT">
-                                    <i class="ti ti-info-circle" style="color: #26687B; font-size: 16px;"></i>
+                                    <i class="ti ti-info-circle" style="color: var(--color-brand-700); font-size: 16px;"></i>
                                     <span>Seleccione primero un <strong>CCT</strong> para cargar los periodos y grupos compatibles.</span>
                                 </div>
 
@@ -654,7 +654,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#procedenciaSection">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-building" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-building" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>4. Procedencia académica y registro SEP</span>
                                 </span>
                             </button>
@@ -678,7 +678,7 @@
                                     </div>
                                 </div>
 
-                                <div id="boxAlertaSecundaria" class="alert alert-info py-2" style="display: none; font-size:0.85rem; border-radius: 0; background: #EFF6F7; border-color: #BBDBE1; color: #26687B;">
+                                <div id="boxAlertaSecundaria" class="alert alert-info py-2" style="display: none; font-size:0.85rem; border-radius: 0; background: var(--color-brand-50); border-color: var(--color-brand-200); color: var(--color-brand-700);">
                                     <strong>Transición Secundaria BTI → Bachillerato:</strong> El sistema dará seguimiento a la continuidad académica del alumno.
                                 </div>
 
@@ -700,7 +700,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#equivalenciaSection">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-file-check" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-file-check" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>5. Documentación y equivalencia</span>
                                 </span>
                             </button>
@@ -796,7 +796,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#documentosSection">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-files" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-files" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>6. Documentos entregados</span>
                                     <span id="txtConteoDocumentos" class="text-muted fw-normal" style="font-size: 0.82rem;"></span>
                                 </span>
@@ -850,7 +850,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#trayectoriaCruzadaSection">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-arrows-left-right" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-arrows-left-right" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>7. Atención presencial y trayectorias cruzadas</span>
                                 </span>
                             </button>
@@ -891,10 +891,10 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div id="alertaTrayectoriaEspecial" class="alert alert-info py-2 mb-0" style="display: none; font-size:0.85rem; border-radius:0; background: #EFF6F7; border-color: #BBDBE1; color: #26687B;">
+                                <div id="alertaTrayectoriaEspecial" class="alert alert-info py-2 mb-0" style="display: none; font-size:0.85rem; border-radius:0; background: var(--color-brand-50); border-color: var(--color-brand-200); color: var(--color-brand-700);">
                                     <div class="d-flex align-items-center gap-2">
                                     <i class="ti ti-arrows-left-right"></i>
-                                    <div><strong>Trayectoria especial activa:</strong> CCT Administrativo / SEP: <span id="txtCCTAdmin" class="fw-bold">BTI</span> ➔ Atención presencial: <span id="txtCCTPresencialNombre" class="fw-bold" style="color: #26687B;">BGNE</span>.</div>
+                                    <div><strong>Trayectoria especial activa:</strong> CCT Administrativo / SEP: <span id="txtCCTAdmin" class="fw-bold">BTI</span> ➔ Atención presencial: <span id="txtCCTPresencialNombre" class="fw-bold" style="color: var(--color-brand-700);">BGNE</span>.</div>
                                     </div>
                                 </div>
                             </div>
@@ -906,7 +906,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#resumenSection">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-file-text" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-file-text" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>8. Ficha resumen de inscripción y situación escolar</span>
                                 </span>
                             </button>
@@ -921,7 +921,7 @@
                                     <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="background: #F8FAFC; border-color: #E2E8F0 !important;">
                                         <div>
                                             <div class="fw-bold text-dark text-uppercase d-flex align-items-center gap-1" style="font-size: 0.86rem; letter-spacing: 0.5px;">
-                                                <i class="ti ti-file-spreadsheet" style="color: #26687B;"></i> Ficha de Inscripción y Control Escolar
+                                                <i class="ti ti-file-spreadsheet" style="color: var(--color-brand-700);"></i> Ficha de Inscripción y Control Escolar
                                             </div>
                                             <div class="text-muted" style="font-size: 0.78rem;">
                                                 Resumen administrativo del expediente
@@ -1039,7 +1039,7 @@
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cursosExtra">
                                 <span class="d-inline-flex align-items-center gap-2">
-                                    <i class="ti ti-certificate" style="color: #26687B; font-size: 18px;"></i>
+                                    <i class="ti ti-certificate" style="color: var(--color-brand-700); font-size: 18px;"></i>
                                     <span>9. Cursos extracurriculares y observaciones</span>
                                 </span>
                             </button>

@@ -1163,7 +1163,7 @@
     #submodulos-tab-content .list-group > .list-group-item + .list-group-item { border-top: 0; }
     #submodulos-tab-content .list-group > .list-group-item:hover,
     #submodulos-tab-content .list-group > .list-group-item:focus-visible {
-        background: #EFF6F7;
+        background: var(--color-brand-50);
         color: #0F172A;
         outline: none;
     }
@@ -1542,11 +1542,11 @@
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="background: #ffffff;">
                 <div class="modal-header py-3 px-4 d-flex justify-content-between align-items-center">
                     <h5 class="modal-title fw-bold mb-0" id="modalKardexLabel">
-                        <i class="ti ti-school me-2" style="color: #26687B;"></i> Kárdex Oficial y Calificaciones
+                        <i class="ti ti-school me-2" style="color: var(--color-brand-700);"></i> Kárdex Oficial y Calificaciones
                     </h5>
                     <div class="d-flex align-items-center gap-2">
                         <button type="button" class="btn btn-secondary btn-sm fw-semibold shadow-sm px-3" onclick="imprimirKardex()">
-                            <i class="ti ti-printer me-1" style="color: #26687B;"></i> Imprimir Kárdex
+                            <i class="ti ti-printer me-1" style="color: var(--color-brand-700);"></i> Imprimir Kárdex
                         </button>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
@@ -2082,7 +2082,7 @@
                 console.error('Error al cargar datos de la constancia:', err);
                 document.getElementById('constancia-bti-campos').style.display = 'block';
                 actualizarPreviewConstancia();
-                Swal.fire({ icon: 'warning', title: 'Falta el grupo del alumno', text: 'No se encontró su grupo, así que el semestre y el periodo no se llenaron. Captúralos a mano antes de generar la constancia.', confirmButtonColor: '#26687B' });
+                Swal.fire({ icon: 'warning', title: 'Falta el grupo del alumno', text: 'No se encontró su grupo, así que el semestre y el periodo no se llenaron. Captúralos a mano antes de generar la constancia.', confirmButtonColor: 'var(--color-brand-700)' });
             });
     }
 
@@ -2117,16 +2117,16 @@
             return;
         }
         if (!alumnoConstanciaId) {
-            Swal.fire({ icon: 'info', title: 'Selecciona un alumno', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'info', title: 'Selecciona un alumno', confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         const v = id => (document.getElementById(id)?.value || '').trim();
         if (!v('constanciaFechaInicio') || !v('constanciaFechaFin')) {
-            Swal.fire({ icon: 'warning', title: 'Periodo incompleto', text: 'Indica las fechas de inicio y fin del periodo.', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'warning', title: 'Periodo incompleto', text: 'Indica las fechas de inicio y fin del periodo.', confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         if (v('constanciaFechaInicio') > v('constanciaFechaFin')) {
-            Swal.fire({ icon: 'warning', title: 'Periodo inválido', text: 'La fecha de inicio no puede ser posterior a la de fin.', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'warning', title: 'Periodo inválido', text: 'La fecha de inicio no puede ser posterior a la de fin.', confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         const params = new URLSearchParams({
@@ -2164,7 +2164,7 @@
             })
             .catch(err => {
                 console.error('Error al cargar datos de la constancia BGNE:', err);
-                Swal.fire({ icon: 'warning', title: 'Falta el grupo del alumno', text: 'No se encontró su grupo, así que el trimestre y el periodo no se llenaron. Captúralos a mano.', confirmButtonColor: '#26687B' });
+                Swal.fire({ icon: 'warning', title: 'Falta el grupo del alumno', text: 'No se encontró su grupo, así que el trimestre y el periodo no se llenaron. Captúralos a mano.', confirmButtonColor: 'var(--color-brand-700)' });
             })
             .finally(() => {
                 if (alumnoConstanciaId !== idAlumno) return;
@@ -2229,21 +2229,21 @@
 
     function generarConstanciaBgne() {
         if (!alumnoConstanciaId) {
-            Swal.fire({ icon: 'info', title: 'Selecciona un alumno', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'info', title: 'Selecciona un alumno', confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         const v = id => (document.getElementById(id)?.value || '').trim();
         if (v('constanciaBgneTipo') === 'cursando') {
             if (!v('constanciaBgneInicio') || !v('constanciaBgneFin')) {
-                Swal.fire({ icon: 'warning', title: 'Periodo incompleto', text: 'Indica las fechas de inicio y fin del trimestre.', confirmButtonColor: '#26687B' });
+                Swal.fire({ icon: 'warning', title: 'Periodo incompleto', text: 'Indica las fechas de inicio y fin del trimestre.', confirmButtonColor: 'var(--color-brand-700)' });
                 return;
             }
             if (v('constanciaBgneInicio') > v('constanciaBgneFin')) {
-                Swal.fire({ icon: 'warning', title: 'Periodo inválido', text: 'La fecha de inicio no puede ser posterior a la de fin.', confirmButtonColor: '#26687B' });
+                Swal.fire({ icon: 'warning', title: 'Periodo inválido', text: 'La fecha de inicio no puede ser posterior a la de fin.', confirmButtonColor: 'var(--color-brand-700)' });
                 return;
             }
         } else if (!v('constanciaBgneUltimaMateria') || !v('constanciaBgneFechaCert') || !v('constanciaBgneFolio')) {
-            Swal.fire({ icon: 'warning', title: 'Faltan datos del certificado', text: 'Captura la fecha de la última materia, la fecha de expedición del certificado y su folio.', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'warning', title: 'Faltan datos del certificado', text: 'Captura la fecha de la última materia, la fecha de expedición del certificado y su folio.', confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         window.open(urlConstanciaBgne(), '_blank');
@@ -2683,7 +2683,7 @@
         const nombre = document.getElementById('cred-nombre-val')?.innerText || 'DANIEL IGNACIO FERNÁNDEZ PARRA';
         const esInf = credEsInf();
         if (esInf && !document.getElementById('inputCredCurso').value) {
-            Swal.fire({ icon: 'warning', title: 'Falta el curso', text: 'Elige el curso del alumno para la credencial.', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'warning', title: 'Falta el curso', text: 'Elige el curso del alumno para la credencial.', confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         const modalidad = esInf
@@ -2715,7 +2715,7 @@
                 icon: 'warning',
                 title: 'Ventana emergente bloqueada',
                 text: 'Por favor, permite ventanas emergentes en tu navegador para ver la impresión.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -3241,7 +3241,7 @@
                 icon: 'warning',
                 title: 'Campo incompleto',
                 text: 'Por favor, busque y seleccione un alumno.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -3259,7 +3259,7 @@
                 icon: 'warning',
                 title: 'No hay datos cargados',
                 text: 'Por favor, busque un alumno primero.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -3321,7 +3321,7 @@
                 icon: 'warning',
                 title: 'No hay datos cargados',
                 text: 'Por favor, busque un alumno primero.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -3375,7 +3375,7 @@
                 icon: 'warning',
                 title: 'No hay datos cargados',
                 text: 'Por favor, busque un alumno primero.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -3721,7 +3721,7 @@
                 icon: 'warning',
                 title: 'Campo Requerido',
                 text: 'Por favor, busque y seleccione o escriba el nombre del alumno.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -3731,7 +3731,7 @@
                 icon: 'warning',
                 title: 'Campo Requerido',
                 text: 'Por favor, seleccione o escriba la materia para el examen extraordinario.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -4466,7 +4466,7 @@
                 icon: 'warning',
                 title: 'Seleccione un grupo',
                 text: 'Por favor, elija un grupo para generar la lista de asistencia.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -4586,7 +4586,7 @@
                    </div>`,
             width: '600px',
             confirmButtonText: 'Cerrar',
-            confirmButtonColor: '#26687B'
+            confirmButtonColor: 'var(--color-brand-700)'
         });
     }
 
@@ -4597,7 +4597,7 @@
             text: `Por ahora este formato solo se genera para el BTI. Para ${cctSeleccionado}, elabóralo en control escolar con la plantilla en papel.`,
             icon: 'info',
             confirmButtonText: 'Entendido',
-            confirmButtonColor: '#26687B'
+            confirmButtonColor: 'var(--color-brand-700)'
         });
     }
 
@@ -4646,7 +4646,7 @@
                 icon: 'warning',
                 title: 'Seleccione un alumno',
                 text: 'Por favor, busque y seleccione un alumno de la lista.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
@@ -4682,7 +4682,7 @@
                     icon: 'success',
                     title: 'Reporte registrado',
                     text: 'El reporte de indisciplina se guardó correctamente.',
-                    confirmButtonColor: '#26687B'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 }).then(() => {
                     deseleccionarAlumnoReporte();
                     document.getElementById('reporte_incidente').value = '';
@@ -4694,7 +4694,7 @@
                     icon: 'error',
                     title: 'Error',
                     text: resp.message || 'No se pudo registrar el reporte.',
-                    confirmButtonColor: '#26687B'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             }
         })
@@ -4705,7 +4705,7 @@
                 icon: 'error',
                 title: 'Error de red',
                 text: 'Ocurrió un problema de comunicación con el servidor.',
-                confirmButtonColor: '#26687B'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
         });
     };
@@ -4797,7 +4797,7 @@
                             icon: 'success',
                             title: 'Eliminado',
                             text: 'El reporte de indisciplina fue eliminado.',
-                            confirmButtonColor: '#26687B'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                         cargarHistorialReportes();
                     } else {
@@ -4805,7 +4805,7 @@
                             icon: 'error',
                             title: 'Error',
                             text: resp.message || 'No se pudo eliminar el reporte.',
-                            confirmButtonColor: '#26687B'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                     }
                 })
@@ -4816,7 +4816,7 @@
                         icon: 'error',
                         title: 'Error de red',
                         text: 'No se pudo comunicar con el servidor.',
-                        confirmButtonColor: '#26687B'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 });
             }
@@ -5194,7 +5194,7 @@
     function generarActaOrdinarioPdf() {
         const grupo = actas.grupo?.valor;
         if (!grupo) {
-            Swal.fire({ icon: 'warning', title: 'Elige un grupo', text: 'El acta se genera con los alumnos del grupo seleccionado.', confirmButtonColor: '#26687B' })
+            Swal.fire({ icon: 'warning', title: 'Elige un grupo', text: 'El acta se genera con los alumnos del grupo seleccionado.', confirmButtonColor: 'var(--color-brand-700)' })
                 .then(() => actas.grupo?.input.focus());
             return;
         }
@@ -5271,12 +5271,12 @@
     async function generarBoletasGrupoBTI() {
         const grupo = boletasGrupo.combo?.valor;
         if (!grupo) {
-            Swal.fire({ icon: 'warning', title: 'Elige un grupo', text: 'Las boletas se generan para los alumnos del grupo seleccionado.', confirmButtonColor: '#26687B' })
+            Swal.fire({ icon: 'warning', title: 'Elige un grupo', text: 'Las boletas se generan para los alumnos del grupo seleccionado.', confirmButtonColor: 'var(--color-brand-700)' })
                 .then(() => boletasGrupo.combo?.input?.focus());
             return;
         }
         if (!boletasGrupo.alumnos.length) {
-            Swal.fire({ icon: 'info', title: 'Sin alumnos', text: `El grupo ${grupo.label} no tiene alumnos activos o aún se está consultando la lista.`, confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'info', title: 'Sin alumnos', text: `El grupo ${grupo.label} no tiene alumnos activos o aún se está consultando la lista.`, confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
 
@@ -5297,7 +5297,7 @@
             if (!r) return;
             if (!r.generadas) {
                 pintarResumenBoletasGrupo('circle-alert', 'No se pudo generar ninguna boleta.', 'tw:text-danger-600');
-                Swal.fire({ icon: 'error', title: 'Sin boletas', text: 'No se pudo consultar el kárdex de ningún alumno del grupo.', confirmButtonColor: '#26687B' });
+                Swal.fire({ icon: 'error', title: 'Sin boletas', text: 'No se pudo consultar el kárdex de ningún alumno del grupo.', confirmButtonColor: 'var(--color-brand-700)' });
                 return;
             }
             pintarResumenBoletasGrupo('circle-check', `<strong class="tw:font-semibold tw:text-slate-900">${r.generadas} boletas</strong> generadas para el grupo ${escGrupo(grupo.label)}.`, 'tw:text-success-700');
@@ -5306,7 +5306,7 @@
                     icon: 'warning',
                     title: `${r.fallidas.length} boleta(s) sin generar`,
                     html: `No se pudo consultar el kárdex de:<br><br>${r.fallidas.map(escGrupo).join('<br>')}`,
-                    confirmButtonColor: '#26687B',
+                    confirmButtonColor: 'var(--color-brand-700)',
                 });
             }
         } finally {
@@ -5450,13 +5450,13 @@
         const trimestre = document.getElementById('actaBgneTrimestreSelect').value;
         const faltan = [!grupo && 'el grupo', !trimestre && 'el trimestre'].filter(Boolean);
         if (faltan.length) {
-            Swal.fire({ icon: 'warning', title: 'Faltan datos', text: `Elige ${faltan.join(' y ')} para generar el acta.`, confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'warning', title: 'Faltan datos', text: `Elige ${faltan.join(' y ')} para generar el acta.`, confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         const ini = document.getElementById('actaBgneFechaInicioInput').value;
         const fin = document.getElementById('actaBgneFechaFinInput').value;
         if (ini && fin && fin < ini) {
-            Swal.fire({ icon: 'warning', title: 'Fechas inválidas', text: 'La fecha de fin no puede ser anterior a la de inicio.', confirmButtonColor: '#26687B' });
+            Swal.fire({ icon: 'warning', title: 'Fechas inválidas', text: 'La fecha de fin no puede ser anterior a la de inicio.', confirmButtonColor: 'var(--color-brand-700)' });
             return;
         }
         const params = new URLSearchParams({
@@ -5506,7 +5506,7 @@
     function generarControlExtraBgnePdf() {
         const grupo = extraBgne.grupo?.valor;
         if (!grupo) {
-            Swal.fire({ icon: 'warning', title: 'Elige un grupo', text: 'El formato lleva la clave y el sistema del grupo.', confirmButtonColor: '#26687B' })
+            Swal.fire({ icon: 'warning', title: 'Elige un grupo', text: 'El formato lleva la clave y el sistema del grupo.', confirmButtonColor: 'var(--color-brand-700)' })
                 .then(() => extraBgne.grupo?.input?.focus());
             return;
         }

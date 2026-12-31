@@ -35,7 +35,7 @@
 <div class="page-container">
     <!-- Encabezado con Botón de Regresar -->
     <div class="d-flex align-items-center mb-4 grid-header">
-        <a href="{{ route('asistencias_alumnos') }}" class="btn d-flex align-items-center justify-content-center me-3 flex-shrink-0" aria-label="Regresar a grupos" style="width: 42px; height: 42px; border-radius: 0; background: rgba(255,255,255,0.4); border: 1px solid rgba(49, 125, 146, 0.2); color: rgb(38, 104, 123); transition: 0.2s;">
+        <a href="{{ route('asistencias_alumnos') }}" class="btn d-flex align-items-center justify-content-center me-3 flex-shrink-0" aria-label="Regresar a grupos" style="width: 42px; height: 42px; border-radius: 0; background: rgba(255,255,255,0.4); border: 1px solid rgba(49, 125, 146, 0.2); color: var(--color-brand-700); transition: 0.2s;">
             <i class="fa-solid fa-arrow-left"></i>
         </a>
         <div class="grid-header-info">
@@ -185,7 +185,7 @@
 
             @if(session('rol') !== 'DOCENTE')
             <!-- Botón Marcar día (inhábil, suspensión, en línea) -->
-            <button id="btn-marcar-dia" type="button" class="btn py-2 px-4 fw-semibold d-flex align-items-center gap-2" onclick="abrirDialogoDia(fechaSeleccionada)" title="Marcar un día como inhábil, suspensión o clase en línea" style="border-radius: 0; font-size: 0.82rem; border: 1px solid rgba(38, 104, 123, 0.45); color: rgb(38, 104, 123); background-color: #ffffff;">
+            <button id="btn-marcar-dia" type="button" class="btn py-2 px-4 fw-semibold d-flex align-items-center gap-2" onclick="abrirDialogoDia(fechaSeleccionada)" title="Marcar un día como inhábil, suspensión o clase en línea" style="border-radius: 0; font-size: 0.82rem; border: 1px solid color-mix(in srgb, var(--color-brand-700) 45%, transparent); color: var(--color-brand-700); background-color: #ffffff;">
                 <i class="fa-solid fa-calendar-day"></i>Marcar día
             </button>
             @endif
@@ -338,7 +338,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold" id="modalAgregarAlumnoLabel">
-                    <i class="ti ti-user-plus me-2" style="color: #26687B;"></i>Agregar Nuevo Alumno
+                    <i class="ti ti-user-plus me-2" style="color: var(--color-brand-700);"></i>Agregar Nuevo Alumno
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -390,13 +390,13 @@
     .btn-premium-secondary {
         background: rgba(49, 125, 146, 0.1);
         border: 1px solid rgba(49, 125, 146, 0.25) !important;
-        color: rgb(38, 104, 123) !important;
+        color: var(--color-brand-700) !important;
         transition: all 0.25s;
     }
     .btn-premium-secondary:hover {
         background: rgba(49, 125, 146, 0.2);
         border-color: rgba(49, 125, 146, 0.5) !important;
-        color: rgb(38, 104, 123) !important;
+        color: var(--color-brand-700) !important;
     }
 
     /* ========================================================
@@ -499,10 +499,10 @@
 
     /* Botones circulares de la matriz */
     /* Días especiales del calendario: inhábil, suspensión, en línea */
-    #tabla-matriz th.col-hoy { background-color: #26687B !important; color: #ffffff !important; }
+    #tabla-matriz th.col-hoy { background-color: var(--color-brand-700) !important; color: #ffffff !important; }
     #tabla-matriz th.fecha-marcable { cursor: pointer; }
     #tabla-matriz th.fecha-marcable:hover { background-color: #e6eff1 !important; }
-    #tabla-matriz th.fecha-marcable:focus-visible { outline: 2px solid #26687B; outline-offset: -2px; }
+    #tabla-matriz th.fecha-marcable:focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: -2px; }
     .leyenda-dias { font-size: 0.75rem; color: #334155; }
     .leyenda-dias .cuadro { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.15); }
     .leyenda-dias .cuadro.dia-inhabil { background: #dc2626; }
@@ -523,8 +523,8 @@
     .banner-dia-especial.dia-suspension { background: #fffbeb; border-color: #d97706; color: #78350f; }
     .banner-dia-especial.dia-en-linea { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
     .dialogo-dia .opcion-dia { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid #e2e8f0; margin-bottom: 6px; cursor: pointer; }
-    .dialogo-dia .opcion-dia:has(input:checked) { border-color: #26687B; background: #f0f7f9; }
-    .dialogo-dia .opcion-dia input { margin-top: 4px; accent-color: #26687B; }
+    .dialogo-dia .opcion-dia:has(input:checked) { border-color: var(--color-brand-700); background: #f0f7f9; }
+    .dialogo-dia .opcion-dia input { margin-top: 4px; accent-color: var(--color-brand-700); }
     .dialogo-dia .opcion-dia strong { display: block; font-size: 0.88rem; color: #0f172a; }
     .dialogo-dia .opcion-dia small { display: block; font-size: 0.76rem; color: #64748b; }
 
@@ -772,11 +772,11 @@
         height: 36px;
         background: #FFFFFF;
         border: 1px solid rgba(49, 125, 146, 0.25);
-        color: rgb(38, 104, 123);
+        color: var(--color-brand-700);
     }
     .btn-nav-fecha:hover {
-        background: #EFF6F7;
-        border-color: rgb(38, 104, 123);
+        background: var(--color-brand-50);
+        border-color: var(--color-brand-700);
         color: rgb(31, 85, 101);
     }
 
@@ -1155,7 +1155,7 @@
             showCancelButton: true,
             confirmButtonText: 'Guardar',
             cancelButtonText: 'Cancelar',
-            confirmButtonColor: 'rgb(38, 104, 123)',
+            confirmButtonColor: 'var(--color-brand-700)',
             focusConfirm: false,
             didOpen: () => {
                 const sync = () => {

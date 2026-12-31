@@ -66,7 +66,7 @@
 }
 
 .btn-primary-saas {
-    background: var(--brand-primary, #26687B) !important;
+    background: var(--brand-primary, var(--color-brand-700)) !important;
     border: none !important;
     color: #FFFFFF !important;
     height: 36px;
@@ -84,7 +84,7 @@
 }
 
 .btn-primary-saas:hover {
-    background: var(--brand-primary-hover, #1F5565) !important;
+    background: var(--brand-primary-hover, var(--color-brand-800)) !important;
     color: #FFFFFF !important;
 }
 
@@ -153,8 +153,8 @@
 
 .form-control-saas-input:focus {
     outline: none;
-    border-color: var(--brand-primary, #26687B);
-    box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.12);
+    border-color: var(--brand-primary, var(--color-brand-700));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 12%, transparent);
 }
 
 .form-select-saas-select {
@@ -178,8 +178,8 @@
 
 .form-select-saas-select:focus {
     outline: none;
-    border-color: var(--brand-primary, #26687B);
-    box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.12);
+    border-color: var(--brand-primary, var(--color-brand-700));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 12%, transparent);
 }
 
 /* Tabla de Datos Moderna */
@@ -505,7 +505,7 @@
             @if(isset($grupoId))
                 <div class="p-3 px-4 d-flex justify-content-between align-items-center border-bottom">
                     <h5 class="mb-0" id="tituloListaAlumnos" style="font-size: 1rem; font-weight: 600; color: #0F172A;">
-                        Alumnos del Grupo: <strong style="font-family: 'JetBrains Mono', monospace; color: var(--brand-primary, #26687B);">{{ $grupoClave }}</strong>
+                        Alumnos del Grupo: <strong style="font-family: 'JetBrains Mono', monospace; color: var(--brand-primary, var(--color-brand-700));">{{ $grupoClave }}</strong>
                     </h5>
                 </div>
             @else
@@ -577,7 +577,7 @@
         <div class="table-responsive">
 
             <div id="loading" class="text-center py-5" style="display:none;">
-                <div class="spinner-border text-primary" style="color: var(--brand-primary, #26687B) !important; width: 2.2rem; height: 2.2rem;"></div>
+                <div class="spinner-border text-primary" style="color: var(--brand-primary, var(--color-brand-700)) !important; width: 2.2rem; height: 2.2rem;"></div>
                 <div class="text-muted mt-2" style="font-size: 0.8125rem;">Cargando alumnos...</div>
             </div>
 
@@ -624,11 +624,11 @@
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="background: #ffffff;">
                 <div class="modal-header py-3 px-4 d-flex justify-content-between align-items-center">
                     <h5 class="modal-title fw-bold mb-0" id="modalKardexLabel">
-                        <i class="ti ti-certificate me-2" style="color: #26687B;"></i> Kárdex Oficial y Calificaciones
+                        <i class="ti ti-certificate me-2" style="color: var(--color-brand-700);"></i> Kárdex Oficial y Calificaciones
                     </h5>
                     <div class="d-flex align-items-center gap-2">
                         <button type="button" class="btn btn-secondary btn-sm fw-semibold shadow-sm px-3" onclick="imprimirKardex()">
-                            <i class="ti ti-printer me-1" style="color: #26687B;"></i> Imprimir Kárdex
+                            <i class="ti ti-printer me-1" style="color: var(--color-brand-700);"></i> Imprimir Kárdex
                         </button>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
@@ -3879,7 +3879,7 @@ window.imprimirFichaInscripcion = function() {
         <div class="modal-content shadow-lg border-0" style="border-radius: 0; overflow: hidden;">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold fs-6">
-                    <i class="ti ti-device-laptop me-2" style="color: #26687B;"></i> Configurar Modalidad de Estudio
+                    <i class="ti ti-device-laptop me-2" style="color: var(--color-brand-700);"></i> Configurar Modalidad de Estudio
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -3963,7 +3963,7 @@ window.imprimirFichaInscripcion = function() {
         <div class="modal-content shadow-lg border-0" style="border-radius: 0; overflow: hidden;">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold fs-6">
-                    <i class="ti ti-receipt me-2" style="color: #26687B;"></i> Registrar Pago de Colegiatura Online
+                    <i class="ti ti-receipt me-2" style="color: var(--color-brand-700);"></i> Registrar Pago de Colegiatura Online
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -4110,7 +4110,7 @@ function abrirModalOnline(idAlumno, nombre, idGrupo, nombreGrupo, modalidad, dia
         confirmButtonText: 'Ir al módulo online',
         denyButtonText: 'Regresar a presencial',
         cancelButtonText: 'Cerrar',
-        confirmButtonColor: '#26687B',
+        confirmButtonColor: 'var(--color-brand-700)',
     }).then(async r => {
         if (r.isConfirmed) {
             window.location.href = '/alumnos/online';

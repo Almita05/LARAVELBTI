@@ -41,7 +41,7 @@
 .dashboard-title {
     font-size: 1.8rem;
     font-weight: 700;
-    color: rgb(38, 104, 123);
+    color: var(--color-brand-700);
     margin: 0;
 }
 
@@ -98,7 +98,7 @@
 
 /* Buttons */
 .btn-action-teal {
-    background: rgb(38, 104, 123) !important;
+    background: var(--color-brand-700) !important;
     border: none !important;
     color: white !important;
     font-size: 0.88rem;
@@ -114,7 +114,7 @@
 .btn-action-teal:hover {
     background: rgb(28, 79, 94) !important;
     transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(38, 104, 123, 0.15);
+    box-shadow: 0 4px 8px color-mix(in srgb, var(--color-brand-700) 15%, transparent);
 }
 
 .btn-action-light {
@@ -157,7 +157,7 @@
 .panel-title {
     font-size: 1.1rem;
     font-weight: 700;
-    color: rgb(38, 104, 123);
+    color: var(--color-brand-700);
     margin: 0;
 }
 
@@ -180,8 +180,8 @@
 }
 
 .search-input:focus {
-    border-color: rgb(38, 104, 123) !important;
-    box-shadow: 0 0 0 3px rgba(38, 104, 123, 0.15) !important;
+    border-color: var(--color-brand-700) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-700) 15%, transparent) !important;
     outline: none !important;
 }
 
@@ -294,14 +294,14 @@
     width: 32px;
     height: 32px;
     border-radius:0;
-    background: rgba(38, 104, 123, 0.1);
-    color: rgb(38, 104, 123);
+    background: color-mix(in srgb, var(--color-brand-700) 10%, transparent);
+    color: var(--color-brand-700);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
     font-size: 0.78rem;
-    border: 1.2px solid rgba(38, 104, 123, 0.2);
+    border: 1.2px solid color-mix(in srgb, var(--color-brand-700) 20%, transparent);
 }
 
 .teacher-info {
@@ -373,8 +373,8 @@
 .dia-cell .real-val { font-size: 0.82rem; font-weight: 700; color: #334155; padding: 1px 2px; }
 .dia-cell .tot-val { font-size: 0.68rem; font-weight: 500; color: #64748b; margin-top: 1px; }
 .asistencias-table td.dia-cell.clickable { cursor: pointer; }
-.asistencias-table td.dia-cell.clickable:hover { outline: 2px solid rgba(38, 104, 123, 0.45); outline-offset: -2px; }
-.asistencias-table td.dia-cell.clickable:focus-visible { outline: 2px solid rgb(38, 104, 123); outline-offset: -2px; }
+.asistencias-table td.dia-cell.clickable:hover { outline: 2px solid color-mix(in srgb, var(--color-brand-700) 45%, transparent); outline-offset: -2px; }
+.asistencias-table td.dia-cell.clickable:focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: -2px; }
 .dia-cell .real-pendiente { color: #cbd5e1; font-weight: 400; }
 .asistencias-table td.dia-cell.status-completo { background-color: rgba(16, 185, 129, 0.08); box-shadow: inset 0 -2px 0 #10b981; }
 .asistencias-table td.dia-cell.status-completo .real-val { color: #047857; }
@@ -459,7 +459,7 @@
 .modal-title {
     font-size: 1.1rem;
     font-weight: 700;
-    color: rgb(38, 104, 123);
+    color: var(--color-brand-700);
     margin: 0;
 }
 
@@ -493,13 +493,13 @@
 
 .upload-drag-area:hover,
 .upload-drag-area.drag-over {
-    border-color: rgb(38, 104, 123);
-    background: rgba(38, 104, 123, 0.02);
+    border-color: var(--color-brand-700);
+    background: color-mix(in srgb, var(--color-brand-700) 2%, transparent);
 }
 
 .upload-icon {
     font-size: 2.2rem;
-    color: rgb(38, 104, 123);
+    color: var(--color-brand-700);
     margin-bottom: 15px;
 }
 
@@ -532,7 +532,7 @@
 .progress-bar-inner {
     height: 100%;
     width: 0%;
-    background: rgb(38, 104, 123);
+    background: var(--color-brand-700);
     transition: width 0.1s linear;
 }
 
@@ -597,7 +597,7 @@
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <div class="period-dates">
-                        <i class="fa-regular fa-calendar-days me-2" style="color: rgb(38, 104, 123);"></i>
+                        <i class="fa-regular fa-calendar-days me-2" style="color: var(--color-brand-700);"></i>
                         <span id="lblPeriodDates">01 Ago 2026 - 15 Ago 2026</span>
                     </div>
                     <button class="btn-period-arrow" id="btnNextPeriod" title="Siguiente Quincena">
@@ -691,7 +691,7 @@
     <div class="modal-content-card">
         <div class="modal-header-custom">
             <h5 class="modal-title">
-                <i class="ti ti-file-spreadsheet me-2" style="color: #26687B;"></i>
+                <i class="ti ti-file-spreadsheet me-2" style="color: var(--color-brand-700);"></i>
                 Importar Registro Biométrico
             </h5>
             <button class="btn-close-modal" id="btnCloseModal">
@@ -732,7 +732,7 @@
     <div class="modal-content-card" style="max-width: 820px;">
         <div class="modal-header-custom">
             <h5 class="modal-title" id="asisModalTitle">
-                <i class="ti ti-fingerprint me-2" style="color: #26687B;"></i>
+                <i class="ti ti-fingerprint me-2" style="color: var(--color-brand-700);"></i>
                 Detalle del día
             </h5>
             <button class="btn-close-modal" id="btnCloseAsisModal" aria-label="Cerrar">
@@ -1108,14 +1108,14 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'error',
                 title: 'Formato no soportado',
                 text: 'Por favor, selecciona un archivo Excel (.xlsx o .xls).',
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
             return;
         }
 
         selectedFile = file;
         uploadStatusText.innerHTML = `<strong>${file.name}</strong> seleccionado`;
-        dragArea.style.borderColor = "rgb(38, 104, 123)";
+        dragArea.style.borderColor = "var(--color-brand-700)";
         btnProcessImport.removeAttribute("disabled");
     }
 
@@ -1189,7 +1189,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             icon: 'success',
                             title: '¡Archivo recibido!',
                             html: `El archivo se ha subido correctamente y se encuentra en proceso de carga.<br><small class="text-secondary">Guardado como: <strong>${filename}</strong></small>`,
-                            confirmButtonColor: 'rgb(38, 104, 123)'
+                            confirmButtonColor: 'var(--color-brand-700)'
                         });
                     }, 400);
                 } catch(e) {
@@ -1220,7 +1220,7 @@ document.addEventListener("DOMContentLoaded", function() {
             icon: 'error',
             title: 'Error de Importación',
             text: msg,
-            confirmButtonColor: 'rgb(38, 104, 123)'
+            confirmButtonColor: 'var(--color-brand-700)'
         });
     }
 
@@ -1248,7 +1248,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 icon: 'success',
                 title: 'Reporte Generado',
                 text: 'El reporte de horas docentes ha sido compilado.',
-                confirmButtonColor: 'rgb(38, 104, 123)'
+                confirmButtonColor: 'var(--color-brand-700)'
             });
         });
     });
@@ -1259,7 +1259,7 @@ document.addEventListener("DOMContentLoaded", function() {
             title: 'Exportar Reporte',
             text: '¿Deseas descargar este análisis de asistencias en formato PDF?',
             showCancelButton: true,
-            confirmButtonColor: 'rgb(38, 104, 123)',
+            confirmButtonColor: 'var(--color-brand-700)',
             cancelButtonColor: '#cbd5e1',
             confirmButtonText: 'Descargar PDF',
             cancelButtonText: 'Cancelar'
@@ -1269,7 +1269,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'success',
                     title: 'Descarga iniciada',
                     text: 'El archivo PDF se está descargando en tu equipo.',
-                    confirmButtonColor: 'rgb(38, 104, 123)',
+                    confirmButtonColor: 'var(--color-brand-700)',
                     timer: 1500
                 });
             }
@@ -1282,7 +1282,7 @@ document.addEventListener("DOMContentLoaded", function() {
             icon: 'success',
             title: 'Datos actualizados',
             text: 'La cuadrícula de asistencia docente ha sido actualizada.',
-            confirmButtonColor: 'rgb(38, 104, 123)',
+            confirmButtonColor: 'var(--color-brand-700)',
             timer: 1200,
             showConfirmButton: false
         });
@@ -1337,7 +1337,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'success',
                         title: 'Limpieza Completada',
                         text: data.message || 'Se han limpiado los registros correctamente.',
-                        confirmButtonColor: 'rgb(38, 104, 123)'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 }
                 renderPeriod();
@@ -1347,7 +1347,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         icon: 'error',
                         title: 'Error',
                         text: data.error || 'Error al limpiar asistencias.',
-                        confirmButtonColor: 'rgb(38, 104, 123)'
+                        confirmButtonColor: 'var(--color-brand-700)'
                     });
                 }
             }
@@ -1358,7 +1358,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     icon: 'error',
                     title: 'Error',
                     text: 'Ocurrió un error inesperado al conectar con el servidor.',
-                    confirmButtonColor: 'rgb(38, 104, 123)'
+                    confirmButtonColor: 'var(--color-brand-700)'
                 });
             }
         }
@@ -1430,7 +1430,7 @@ document.addEventListener("DOMContentLoaded", function() {
         const filas = d.clases.map(c => {
             programadas += parseFloat(c.horas || 0);
             return `<tr style="border-bottom: 1px solid #f1f5f9; background: white;">
-                ${td(`<div style="font-weight: 600; color: rgb(38, 104, 123);">${escA(c.grupo)}</div><div style="color: #334155;">${c.materias.map(escA).join('<br>')}</div>`, 'text-start')}
+                ${td(`<div style="font-weight: 600; color: var(--color-brand-700);">${escA(c.grupo)}</div><div style="color: #334155;">${c.materias.map(escA).join('<br>')}</div>`, 'text-start')}
                 ${td(escA(c.aula || '—'), 'text-start text-secondary')}
                 ${td(`<span style="font-family: monospace; white-space: nowrap; color: #475569;">${escA(c.hora_inicio)} - ${escA(c.hora_fin)}</span>`, 'text-center')}
                 ${td(`<span style="font-weight: 600;">${escA(formatDecimalHours(parseFloat(c.horas || 0)))}</span>`, 'text-center')}

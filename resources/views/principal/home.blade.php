@@ -262,7 +262,7 @@
 // =========================================================
 // LÓGICA DINÁMICA DEL DASHBOARD (AJAX + CHART.JS)
 // =========================================================
-const BRAND = { 700: '#26687B', 800: '#1F5565', success: '#10B981', successHover: '#059669', muted: '#CBD5E1', mutedHover: '#94A3B8' };
+const BRAND = { 700: (window.SIGEA_MARCA || {})[700] || '#26687B', 800: (window.SIGEA_MARCA || {})[800] || '#1F5565', success: '#10B981', successHover: '#059669', muted: '#CBD5E1', mutedHover: '#94A3B8' };
 const NOMBRE_USUARIO = @json(session('nombre'));
 let chartGruposInstance = null;
 let chartEstatusInstance = null;

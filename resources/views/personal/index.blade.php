@@ -190,7 +190,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-    const BRAND = '#26687B';
+    const BRAND = (window.SIGEA_MARCA || {})[700] || '#26687B';
     const MODULOS = @json($modulosCatalogo);
     const HEADERS = { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF };
 
